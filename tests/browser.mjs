@@ -6,6 +6,7 @@
  *   FIREFOX=/path/to/firefox pnpm test:browser   (different Firefox)
  *   VIDEO=<id> pnpm test:browser                 (different video)
  *   HEADLESS=0 pnpm test:browser                 (show the browser window)
+ *   NO_UBLOCK=1 pnpm test:browser                (without uBlock Origin, i.e. with ads)
  *
  * Screenshots of the main steps end up in web-ext-artifacts/browser-test/.
  * Starts with a fresh profile; none of this touches your normal Firefox.
@@ -14,6 +15,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { ensureUblock, ublockDisabled } from '../scripts/ublock.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const EXT = path.join(ROOT, '.output', 'firefox-mv3');
@@ -51,6 +53,7 @@ async function step(name, fn) {
 }
 
 try {
+  if (!ublockDisabled()) await browser.installExtension(await ensureUblock());
   await browser.installExtension(EXT);
   const page = await browser.newPage();
   const shot = (name, opts = {}) => page.screenshot({ path: path.join(SHOTS, `${name}.png`), ...opts });
@@ -108,13 +111,23 @@ try {
   const openYouTube = async () => {
     await page.goto(VIDEO, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.yontrols-speed-button', { timeout: 30000 });
-    await page.waitForFunction(() => document.querySelector('#movie_player video')?.readyState >= 1, { timeout: 30000 });
+    await page
+      .waitForFunction(() => document.querySelector('#movie_player video')?.readyState >= 1, { timeout: 30000 })
+      .catch(async (err) => {
+        console.log('     DEBUG', await page.evaluate(() => {
+          const v = document.querySelector('#movie_player video');
+          return JSON.stringify({ url: location.href, vis: document.visibilityState, rs: v?.readyState, src: v?.src, paused: v?.paused, cls: document.querySelector('#movie_player')?.className.slice(0, 300) });
+        }), (await browser.pages()).map((x) => x.url()));
+        throw err;
+      });
     await page.evaluate(() => document.querySelector('#movie_player video').play().catch(() => {}));
     await sleep(1000);
   };
 
   // Skip the cookie consent page.
   await page.goto('https://www.youtube.com/robots.txt');
+  // uBlock Origin holds back requests until its filter lists are loaded on a fresh profile.
+  if (!ublockDisabled()) await sleep(5000);
   await page.setCookie({ name: 'SOCS', value: 'CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg', domain: '.youtube.com' });
 
   await step('speed button appears in the player controls', async () => {
@@ -209,14 +222,88 @@ try {
     assert.equal(await rate(), 1);
   });
 
+  const ytMenuOpen = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.ytp-contextmenu')].some((m) => m.style.display !== 'none' && m.getClientRects().length > 0),
+    );
+  const videoCenter = () =>
+    page.evaluate(() => {
+      const r = document.querySelector('#movie_player video').getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+  const closeMenu = async () => {
+    await page.keyboard.press('Escape');
+    await sleep(200);
+  };
+
+  await step('right button + wheel changes speed and opens no menu', async () => {
+    await setSettings((s) => {
+      s.speed = { ...s.speed, wheelModifiers: ['rightButton'] };
+    });
+    await sleep(500);
+    const before = await rate();
+    const c = await videoCenter();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down({ button: 'right' });
+    await sleep(200);
+    assert.equal(await ytMenuOpen(), false, 'no menu on press');
+    await wheelSteps('#movie_player video', 2, { buttons: 2 });
+    await page.mouse.up({ button: 'right' });
+    await sleep(300);
+    assert.equal(await ytMenuOpen(), false, 'no menu after wheel');
+    assert.equal(await rate(), before + 0.5);
+  });
+
+  await step('plain right click opens the menu on release', async () => {
+    const c = await videoCenter();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down({ button: 'right' });
+    await sleep(200);
+    assert.equal(await ytMenuOpen(), false, 'not yet on press');
+    await page.mouse.up({ button: 'right' });
+    await sleep(300);
+    assert.equal(await ytMenuOpen(), true, 'open after release');
+    await shot('context-menu');
+    await closeMenu();
+  });
+
+  await step('keep speed per tab survives a reload', async () => {
+    await setSettings((s) => {
+      s.speed = { ...s.speed, onNewVideo: 'tab', clickMode: 'toggle', step: 0.1 };
+    });
+    await sleep(500);
+    await wheelSteps('.yontrols-speed-button', 1);
+    const speed = await rate();
+    await openYouTube();
+    assert.equal(await rate(), speed);
+  });
+
+  await step('keep speed globally carries over to a new tab', async () => {
+    await setSettings((s) => {
+      s.speed = { ...s.speed, onNewVideo: 'global' };
+    });
+    await sleep(500);
+    await wheelSteps('.yontrols-speed-button', 2);
+    const speed = await rate();
+    await sleep(800); // global speed is saved debounced
+    const other = await browser.newPage();
+    await other.goto(VIDEO, { waitUntil: 'domcontentloaded' });
+    await other.waitForFunction(() => document.querySelector('#movie_player video')?.readyState >= 1, { timeout: 30000 });
+    await sleep(1000);
+    assert.equal(await other.evaluate(() => document.querySelector('#movie_player video').playbackRate), speed);
+    await other.close();
+    await page.bringToFront();
+  });
+
   await step('hiding the button keeps wheel control', async () => {
     await setSettings((s) => {
-      s.speed = { ...s.speed, showButton: false };
+      s.speed = { ...s.speed, showButton: false, wheelModifiers: ['ctrl'], step: 0.1 };
     });
     await sleep(500);
     assert.equal(await page.evaluate(() => document.querySelector('.yontrols-speed-button')), null);
+    const before = await rate();
     await wheelSteps('#movie_player video', 2, { ctrlKey: true });
-    assert.equal(await rate(), 1.5);
+    assert.equal(await rate(), Math.round((before + 0.2) * 100) / 100);
   });
 
   await step('disabling the feature removes everything', async () => {
@@ -224,8 +311,9 @@ try {
       s.speed = { ...s.speed, enabled: false, showButton: true };
     });
     await sleep(500);
+    const before = await rate();
     await wheelSteps('#movie_player video', 2, { ctrlKey: true });
-    assert.equal(await rate(), 1.5);
+    assert.equal(await rate(), before);
     assert.equal(await page.evaluate(() => document.querySelector('.yontrols-speed-button')), null);
   });
 
@@ -239,6 +327,25 @@ try {
     await sleep(300);
     assert.ok(await p.evaluate(() => !document.querySelector('[data-page="hotkeys"]').hidden));
     await p.screenshot({ path: path.join(SHOTS, 'hotkeys.png') });
+  });
+
+  await step('removing a hotkey needs a second click', async () => {
+    const p = (await browser.pages()).find((x) => x.url().includes('options.html#hotkeys'));
+    const rows = () => p.evaluate(() => document.querySelectorAll('.hotkey-row').length);
+    const removeButton = () =>
+      p.evaluate(() => {
+        const b = document.querySelector('.hotkey-row button:last-of-type');
+        b.focus();
+        b.click();
+        return b.textContent;
+      });
+    const before = await rows();
+    const label = await removeButton();
+    assert.equal(await rows(), before, 'first click only asks');
+    assert.notEqual(label, 'Remove');
+    await removeButton();
+    await sleep(300);
+    assert.equal(await rows(), before - 1);
   });
 
   await step('popup renders', async () => {

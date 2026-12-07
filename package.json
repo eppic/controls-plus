@@ -6,12 +6,12 @@
   "type": "module",
   "license": "GPL-3.0-only",
   "scripts": {
-    "start": "wxt -b firefox",
+    "start": "node scripts/ublock.mjs && wxt -b firefox",
     "build": "wxt build -b firefox",
     "zip": "wxt zip -b firefox",
     "check": "tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "wxt build -b firefox && node tests/browser.mjs",
+    "test:browser": "wxt build -b firefox && node scripts/ublock.mjs && node tests/browser.mjs",
     "release": "node scripts/release.mjs",
     "postinstall": "wxt prepare -b firefox"
   },

@@ -21,6 +21,7 @@ pnpm start           # Firefox with the extension loaded temporarily
 pnpm test            # unit tests
 pnpm test:browser    # end-to-end on youtube.com in headless Firefox (run pnpm install first)
 HEADLESS=0 pnpm test:browser   # same, with a visible window
+NO_UBLOCK=1 pnpm start        # test browsers come with uBlock Origin; this skips it
 pnpm release         # sign via AMO (unlisted) and update the install page in ../eppic.github.io
 ```
 See `CLAUDE.md` for project rules.

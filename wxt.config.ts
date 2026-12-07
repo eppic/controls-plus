@@ -1,4 +1,9 @@
+import fs from 'node:fs';
 import { defineConfig } from 'wxt';
+
+// Profile with uBlock Origin, prepared by scripts/ublock.mjs (skipped with NO_UBLOCK=1).
+const devProfile = '.cache/dev-profile';
+const useDevProfile = process.env.NO_UBLOCK !== '1' && fs.existsSync(devProfile);
 
 export default defineConfig({
   srcDir: 'src',
@@ -6,10 +11,18 @@ export default defineConfig({
   vite: () => ({
     // Only scan our own pages; local folders like reference/ are not part of the build.
     optimizeDeps: { entries: ['src/**/*.html'] },
-    server: { watch: { ignored: ['**/reference/**', '**/web-ext-artifacts/**'] } },
+    server: { watch: { ignored: ['**/reference/**', '**/web-ext-artifacts/**', '**/.cache/**'] } },
   }),
+  webExt: {
+    startUrls: ['https://www.youtube.com/'],
+    ...(useDevProfile && {
+      firefoxProfile: devProfile,
+      // Enable add-ons found in the profile (uBlock Origin) without asking.
+      firefoxPref: { 'extensions.autoDisableScopes': 0, 'extensions.enabledScopes': 15 },
+    }),
+  },
   zip: {
-    excludeSources: ['reference/**', 'PLAN.md', 'assets/icons-original/**', 'web-ext-artifacts/**', '.amo-upload-uuid'],
+    excludeSources: ['.cache/**', 'reference/**', 'PLAN.md', 'assets/icons-original/**', 'web-ext-artifacts/**', '.amo-upload-uuid'],
   },
   manifestVersion: 3,
   manifest: {
