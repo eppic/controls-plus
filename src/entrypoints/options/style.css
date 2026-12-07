@@ -2,7 +2,8 @@ body { padding: 24px 16px 48px; }
 
 .page-header,
 .tabs,
-main {
+main,
+.page-footer {
   max-width: 720px;
   margin: 0 auto;
 }
@@ -54,9 +55,24 @@ fieldset:disabled { opacity: 0.5; }
   padding: 10px 0;
   border-top: 1px solid var(--border);
 }
-h2 + .row,
-h2 + fieldset > .row:first-child { border-top: 0; }
-fieldset > .row:first-child { border-top: 1px solid var(--border); }
+/* Card header: icon, title and (for features) the on/off switch on the right. */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -20px 6px;
+  padding: 0 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.card-header h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 700; }
+.card-header .card-icon { width: 28px; height: 28px; }
+/* Hint right under a header gets breathing room from the divider. */
+.card-header + .hint { margin-top: 10px; }
+.card.disabled .card-header > :not(.switch) { opacity: 0.5; }
+
+.card-header + .row,
+.card-header + p + .row,
+.card-header + fieldset > .row:first-child { border-top: 0; }
 
 .row--stack {
   flex-direction: column;
@@ -113,3 +129,5 @@ fieldset > .row:first-child { border-top: 1px solid var(--border); }
   .hotkey-row { grid-template-columns: 1fr auto; }
   .hotkey-row select { grid-column: 1 / -1; }
 }
+
+.page-footer { margin-top: 24px; text-align: center; }

@@ -13,6 +13,8 @@ export interface FeatureInfo {
   labelKey: string;
   /** Settings path of the feature's on/off switch. */
   enabledPath: string;
+  /** SVG markup (24×24 viewBox, currentColor) shown next to the feature's name. */
+  icon: string;
   actions: ActionInfo[];
 }
 

@@ -11,6 +11,8 @@ Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage na
 ## Design
 - Player controls look and behave like native YouTube controls (reuse YouTube's classes, sizes, tooltips where possible). No own visual style.
 - Settings page and popup look like YouTube: red accents, light and dark mode. Plain, no decoration.
+- Settings cards have an icon left of the title: Material Icons as inline SVG (`src/shared/ui/icons.ts`), features use their own icon from the catalog.
+- A feature's settings card is `<section data-feature="<id>">`; its header (icon, name, on/off switch) is generated, and the card is greyed out while the feature is off.
 - No bundled fonts. In the player, reuse YouTube's own classes so its fonts and styles apply.
 - All animations respect the "Reduce motion" setting (default: follow the browser).
 

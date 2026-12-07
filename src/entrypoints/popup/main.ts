@@ -3,6 +3,7 @@ import { FEATURES } from '@/features/catalog';
 import { localizeDocument, t } from '@/shared/i18n';
 import { getPath, setPath, type Settings } from '@/shared/settings/schema';
 import { loadSettings, updateSettings, watchSettings } from '@/shared/settings/store';
+import { featureIcon } from '@/shared/ui/feature-sections';
 import { applyMotionClass } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
 import './style.css';
@@ -22,7 +23,7 @@ for (const feature of FEATURES) {
   input.className = 'switch';
   input.addEventListener('change', () => void updateSettings((s) => setPath(s, feature.enabledPath, input.checked)));
   switches.set(feature.enabledPath, input);
-  label.append(text, input);
+  label.append(featureIcon(feature.id), text, input);
   li.append(label);
   list.append(li);
 }

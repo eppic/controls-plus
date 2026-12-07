@@ -9,11 +9,15 @@ import {
   watchSettings,
 } from '@/shared/settings/store';
 import { bindSettings } from '@/shared/ui/bind-settings';
+import { renderFeatureSections } from '@/shared/ui/feature-sections';
+import { renderIcons } from '@/shared/ui/icons';
 import { applyMotionClass, onSystemMotionChange } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
 import { setupHotkeys } from './hotkeys';
 import './style.css';
 
+renderFeatureSections();
+renderIcons();
 localizeDocument();
 document.title = `${t('extName')} – ${t('settingsTitle')}`;
 
