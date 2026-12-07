@@ -1,0 +1,257 @@
+{
+  "extName": {
+    "message": "Controls Plus for YouTube"
+  },
+  "extDescription": {
+    "message": "Advanced controls for the YouTube player: speed wheel, hotkeys and more."
+  },
+  "settingsTitle": {
+    "message": "Settings"
+  },
+  "openSettings": {
+    "message": "Open settings"
+  },
+  "featureSpeed": {
+    "message": "Speed control"
+  },
+  "speedButtonLabel": {
+    "message": "Playback speed"
+  },
+  "actionSpeedIncrease": {
+    "message": "Increase speed"
+  },
+  "actionSpeedDecrease": {
+    "message": "Decrease speed"
+  },
+  "actionSpeedToggle": {
+    "message": "Toggle normal speed (like clicking the button)"
+  },
+  "actionSpeedDefault": {
+    "message": "Reset to default speed"
+  },
+  "sectionGeneral": {
+    "message": "General"
+  },
+  "sectionHotkeys": {
+    "message": "Hotkeys"
+  },
+  "sectionBackup": {
+    "message": "Backup"
+  },
+  "uiToastPosition": {
+    "message": "Show messages"
+  },
+  "uiToastPositionButton": {
+    "message": "Above the button"
+  },
+  "uiToastPositionCenter": {
+    "message": "In the player"
+  },
+  "uiToastDuration": {
+    "message": "Message duration (ms)"
+  },
+  "uiAnimations": {
+    "message": "Animations"
+  },
+  "inputInvertMouseWheel": {
+    "message": "Invert mouse wheel direction"
+  },
+  "inputInvertTrackpad": {
+    "message": "Invert trackpad direction (natural scrolling)"
+  },
+  "inputTrackpadThreshold": {
+    "message": "Trackpad distance per step (px)"
+  },
+  "inputTrackpadHint": {
+    "message": "Smooth-scrolling mice may be detected as trackpads."
+  },
+  "speedEnabled": {
+    "message": "Enable speed control"
+  },
+  "speedShowButton": {
+    "message": "Show button in the player"
+  },
+  "speedStep": {
+    "message": "Step size"
+  },
+  "speedDefault": {
+    "message": "Default speed"
+  },
+  "speedOnNewVideo": {
+    "message": "When a new video starts"
+  },
+  "speedOnNewVideoDefault": {
+    "message": "Use default speed"
+  },
+  "speedOnNewVideoKeep": {
+    "message": "Keep current speed"
+  },
+  "speedPlaylistNormal": {
+    "message": "Start playlists at normal speed (1×)"
+  },
+  "speedPlaylistNormalHint": {
+    "message": "Speed changes inside a playlist carry over to its next videos."
+  },
+  "speedClickMode": {
+    "message": "Click on the button"
+  },
+  "speedClickToggle": {
+    "message": "Toggle between 1× and the last speed"
+  },
+  "speedClickFixed": {
+    "message": "Always jump to"
+  },
+  "speedWheelModifiers": {
+    "message": "Change speed with the wheel anywhere on the player while holding"
+  },
+  "speedWheelHint": {
+    "message": "Scrolling over the button never needs a modifier. Select none to disable."
+  },
+  "speedShake": {
+    "message": "Shake the icon at 4× and above"
+  },
+  "modCtrl": {
+    "message": "Ctrl"
+  },
+  "modShift": {
+    "message": "Shift"
+  },
+  "modAlt": {
+    "message": "Alt"
+  },
+  "modMeta": {
+    "message": "Meta"
+  },
+  "modRightButton": {
+    "message": "Right mouse button"
+  },
+  "hotkeysIntro": {
+    "message": "Hotkeys work while a video is on the page and you are not typing."
+  },
+  "hotkeyAdd": {
+    "message": "Add hotkey"
+  },
+  "hotkeyRemove": {
+    "message": "Remove"
+  },
+  "hotkeyAction": {
+    "message": "Action"
+  },
+  "hotkeyKey": {
+    "message": "Key"
+  },
+  "hotkeyPress": {
+    "message": "Press a key…"
+  },
+  "hotkeyNone": {
+    "message": "Not set"
+  },
+  "hotkeyOverridesYouTube": {
+    "message": "Overrides YouTube: $1"
+  },
+  "hotkeyDuplicate": {
+    "message": "Also used by: $1"
+  },
+  "youtubeShortcuts": {
+    "message": "YouTube's own shortcuts"
+  },
+  "youtubeShortcutsHint": {
+    "message": "Built into YouTube and not editable. Struck through ones are overridden by your hotkeys."
+  },
+  "backupExport": {
+    "message": "Export settings"
+  },
+  "backupImport": {
+    "message": "Import settings"
+  },
+  "backupReset": {
+    "message": "Reset all settings"
+  },
+  "backupResetConfirm": {
+    "message": "Reset all settings to their defaults?"
+  },
+  "backupImported": {
+    "message": "Settings imported."
+  },
+  "backupImportFailed": {
+    "message": "This file is not a valid settings export."
+  },
+  "backupSyncHint": {
+    "message": "Settings sync across devices with Firefox Sync."
+  },
+  "ytPlayPause": {
+    "message": "Play / pause"
+  },
+  "ytRewind10": {
+    "message": "Back 10 seconds"
+  },
+  "ytForward10": {
+    "message": "Forward 10 seconds"
+  },
+  "ytRewind5": {
+    "message": "Back 5 seconds"
+  },
+  "ytForward5": {
+    "message": "Forward 5 seconds"
+  },
+  "ytVolumeUp": {
+    "message": "Volume up"
+  },
+  "ytVolumeDown": {
+    "message": "Volume down"
+  },
+  "ytMute": {
+    "message": "Mute"
+  },
+  "ytFullscreen": {
+    "message": "Fullscreen"
+  },
+  "ytTheater": {
+    "message": "Theater mode"
+  },
+  "ytMiniplayer": {
+    "message": "Miniplayer"
+  },
+  "ytCaptions": {
+    "message": "Captions"
+  },
+  "ytCaptionsLarger": {
+    "message": "Larger captions"
+  },
+  "ytCaptionsSmaller": {
+    "message": "Smaller captions"
+  },
+  "ytNextVideo": {
+    "message": "Next video"
+  },
+  "ytPreviousVideo": {
+    "message": "Previous video"
+  },
+  "ytFrameBack": {
+    "message": "Previous frame (paused)"
+  },
+  "ytFrameForward": {
+    "message": "Next frame (paused)"
+  },
+  "ytSpeedDown": {
+    "message": "Decrease speed"
+  },
+  "ytSpeedUp": {
+    "message": "Increase speed"
+  },
+  "ytSeekStart": {
+    "message": "Jump to start"
+  },
+  "ytSeekEnd": {
+    "message": "Jump to end"
+  },
+  "ytSeekPercent": {
+    "message": "Jump to 0–90 %"
+  },
+  "ytSearch": {
+    "message": "Search"
+  },
+  "ytShortcutHelp": {
+    "message": "Show shortcuts"
+  }
+}

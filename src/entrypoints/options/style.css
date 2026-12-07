@@ -1,0 +1,97 @@
+body { padding: 24px 16px 48px; }
+
+.page-header,
+main {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.card {
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+fieldset:disabled { opacity: 0.5; }
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+h2 + .row,
+h2 + fieldset > .row:first-child { border-top: 0; }
+fieldset > .row:first-child { border-top: 1px solid var(--border); }
+
+.row--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.choices { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.choice { display: flex; align-items: center; gap: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* Hotkeys */
+.hotkey-list { margin: 12px 0; }
+
+.hotkey-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.hotkey-row select { min-width: 0; }
+.hotkey-row .warning { grid-column: 1 / -1; margin: 0; }
+
+.hotkey-key {
+  min-width: 110px;
+  border-radius: 8px;
+  font-family: ui-monospace, monospace;
+}
+.hotkey-key.capturing { background: var(--accent); color: var(--accent-text); }
+
+.yt-shortcuts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 2px 16px;
+  color: var(--text-secondary);
+}
+.yt-shortcuts li { display: flex; gap: 8px; padding: 3px 0; }
+.yt-shortcuts kbd {
+  min-width: 52px;
+  font-family: ui-monospace, monospace;
+  opacity: 0.8;
+}
+.yt-shortcuts li.overridden span,
+.yt-shortcuts li.overridden kbd { text-decoration: line-through; }
+.yt-shortcuts li.overridden { color: var(--warning); }
+
+@media (max-width: 520px) {
+  .row { flex-wrap: wrap; }
+  .hotkey-row { grid-template-columns: 1fr auto; }
+  .hotkey-row select { grid-column: 1 / -1; }
+}
