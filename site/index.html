@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{NAME}} – Firefox extension</title>
+  <meta name="description" content="Firefox extension that adds advanced controls to the YouTube player: speed wheel, hotkeys and more.">
+  <link rel="icon" href="icon.svg">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #fff;
+      --card: #fff;
+      --text: #0f0f0f;
+      --muted: #606060;
+      --line: rgba(0, 0, 0, 0.1);
+      --chip: rgba(0, 0, 0, 0.05);
+      --accent: #c00;
+      --link: #065fd4;
+      --note-bg: rgba(255, 0, 0, 0.06);
+      --note-line: rgba(204, 0, 0, 0.3);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f0f0f;
+        --card: #181818;
+        --text: #f1f1f1;
+        --muted: #aaa;
+        --line: rgba(255, 255, 255, 0.1);
+        --chip: rgba(255, 255, 255, 0.1);
+        --accent: #f00;
+        --link: #3ea6ff;
+        --note-bg: rgba(255, 0, 0, 0.1);
+        --note-line: rgba(255, 78, 69, 0.4);
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: clamp(24px, 6vw, 64px) 16px;
+      font: 16px/1.6 Roboto, Arial, system-ui, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+    }
+    main { width: min(720px, 100%); margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
+    header > div { flex: 1; }
+    header img { width: 72px; height: 72px; flex: none; }
+    h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.15; font-weight: 700; }
+    .version { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+    .lead { margin: 0 0 24px; font-size: 1.05rem; }
+    .card { padding: clamp(18px, 4vw, 28px); margin-bottom: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; font-weight: 500; }
+    ol, ul { margin: 0; padding-left: 1.3em; }
+    li + li { margin-top: 6px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 4px 0 18px;
+      padding: 10px 18px;
+      border-radius: 18px;
+      font-weight: 500;
+      text-decoration: none;
+      color: #fff;
+      background: var(--accent);
+    }
+    .btn:hover { filter: brightness(1.1); }
+    .btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+    .note { padding: 12px 16px; border-radius: 12px; border: 1px solid var(--note-line); background: var(--note-bg); }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    kbd { padding: 1px 6px; border-radius: 4px; background: var(--chip); font: inherit; font-size: 0.9em; }
+    footer { margin-top: 28px; text-align: center; }
+    a { color: var(--link); }
+    /* Bilingual: everything exists as lang="en" and lang="de"; the language in html[data-lang] is shown */
+    html[data-lang="en"] body [lang="de"], html[data-lang="de"] body [lang="en"] { display: none !important; }
+    .lang { align-self: flex-start; }
+    .lang select {
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: var(--chip);
+    }
+    @media (max-width: 520px) { header { flex-wrap: wrap; } .lang { order: 3; align-self: auto; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="icon.svg" alt="">
+      <div>
+        <h1>{{NAME}}</h1>
+        <p class="version">
+          <span lang="en">Firefox extension · version {{VERSION}} · desktop</span>
+          <span lang="de">Firefox-Erweiterung · Version {{VERSION}} · Desktop</span>
+        </p>
+      </div>
+      <label class="lang">
+        <span hidden>Language / Sprache</span>
+        <select id="language" aria-label="Language / Sprache">
+          <option value="auto" lang="en">Automatic (browser language)</option>
+          <option value="auto" lang="de">Automatisch (Browser-Sprache)</option>
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </label>
+    </header>
+
+    <p class="lead" lang="en">
+      Adds advanced controls to the YouTube player that look and feel like YouTube's own. Change the playback speed
+      with the mouse wheel, set a default speed, and put everything on hotkeys you choose yourself.
+    </p>
+    <p class="lead" lang="de">
+      Ergänzt den YouTube-Player um erweiterte Steuerelemente, die aussehen und sich anfühlen wie die von YouTube
+      selbst. Geschwindigkeit per Mausrad ändern, eine Standardgeschwindigkeit festlegen und alles auf frei wählbare
+      Tastenkürzel legen.
+    </p>
+
+    <p class="note" id="not-firefox" hidden>
+      <span lang="en">This is a Firefox extension. Open this page in Firefox on your computer to install it.</span>
+      <span lang="de">Das hier ist eine Firefox-Erweiterung. Öffne diese Seite in Firefox am Rechner, um sie zu installieren.</span>
+    </p>
+
+    <section class="card" id="desktop">
+      <h2><span lang="en">Install in Firefox</span><span lang="de">In Firefox installieren</span></h2>
+      <a class="btn" href="{{XPI}}">⬇ <span lang="en">Install in Firefox</span><span lang="de">In Firefox installieren</span></a>
+      <ol lang="en">
+        <li>Click the button.</li>
+        <li>Firefox asks once whether this site may install software: <b>Continue to Installation</b>.</li>
+        <li>Click <b>Add</b>. Done – open any YouTube video.</li>
+      </ol>
+      <ol lang="de">
+        <li>Auf den Button klicken.</li>
+        <li>Firefox fragt einmal, ob diese Seite Software installieren darf: <b>Weiter zur Installation</b>.</li>
+        <li><b>Hinzufügen</b> klicken. Fertig – einfach ein YouTube-Video öffnen.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2><span lang="en">What it does</span><span lang="de">Was sie kann</span></h2>
+      <ul lang="en">
+        <li><b>Speed button</b> in the player: hover to see the current speed, scroll to change it, click to toggle between 1x and your last speed.</li>
+        <li><kbd>Ctrl</kbd> + mouse wheel anywhere on the player changes the speed too (modifier configurable).</li>
+        <li><b>Default speed</b> for new videos, optionally always 1x in playlists.</li>
+        <li><b>Hotkeys</b> for everything, freely configurable.</li>
+        <li>Settings sync via Firefox Sync, with import and export.</li>
+      </ul>
+      <ul lang="de">
+        <li><b>Geschwindigkeits-Button</b> im Player: Hover zeigt die aktuelle Geschwindigkeit, Scrollen ändert sie, Klick wechselt zwischen 1x und der letzten Geschwindigkeit.</li>
+        <li><kbd>Strg</kbd> + Mausrad irgendwo auf dem Player ändert die Geschwindigkeit ebenfalls (Zusatztaste einstellbar).</li>
+        <li><b>Standardgeschwindigkeit</b> für neue Videos, optional immer 1x in Playlists.</li>
+        <li><b>Tastenkürzel</b> für alles, frei belegbar.</li>
+        <li>Einstellungen werden über Firefox Sync synchronisiert, mit Import und Export.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2><span lang="en">Good to know</span><span lang="de">Gut zu wissen</span></h2>
+      <ul lang="en">
+        <li>Updates arrive automatically – installing once is enough.</li>
+        <li>The extension collects no data and only runs on YouTube.</li>
+        <li>The file is signed by Mozilla, otherwise Firefox wouldn't install it.</li>
+        <li>Needs Firefox {{MIN_FIREFOX}} or newer. Speaks English and German, following your Firefox language.</li>
+      </ul>
+      <ul lang="de">
+        <li>Updates kommen automatisch – einmal installieren reicht.</li>
+        <li>Die Erweiterung sammelt keine Daten und läuft nur auf YouTube.</li>
+        <li>Die Datei ist von Mozilla signiert, sonst würde Firefox sie nicht installieren.</li>
+        <li>Braucht Firefox {{MIN_FIREFOX}} oder neuer. Spricht Englisch und Deutsch, passend zu deiner Firefox-Sprache.</li>
+      </ul>
+    </section>
+
+    <footer class="muted">
+      <span lang="en">Made by</span><span lang="de">Gemacht von</span> <a href="/">eppic</a>
+    </footer>
+  </main>
+
+  <script>
+    // Language: saved choice, otherwise the browser's; English by default.
+    const root = document.documentElement;
+    const select = document.getElementById("language");
+    const browserLang = () => ((navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en");
+    function setLang(choice) {
+      const lang = choice === "de" || choice === "en" ? choice : browserLang();
+      root.dataset.lang = root.lang = lang;
+      document.title = document.title.replace(/ – .*$/, lang === "de" ? " – Firefox-Erweiterung" : " – Firefox extension");
+      // "Automatic" exists twice (one per language) – select the visible one
+      select.value = choice === "de" || choice === "en" ? choice : "auto";
+      if (select.value === "auto") select.selectedIndex = lang === "de" ? 1 : 0;
+    }
+    let saved = null;
+    try { saved = localStorage.getItem("lang"); } catch {}
+    setLang(saved);
+    select.addEventListener("change", () => {
+      try {
+        if (select.value === "auto") localStorage.removeItem("lang");
+        else localStorage.setItem("lang", select.value);
+      } catch {}
+      setLang(select.value);
+    });
+
+    document.getElementById("not-firefox").hidden = /Firefox\//.test(navigator.userAgent);
+  </script>
+</body>
+</html>
