@@ -1,0 +1,38 @@
+# Project rules
+
+Controls Plus for YouTube: a Firefox extension that adds advanced controls to the YouTube player.
+Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage namespace).
+
+## Stack
+- WXT + TypeScript, Manifest V3, Firefox (min. version 128). No UI framework.
+- Keep Android support possible (no desktop-only APIs without a fallback).
+- Tests with Vitest. Every new feature comes with tests.
+
+## Design
+- Player controls look and behave like native YouTube controls (reuse YouTube's classes, sizes, tooltips where possible). No own visual style.
+- Settings page and popup look like YouTube: red accents, light and dark mode. Plain, no decoration.
+- Respect `prefers-reduced-motion` for all animations.
+
+## Language
+- Everything in code is English: identifiers, comments, commit messages, docs.
+- All user-facing strings go through i18n (`_locales/<lang>/messages.json`). No hardcoded UI text. Locales: `en` (default), `de`.
+
+## Features
+- Every feature gets hotkey support wherever it makes sense, configurable in the hotkey section. No hardcoded shortcuts.
+- Every feature's behavior (step sizes, modifiers, defaults) is configurable when reasonable, with sensible defaults.
+- Build reusable building blocks (toast/OSD, wheel stepper, hotkey registry, UI settings, settings schema) in shared modules; features use them instead of their own copies.
+- Hotkeys and wheel handlers must not fire while typing in inputs, textareas or contenteditable elements.
+- Wheel input: support mouse wheels and trackpads (accumulate deltas). Respect the "invert scroll direction" setting.
+- YouTube is an SPA: handle navigation (`yt-navigate-finish`) and player re-creation; never assume the DOM exists once.
+- Optional host permissions (e.g. embedded players on other sites) are requested at runtime from a settings toggle.
+
+## Code
+- Keep it minimal. No dependencies unless they clearly pay off.
+- One folder per feature; features register themselves and don't depend on each other.
+- Settings have a single schema with defaults, stored in `storage.sync`; never read raw storage keys elsewhere. Import/export must keep working when the schema changes.
+
+## Git
+- Commit or push only when explicitly asked.
+- Meaningful, small commits with imperative messages (`Add speed wheel control`).
+- New features go on a new branch (`feature/<name>`) unless a fitting branch already exists. `main` stays working.
+- Open work and future ideas live in `PLAN.md` (not committed).

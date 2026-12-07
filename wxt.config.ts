@@ -1,0 +1,28 @@
+import { defineConfig } from 'wxt';
+
+export default defineConfig({
+  srcDir: 'src',
+  imports: false,
+  zip: {
+    excludeSources: ['reference/**', 'PLAN.md', 'assets/icons-original/**', 'web-ext-artifacts/**', '.amo-upload-uuid'],
+  },
+  manifestVersion: 3,
+  manifest: {
+    name: '__MSG_extName__',
+    description: '__MSG_extDescription__',
+    default_locale: 'en',
+    icons: { 48: 'icon.svg', 96: 'icon.svg', 128: 'icon.svg' },
+    action: { default_icon: 'icon.svg', default_title: '__MSG_extName__' },
+    permissions: ['storage'],
+    host_permissions: ['*://www.youtube.com/*', '*://m.youtube.com/*', '*://music.youtube.com/*'],
+    browser_specific_settings: {
+      gecko: {
+        // Fixed once released: changing the ID or update_url breaks updates for installed copies.
+        id: 'controls-plus@eppic.github.io',
+        update_url: 'https://eppic.github.io/controls-plus/updates.json',
+        strict_min_version: '128.0',
+        data_collection_permissions: { required: ['none'] },
+      },
+    },
+  },
+});
