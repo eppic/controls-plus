@@ -35,9 +35,11 @@ describe('clickTarget', () => {
   it('does nothing at 1x without a stored speed', () => {
     expect(clickTarget(1, null, speed())).toBeNull();
   });
-  it('fixed mode always jumps to the fixed speed', () => {
-    expect(clickTarget(1, 1.5, speed({ clickMode: 'fixed', clickSpeed: 2.5 }))).toBe(2.5);
-    expect(clickTarget(3, null, speed({ clickMode: 'fixed', clickSpeed: 2.5 }))).toBe(2.5);
+  it('fixed mode jumps to the fixed speed and back to 1x', () => {
+    const fixed = speed({ clickMode: 'fixed', clickSpeed: 2.5 });
+    expect(clickTarget(1, 1.5, fixed)).toBe(2.5);
+    expect(clickTarget(3, null, fixed)).toBe(2.5);
+    expect(clickTarget(2.5, 2.5, fixed)).toBe(1);
   });
 });
 
@@ -56,6 +58,7 @@ describe('speedForNewVideo', () => {
     expect(speedForNewVideo({ ...state, playlistId: 'PL2', previousPlaylistId: 'PL1' }, s)).toBe(1);
   });
   it('ignores playlists when the option is off', () => {
-    expect(speedForNewVideo({ ...state, playlistId: 'PL1', previousPlaylistId: 'PL1' }, speed())).toBe(1);
+    const off = speed({ playlistNormalSpeed: false });
+    expect(speedForNewVideo({ ...state, playlistId: 'PL1', previousPlaylistId: 'PL1' }, off)).toBe(1);
   });
 });

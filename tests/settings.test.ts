@@ -8,9 +8,9 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings('garbage')).toEqual(DEFAULT_SETTINGS);
   });
   it('keeps valid values and drops wrong types and unknown keys', () => {
-    const s = normalizeSettings({ speed: { step: 0.25, shake: 'yes', unknown: 1 }, extra: true });
+    const s = normalizeSettings({ speed: { step: 0.25, resetOnPlay: 'yes', unknown: 1 }, extra: true });
     expect(s.speed.step).toBe(0.25);
-    expect(s.speed.shake).toBe(DEFAULT_SETTINGS.speed.shake);
+    expect(s.speed.resetOnPlay).toBe(DEFAULT_SETTINGS.speed.resetOnPlay);
     expect(s).not.toHaveProperty('extra');
   });
   it('filters invalid hotkeys and wheel modifiers', () => {
@@ -21,8 +21,13 @@ describe('normalizeSettings', () => {
     expect(s.hotkeys).toHaveLength(1);
     expect(s.speed.wheelModifiers).toEqual(['ctrl']);
   });
-  it('rejects unknown enum values', () => {
-    expect(normalizeSettings({ ui: { toastPosition: 'top' } }).ui.toastPosition).toBe('button');
+  it('rejects unknown enum values and step sizes', () => {
+    expect(normalizeSettings({ ui: { reducedMotion: 'maybe' } }).ui.reducedMotion).toBe('system');
+    expect(normalizeSettings({ speed: { step: 0.11 } }).speed.step).toBe(DEFAULT_SETTINGS.speed.step);
+    expect(normalizeSettings({ speed: { step: 0.25 } }).speed.step).toBe(0.25);
+  });
+  it('drops the removed meta wheel modifier', () => {
+    expect(normalizeSettings({ speed: { wheelModifiers: ['meta', 'alt'] } }).speed.wheelModifiers).toEqual(['alt']);
   });
 });
 
@@ -43,7 +48,7 @@ describe('store', () => {
   });
   it('exports and imports', () => {
     const s = structuredClone(DEFAULT_SETTINGS);
-    s.ui.toastPosition = 'center';
+    s.ui.reducedMotion = 'on';
     expect(parseSettingsExport(exportSettings(s))).toEqual(s);
   });
   it('rejects foreign files', () => {

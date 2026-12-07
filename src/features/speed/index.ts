@@ -1,3 +1,4 @@
+import { formatHotkey } from '@/shared/hotkeys/hotkey';
 import { formatNumber, t } from '@/shared/i18n';
 import { svgFromString } from '@/shared/dom';
 import { markRightButtonUsed } from '@/shared/input/context-menu';
@@ -11,6 +12,7 @@ import {
   playerFromNode,
   videoOf,
 } from '@/shared/player/player';
+import { onSystemMotionChange, reduceMotion } from '@/shared/ui/motion';
 import { hideToast, showToast } from '@/shared/ui/toast';
 import type { Feature, FeatureContext } from '../types';
 import gaugeSvg from './gauge.svg?raw';
@@ -20,8 +22,11 @@ import { GAUGE_MAX_SPEED, clampSpeed, clickTarget, needleAngle, speedForNewVideo
 const BUTTON_CLASS = 'yontrols-speed-button';
 /** A rate change this soon after using YouTube's own controls is accepted as the user's choice. */
 const YOUTUBE_INPUT_WINDOW_MS = 1500;
-/** Stop fighting YouTube after this many resets on one video. */
-const MAX_REAPPLY_PER_VIDEO = 10;
+/** Loop guard: give in to YouTube after this many resets within REAPPLY_WINDOW_MS. */
+const MAX_REAPPLY_IN_WINDOW = 5;
+const REAPPLY_WINDOW_MS = 2000;
+/** Click action of the button; its hotkey is shown in the tooltip. */
+const CLICK_ACTION = 'speed.toggle';
 
 export const speedFeature: Feature = {
   info: speedInfo,
@@ -36,7 +41,7 @@ class SpeedController {
   private lastNonNormal: number | null = null;
   private videoKey: string | null = null;
   private playlistId: string | null = null;
-  private reapplyCount = 0;
+  private reapplyTimes: number[] = [];
   private lastYouTubeInput = -Infinity;
   private readonly stepper: WheelStepper;
   private removeButton: (() => void) | null = null;
@@ -52,6 +57,7 @@ class SpeedController {
 
     document.addEventListener('loadedmetadata', (e) => isMainVideo(e.target) && this.checkVideo(e.target), capture);
     document.addEventListener('ratechange', (e) => isMainVideo(e.target) && this.onRateChange(e.target), capture);
+    document.addEventListener('play', (e) => isMainVideo(e.target) && this.onPlay(e.target), capture);
     document.addEventListener('yt-navigate-finish', () => this.checkVideo(), { signal });
     window.addEventListener('wheel', (e) => this.onWheel(e), { capture: true, passive: false, signal });
 
@@ -77,6 +83,7 @@ class SpeedController {
       this.syncButton();
       this.updateButtons();
     });
+    onSystemMotionChange(() => this.updateButtons(), signal);
     signal.addEventListener('abort', () => {
       unregister.forEach((u) => u());
       this.removeButton?.();
@@ -96,7 +103,7 @@ class SpeedController {
     const key = currentVideoKey();
     if (key !== this.videoKey) {
       this.videoKey = key;
-      this.reapplyCount = 0;
+      this.reapplyTimes = [];
       const playlistId = currentPlaylistId();
       const speed = speedForNewVideo(
         { current: this.desired, playlistId, previousPlaylistId: this.playlistId },
@@ -112,13 +119,35 @@ class SpeedController {
   private onRateChange(video: HTMLVideoElement): void {
     const rate = video.playbackRate;
     if (Math.abs(rate - this.desired) < 0.001) return;
-    const byUser = performance.now() - this.lastYouTubeInput < YOUTUBE_INPUT_WINDOW_MS;
-    if (byUser || this.reapplyCount >= MAX_REAPPLY_PER_VIDEO) {
+    const now = performance.now();
+    const byUser = now - this.lastYouTubeInput < YOUTUBE_INPUT_WINDOW_MS;
+    this.reapplyTimes = this.reapplyTimes.filter((t) => now - t < REAPPLY_WINDOW_MS);
+    if (byUser || this.reapplyTimes.length >= MAX_REAPPLY_IN_WINDOW) {
       this.setSpeed(rate, { toast: false });
     } else {
-      this.reapplyCount++;
+      this.reapplyTimes.push(now);
       this.apply(video);
     }
+  }
+
+  /** Optional: resuming a paused video resets to the default speed (not on a video's first start). */
+  private onPlay(video: HTMLVideoElement): void {
+    if (!this.ctx.settings.speed.resetOnPlay || video.currentTime < 0.5 || currentVideoKey() !== this.videoKey) return;
+    this.setSpeed(this.ctx.settings.speed.defaultSpeed);
+  }
+
+  private clickShortcut(): string | null {
+    const binding = this.ctx.settings.hotkeys.find((b) => b.action === CLICK_ACTION);
+    return binding ? formatHotkey(binding.hotkey) : null;
+  }
+
+  private toast(player: HTMLElement, persistent: boolean): void {
+    const anchor = player.querySelector<HTMLElement>(`.${BUTTON_CLASS}`);
+    showToast(player, formatSpeed(this.desired), this.ctx.settings.ui, {
+      anchor,
+      persistent,
+      shortcut: this.clickShortcut(),
+    });
   }
 
   private onWheel(e: WheelEvent): void {
@@ -150,9 +179,8 @@ class SpeedController {
     this.apply(target ? videoOf(target) : null);
     this.updateButtons();
     if (toast && target) {
-      const anchor = target.querySelector<HTMLElement>(`.${BUTTON_CLASS}`);
-      const hovering = anchor?.matches(':hover') ?? false;
-      showToast(target, formatSpeed(this.desired), this.ctx.settings.ui, { anchor, persistent: hovering });
+      const hovering = target.querySelector(`.${BUTTON_CLASS}:hover`) !== null;
+      this.toast(target, hovering);
     }
   }
 
@@ -186,11 +214,7 @@ class SpeedController {
     button.classList.add(BUTTON_CLASS);
     button.append(svgFromString(gaugeSvg));
     button.addEventListener('click', () => this.toggle(player), { signal });
-    button.addEventListener(
-      'mouseenter',
-      () => showToast(player, formatSpeed(this.desired), this.ctx.settings.ui, { anchor: button, persistent: true }),
-      { signal },
-    );
+    button.addEventListener('mouseenter', () => this.toast(player, true), { signal });
     button.addEventListener('mouseleave', () => hideToast(player), { signal });
     this.updateButton(button);
     return button;
@@ -201,9 +225,10 @@ class SpeedController {
   }
 
   private updateButton(button: HTMLElement): void {
-    const { speed, ui } = this.ctx.settings;
+    const reduced = reduceMotion(this.ctx.settings.ui);
     button.style.setProperty('--yontrols-needle-angle', `${needleAngle(this.desired)}deg`);
-    button.classList.toggle('yontrols-shake', speed.shake && ui.animations && this.desired >= GAUGE_MAX_SPEED);
+    button.classList.toggle('yontrols-reduced-motion', reduced);
+    button.classList.toggle('yontrols-shake', !reduced && this.desired >= GAUGE_MAX_SPEED);
     button.setAttribute('aria-label', `${t('speedButtonLabel')}: ${formatSpeed(this.desired)}`);
   }
 }

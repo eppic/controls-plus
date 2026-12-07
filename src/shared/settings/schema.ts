@@ -1,5 +1,5 @@
-export type WheelModifier = 'ctrl' | 'shift' | 'alt' | 'meta' | 'rightButton';
-export type ToastPosition = 'button' | 'center';
+export type WheelModifier = 'ctrl' | 'shift' | 'alt' | 'rightButton';
+export type ReducedMotion = 'system' | 'on' | 'off';
 
 export interface Hotkey {
   /** Normalized `KeyboardEvent.key` (single letters lowercase, see `normalizeKey`). */
@@ -17,10 +17,10 @@ export interface HotkeyBinding {
 
 export interface Settings {
   ui: {
-    toastPosition: ToastPosition;
-    /** Milliseconds a toast stays visible after a change. */
+    /** Milliseconds a toast stays visible after a change by wheel or hotkey. */
     toastDuration: number;
-    animations: boolean;
+    /** 'system' follows the browser's prefers-reduced-motion. */
+    reducedMotion: ReducedMotion;
   };
   input: {
     invertMouseWheel: boolean;
@@ -37,10 +37,11 @@ export interface Settings {
     defaultSpeed: number;
     onNewVideo: 'default' | 'keep';
     playlistNormalSpeed: boolean;
+    /** Reset to the default speed when a paused video is resumed. */
+    resetOnPlay: boolean;
     clickMode: 'toggle' | 'fixed';
     clickSpeed: number;
     wheelModifiers: WheelModifier[];
-    shake: boolean;
   };
 }
 
@@ -55,9 +56,8 @@ const key = (k: string, mods: Partial<Omit<Hotkey, 'key'>> = {}): Hotkey => ({
 
 export const DEFAULT_SETTINGS: Settings = {
   ui: {
-    toastPosition: 'button',
     toastDuration: 1200,
-    animations: true,
+    reducedMotion: 'system',
   },
   input: {
     invertMouseWheel: false,
@@ -75,11 +75,11 @@ export const DEFAULT_SETTINGS: Settings = {
     step: 0.1,
     defaultSpeed: 1,
     onNewVideo: 'default',
-    playlistNormalSpeed: false,
+    playlistNormalSpeed: true,
+    resetOnPlay: false,
     clickMode: 'toggle',
     clickSpeed: 2,
     wheelModifiers: ['ctrl'],
-    shake: true,
   },
 };
 
@@ -105,7 +105,8 @@ const isHotkey = (h: unknown): h is Hotkey =>
   h.key.length > 0 &&
   ['ctrl', 'alt', 'shift', 'meta'].every((m) => typeof h[m] === 'boolean');
 
-const WHEEL_MODIFIERS: readonly WheelModifier[] = ['ctrl', 'shift', 'alt', 'meta', 'rightButton'];
+const WHEEL_MODIFIERS: readonly WheelModifier[] = ['ctrl', 'shift', 'alt', 'rightButton'];
+export const SPEED_STEPS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.5, 0.75, 1];
 
 /** Turns any stored or imported value into a valid `Settings` object. */
 export function normalizeSettings(raw: unknown): Settings {
@@ -114,7 +115,8 @@ export function normalizeSettings(raw: unknown): Settings {
     .filter((b): b is HotkeyBinding => isPlainObject(b) && typeof b.action === 'string' && isHotkey(b.hotkey))
     .map((b) => ({ action: b.action, hotkey: { ...b.hotkey } }));
   s.speed.wheelModifiers = [...new Set(s.speed.wheelModifiers)].filter((m) => WHEEL_MODIFIERS.includes(m));
-  if (!['button', 'center'].includes(s.ui.toastPosition)) s.ui.toastPosition = DEFAULT_SETTINGS.ui.toastPosition;
+  if (!['system', 'on', 'off'].includes(s.ui.reducedMotion)) s.ui.reducedMotion = DEFAULT_SETTINGS.ui.reducedMotion;
+  if (!SPEED_STEPS.includes(s.speed.step)) s.speed.step = DEFAULT_SETTINGS.speed.step;
   if (!['default', 'keep'].includes(s.speed.onNewVideo)) s.speed.onNewVideo = DEFAULT_SETTINGS.speed.onNewVideo;
   if (!['toggle', 'fixed'].includes(s.speed.clickMode)) s.speed.clickMode = DEFAULT_SETTINGS.speed.clickMode;
   return s;

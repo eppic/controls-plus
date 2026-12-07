@@ -69,8 +69,7 @@ export function wheelModifiersMatch(
     ctrl: e.ctrlKey,
     shift: e.shiftKey,
     alt: e.altKey,
-    meta: e.metaKey,
     rightButton: (e.buttons & 2) !== 0,
   };
-  return (Object.keys(held) as WheelModifier[]).every((m) => held[m] === required.includes(m));
+  return !e.metaKey && (Object.keys(held) as WheelModifier[]).every((m) => held[m] === required.includes(m));
 }

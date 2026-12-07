@@ -34,41 +34,19 @@
   75% { transform: translate(-0.5px, 0.5px) rotate(1.5deg); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .yontrols-shake svg { animation: none; }
-  .yontrols-needle { transition: none; }
+/* Reduced motion is decided in JS (setting or browser preference). */
+.yontrols-reduced-motion .yontrols-needle {
+  transition: none;
 }
 
-/* Toast: mimics YouTube's tooltip (above the button) or bezel text (centered). */
+/* Toast: built from YouTube's tooltip classes, so YouTube styles it. We only position it. */
 .yontrols-toast {
   position: absolute;
-  z-index: 1002;
   pointer-events: none;
-  color: #fff;
-  font-family: "YouTube Sans", Roboto, Arial, sans-serif;
-  font-weight: 500;
-  white-space: nowrap;
+  max-width: 300px;
 }
 
-.yontrols-toast[hidden] {
-  display: none;
-}
-
-.yontrols-toast--tooltip {
-  padding: 5px 9px;
-  border-radius: 4px;
-  background: rgba(28, 28, 28, 0.9);
-  font-size: 13px;
-  line-height: 15px;
-}
-
-.yontrols-toast--center {
-  top: 10%;
-  left: 50% !important;
-  transform: translateX(-50%);
-  padding: 10px 20px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.5);
-  font-size: 175%;
-  line-height: 1.2;
+.yontrols-toast[hidden],
+.yontrols-toast .ytp-tooltip-keyboard-shortcut[hidden] {
+  display: none !important;
 }

@@ -23,9 +23,13 @@ export function needleAngle(speed: number): number {
 /**
  * Target speed for a click on the speed button, or null to do nothing.
  * Toggle mode switches between 1x and the last speed that was not 1x.
+ * Fixed mode jumps to the fixed speed, or back to 1x when already there.
  */
 export function clickTarget(current: number, lastNonNormal: number | null, s: Settings['speed']): number | null {
-  if (s.clickMode === 'fixed') return clampSpeed(s.clickSpeed);
+  if (s.clickMode === 'fixed') {
+    const fixed = clampSpeed(s.clickSpeed);
+    return current === fixed ? 1 : fixed;
+  }
   if (current !== 1) return 1;
   return lastNonNormal;
 }

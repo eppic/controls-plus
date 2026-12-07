@@ -54,6 +54,9 @@ describe('wheelModifiersMatch', () => {
     expect(wheelModifiersMatch(e({ buttons: 2 }), ['rightButton'])).toBe(true);
     expect(wheelModifiersMatch(e({ buttons: 2, altKey: true }), ['alt', 'rightButton'])).toBe(true);
   });
+  it('never matches while Meta is held', () => {
+    expect(wheelModifiersMatch(e({ ctrlKey: true, metaKey: true }), ['ctrl'])).toBe(false);
+  });
   it('never matches an empty configuration', () => {
     expect(wheelModifiersMatch(e(), [])).toBe(false);
   });
