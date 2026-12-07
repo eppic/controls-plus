@@ -278,6 +278,15 @@
   "inputContextMenuOnReleaseHint": {
     "message": "So right button + wheel never flashes the menu."
   },
+  "playerCustomHideDelay": {
+    "message": "Custom delay for hiding the player controls"
+  },
+  "playerCustomHideDelayHint": {
+    "message": "YouTube hides them about 3 seconds after the mouse stops moving."
+  },
+  "playerHideDelay": {
+    "message": "Hide player controls after (ms)"
+  },
   "hotkeyRemoveConfirm": {
     "message": "Really remove?"
   },

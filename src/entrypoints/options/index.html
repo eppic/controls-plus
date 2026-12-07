@@ -124,6 +124,19 @@
             </div>
             <input id="trackpad-threshold" type="number" min="5" max="500" step="5" data-setting="input.trackpadThreshold" />
           </div>
+          <label class="row">
+            <div>
+              <span data-i18n="playerCustomHideDelay"></span>
+              <p class="hint" data-i18n="playerCustomHideDelayHint"></p>
+            </div>
+            <input type="checkbox" class="switch" data-setting="player.customHideDelay" />
+          </label>
+          <fieldset data-requires="player.customHideDelay">
+            <div class="row">
+              <label for="hide-delay" data-i18n="playerHideDelay"></label>
+              <input id="hide-delay" type="number" min="100" max="10000" step="100" data-setting="player.hideDelay" />
+            </div>
+          </fieldset>
         </section>
 
         <section class="card">

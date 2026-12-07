@@ -3,6 +3,7 @@ import { FEATURE_IMPLEMENTATIONS } from '@/features';
 import type { FeatureContext } from '@/features/types';
 import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
 import { installContextMenuGuard } from '@/shared/input/context-menu';
+import { installControlsAutohide } from '@/shared/player/autohide';
 import { getActivePlayer } from '@/shared/player/player';
 import type { Settings } from '@/shared/settings/schema';
 import { loadSettings, watchSettings } from '@/shared/settings/store';
@@ -23,6 +24,10 @@ export default defineContentScript({
     );
     hotkeys.start(root.signal);
     installContextMenuGuard(root.signal, () => settings.input.contextMenuOnRelease);
+    installControlsAutohide(root.signal, () => ({
+      enabled: settings.player.customHideDelay,
+      delay: settings.player.hideDelay,
+    }));
 
     const settingsListeners = new Set<(s: Settings) => void>();
     const running = new Map<string, AbortController>();

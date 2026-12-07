@@ -32,6 +32,12 @@ export interface Settings {
     /** Open the player's context menu on release of the right button instead of on press. */
     contextMenuOnRelease: boolean;
   };
+  player: {
+    /** Hide YouTube's player controls after `hideDelay` instead of YouTube's own delay (about 3 s). */
+    customHideDelay: boolean;
+    /** Milliseconds without mouse movement before the player controls hide. */
+    hideDelay: number;
+  };
   hotkeys: HotkeyBinding[];
   speed: {
     enabled: boolean;
@@ -68,6 +74,10 @@ export const DEFAULT_SETTINGS: Settings = {
     invertTrackpad: true,
     trackpadThreshold: 40,
     contextMenuOnRelease: true,
+  },
+  player: {
+    customHideDelay: false,
+    hideDelay: 1000,
   },
   hotkeys: [
     { action: 'speed.increase', hotkey: key('d') },
@@ -111,6 +121,8 @@ const isHotkey = (h: unknown): h is Hotkey =>
   ['ctrl', 'alt', 'shift', 'meta'].every((m) => typeof h[m] === 'boolean');
 
 const WHEEL_MODIFIERS: readonly WheelModifier[] = ['ctrl', 'shift', 'alt', 'rightButton'];
+export const HIDE_DELAY_MIN = 100;
+export const HIDE_DELAY_MAX = 10000;
 export const SPEED_STEPS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.5, 0.75, 1];
 
 /** Turns any stored or imported value into a valid `Settings` object. */
@@ -126,6 +138,7 @@ export function normalizeSettings(raw: unknown): Settings {
   if (!SPEED_STEPS.includes(s.speed.step)) s.speed.step = DEFAULT_SETTINGS.speed.step;
   if (!['default', 'tab', 'global'].includes(s.speed.onNewVideo)) s.speed.onNewVideo = DEFAULT_SETTINGS.speed.onNewVideo;
   if (!['toggle', 'fixed'].includes(s.speed.clickMode)) s.speed.clickMode = DEFAULT_SETTINGS.speed.clickMode;
+  s.player.hideDelay = Math.min(HIDE_DELAY_MAX, Math.max(HIDE_DELAY_MIN, s.player.hideDelay));
   return s;
 }
 

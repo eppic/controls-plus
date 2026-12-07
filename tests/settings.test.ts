@@ -26,6 +26,11 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ speed: { step: 0.11 } }).speed.step).toBe(DEFAULT_SETTINGS.speed.step);
     expect(normalizeSettings({ speed: { step: 0.25 } }).speed.step).toBe(0.25);
   });
+  it('clamps the controls hide delay', () => {
+    expect(normalizeSettings({ player: { hideDelay: 5 } }).player.hideDelay).toBe(100);
+    expect(normalizeSettings({ player: { hideDelay: 99999 } }).player.hideDelay).toBe(10000);
+    expect(normalizeSettings({ player: { hideDelay: 700 } }).player.hideDelay).toBe(700);
+  });
   it('migrates the old "keep" option to per-tab', () => {
     expect(normalizeSettings({ speed: { onNewVideo: 'keep' } }).speed.onNewVideo).toBe('tab');
   });
