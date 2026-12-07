@@ -5,7 +5,7 @@
  *   pnpm install && pnpm test:browser            (builds first, takes about a minute)
  *   FIREFOX=/path/to/firefox pnpm test:browser   (different Firefox)
  *   VIDEO=<id> pnpm test:browser                 (different video)
- *   HEADLESS=0 pnpm test:browser                 (show the browser window)
+ *   HEADLESS=0 pnpm test:browser                 (show the browser window, with sound)
  *   NO_UBLOCK=1 pnpm test:browser                (without uBlock Origin, i.e. with ads)
  *
  * Screenshots of the main steps end up in web-ext-artifacts/browser-test/.
@@ -24,18 +24,21 @@ const ID = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).
 const UUID = 'e2e00000-0000-4000-8000-000000000002';
 const BASE = `moz-extension://${UUID}/`;
 const VIDEO = `https://www.youtube.com/watch?v=${process.env.VIDEO || 'jNQXAC9IVRw'}`;
+const HEADLESS = process.env.HEADLESS !== '0';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 fs.mkdirSync(SHOTS, { recursive: true });
 
 const browser = await puppeteer.launch({
   browser: 'firefox',
   executablePath: process.env.FIREFOX || '/usr/bin/firefox',
-  headless: process.env.HEADLESS !== '0',
+  headless: HEADLESS,
   env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' },
   defaultViewport: { width: 1400, height: 900 },
   extraPrefsFirefox: {
     'extensions.webextensions.uuids': JSON.stringify({ [ID]: UUID }),
     'media.autoplay.default': 0,
+    // Silent while running in the background.
+    ...(HEADLESS && { 'media.volume_scale': '0.0' }),
     'intl.regional_prefs.use_os_locales': false,
     'intl.locale.requested': 'en-US',
   },
@@ -207,6 +210,24 @@ try {
     await press('d');
     assert.equal(await rate(), 0.9);
     await page.evaluate(() => document.activeElement?.blur());
+  });
+
+  await step('Ctrl + click on the video toggles like the button, without pausing', async () => {
+    const before = await rate();
+    const paused = await page.evaluate(() => document.querySelector('#movie_player video').paused);
+    const c = await page.evaluate(() => {
+      const r = document.querySelector('#movie_player video').getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 3 };
+    });
+    await page.keyboard.down('Control');
+    await page.mouse.click(c.x, c.y);
+    await sleep(300);
+    assert.equal(await rate(), 1);
+    await page.mouse.click(c.x, c.y);
+    await sleep(300);
+    await page.keyboard.up('Control');
+    assert.equal(await rate(), before);
+    assert.equal(await page.evaluate(() => document.querySelector('#movie_player video').paused), paused, 'play state unchanged');
   });
 
   await step('settings changes apply live (step size, fixed click speed)', async () => {
