@@ -36,6 +36,28 @@ function captureHotkey(button: HTMLButtonElement, done: (h: Hotkey | null) => vo
   button.addEventListener('blur', onBlur);
 }
 
+/** Requires a second click within a few seconds; the first one asks for confirmation. */
+function onConfirmedClick(button: HTMLButtonElement, action: () => void): void {
+  const label = button.textContent;
+  let timer = 0;
+  const reset = () => {
+    clearTimeout(timer);
+    button.textContent = label;
+    button.classList.remove('danger');
+  };
+  button.addEventListener('click', () => {
+    if (button.classList.contains('danger')) {
+      reset();
+      action();
+      return;
+    }
+    button.textContent = t('hotkeyRemoveConfirm');
+    button.classList.add('danger');
+    timer = window.setTimeout(reset, 4000);
+  });
+  button.addEventListener('blur', reset);
+}
+
 function actionSelect(value: string): HTMLSelectElement {
   const select = document.createElement('select');
   select.setAttribute('aria-label', t('hotkeyAction'));
@@ -89,7 +111,7 @@ export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) =>
       keyButton.addEventListener('click', () =>
         captureHotkey(keyButton, (h) => h && update((b) => (b[index]!.hotkey = h))),
       );
-      remove.addEventListener('click', () => update((b) => b.splice(index, 1)));
+      onConfirmedClick(remove, () => update((b) => b.splice(index, 1)));
     } else {
       // Draft row: saved once a key is set.
       remove.addEventListener('click', () => el.remove());

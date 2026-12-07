@@ -71,9 +71,6 @@
   "speedOnNewVideoDefault": {
     "message": "Use default speed"
   },
-  "speedOnNewVideoKeep": {
-    "message": "Keep current speed"
-  },
   "speedPlaylistNormal": {
     "message": "Start playlists at normal speed (1×)"
   },
@@ -249,7 +246,7 @@
     "message": "Reduce motion"
   },
   "uiReducedMotionSystem": {
-    "message": "Like the browser"
+    "message": "System default"
   },
   "uiReducedMotionOn": {
     "message": "On"
@@ -265,5 +262,23 @@
   },
   "speedClickFixedHint": {
     "message": "Clicking again goes back to 1×."
+  },
+  "speedOnNewVideoTab": {
+    "message": "Keep speed per tab"
+  },
+  "speedOnNewVideoGlobal": {
+    "message": "Keep speed globally"
+  },
+  "speedOnNewVideoHint": {
+    "message": "Per tab also survives reloading the tab. Globally uses the last speed from any tab."
+  },
+  "inputContextMenuOnRelease": {
+    "message": "Open the player menu on releasing the right mouse button"
+  },
+  "inputContextMenuOnReleaseHint": {
+    "message": "So right button + wheel never flashes the menu."
+  },
+  "hotkeyRemoveConfirm": {
+    "message": "Really remove?"
   }
 }

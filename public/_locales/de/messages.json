@@ -71,9 +71,6 @@
   "speedOnNewVideoDefault": {
     "message": "Standardgeschwindigkeit verwenden"
   },
-  "speedOnNewVideoKeep": {
-    "message": "Aktuelle Geschwindigkeit behalten"
-  },
   "speedPlaylistNormal": {
     "message": "Playlists mit normaler Geschwindigkeit (1×) starten"
   },
@@ -249,7 +246,7 @@
     "message": "Bewegung reduzieren"
   },
   "uiReducedMotionSystem": {
-    "message": "Wie im Browser"
+    "message": "Systemstandard"
   },
   "uiReducedMotionOn": {
     "message": "An"
@@ -265,5 +262,23 @@
   },
   "speedClickFixedHint": {
     "message": "Erneuter Klick geht zurück auf 1×."
+  },
+  "speedOnNewVideoTab": {
+    "message": "Geschwindigkeit pro Tab behalten"
+  },
+  "speedOnNewVideoGlobal": {
+    "message": "Geschwindigkeit global behalten"
+  },
+  "speedOnNewVideoHint": {
+    "message": "„Pro Tab“ übersteht auch ein Neuladen des Tabs. „Global“ nimmt die zuletzt genutzte Geschwindigkeit aus irgendeinem Tab."
+  },
+  "inputContextMenuOnRelease": {
+    "message": "Player-Menü erst beim Loslassen der rechten Maustaste öffnen"
+  },
+  "inputContextMenuOnReleaseHint": {
+    "message": "Damit rechte Maustaste + Mausrad das Menü nicht kurz aufblitzen lässt."
+  },
+  "hotkeyRemoveConfirm": {
+    "message": "Wirklich entfernen?"
   }
 }
