@@ -1,0 +1,52 @@
+/* Player buttons: layout follows YouTube's own .ytp-button, we only size the icon. */
+.yontrols-controls {
+  display: contents;
+}
+
+.yontrols-button svg {
+  display: block;
+  margin: auto;
+  color: #fff;
+  pointer-events: none;
+}
+
+/* Legacy layout: icons fill the button (36px viewBox), so scale ours down with padding. */
+.html5-video-player:not(.ytp-delhi-modern) .yontrols-button svg {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 25%;
+}
+
+.yontrols-needle {
+  transform-origin: 12px 14px;
+  transform: rotate(var(--yontrols-needle-angle, 0deg));
+  transition: transform 0.15s ease-out;
+}
+
+.yontrols-shake svg {
+  animation: yontrols-shake 0.25s linear infinite;
+}
+
+@keyframes yontrols-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(0.5px, -0.5px) rotate(-1.5deg); }
+  75% { transform: translate(-0.5px, 0.5px) rotate(1.5deg); }
+}
+
+/* Reduced motion is decided in JS (setting or browser preference). */
+.yontrols-reduced-motion .yontrols-needle {
+  transition: none;
+}
+
+/* Toast: built from YouTube's tooltip classes, so YouTube styles it. We only position it. */
+.yontrols-toast {
+  position: absolute;
+  pointer-events: none;
+  max-width: 300px;
+}
+
+.yontrols-toast[hidden],
+.yontrols-toast .ytp-tooltip-keyboard-shortcut[hidden] {
+  display: none !important;
+}

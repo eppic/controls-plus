@@ -6,12 +6,15 @@ Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage na
 ## Stack
 - WXT + TypeScript, Manifest V3, Firefox (min. version 128). No UI framework.
 - Keep Android support possible (no desktop-only APIs without a fallback).
-- Tests with Vitest. Every new feature comes with tests.
+- Every new feature comes with unit tests (Vitest, `tests/*.test.ts`) and steps in the browser test (`tests/browser.mjs`).
 
 ## Design
 - Player controls look and behave like native YouTube controls (reuse YouTube's classes, sizes, tooltips where possible). No own visual style.
 - Settings page and popup look like YouTube: red accents, light and dark mode. Plain, no decoration.
-- Respect `prefers-reduced-motion` for all animations.
+- Settings cards have an icon left of the title: Material Icons as inline SVG (`src/shared/ui/icons.ts`), features use their own icon from the catalog.
+- A feature's settings card is `<section data-feature="<id>">`; its header (icon, name, on/off switch) is generated, and the card is greyed out while the feature is off.
+- No bundled fonts. In the player, reuse YouTube's own classes so its fonts and styles apply.
+- All animations respect the "Reduce motion" setting (default: follow the browser).
 
 ## Language
 - Everything in code is English: identifiers, comments, commit messages, docs.

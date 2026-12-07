@@ -1,0 +1,287 @@
+{
+  "extName": {
+    "message": "Controls Plus for YouTube™"
+  },
+  "extDescription": {
+    "message": "Erweiterte Steuerung für den YouTube-Player: Geschwindigkeit per Mausrad, Tastenkürzel und mehr."
+  },
+  "settingsTitle": {
+    "message": "Einstellungen"
+  },
+  "openSettings": {
+    "message": "Einstellungen öffnen"
+  },
+  "featureSpeed": {
+    "message": "Geschwindigkeit"
+  },
+  "speedButtonLabel": {
+    "message": "Wiedergabegeschwindigkeit"
+  },
+  "actionSpeedIncrease": {
+    "message": "Schneller"
+  },
+  "actionSpeedDecrease": {
+    "message": "Langsamer"
+  },
+  "actionSpeedToggle": {
+    "message": "Normale Geschwindigkeit umschalten (wie Klick auf den Button)"
+  },
+  "actionSpeedDefault": {
+    "message": "Auf Standardgeschwindigkeit zurücksetzen"
+  },
+  "sectionGeneral": {
+    "message": "Allgemein"
+  },
+  "sectionHotkeys": {
+    "message": "Tastenkürzel"
+  },
+  "sectionBackup": {
+    "message": "Sicherung"
+  },
+  "uiToastDuration": {
+    "message": "Anzeigedauer der Geschwindigkeit (ms)"
+  },
+  "inputInvertMouseWheel": {
+    "message": "Mausrad-Richtung umkehren"
+  },
+  "inputInvertTrackpad": {
+    "message": "Trackpad-Richtung umkehren (natürliches Scrollen)"
+  },
+  "inputTrackpadThreshold": {
+    "message": "Trackpad-Strecke pro Schritt (px)"
+  },
+  "inputTrackpadHint": {
+    "message": "Mäuse mit sanftem Scrollen werden eventuell als Trackpad erkannt."
+  },
+  "speedEnabled": {
+    "message": "Geschwindigkeitssteuerung aktivieren"
+  },
+  "speedShowButton": {
+    "message": "Button im Player anzeigen"
+  },
+  "speedStep": {
+    "message": "Schrittweite"
+  },
+  "speedDefault": {
+    "message": "Standardgeschwindigkeit"
+  },
+  "speedOnNewVideo": {
+    "message": "Wenn ein neues Video startet"
+  },
+  "speedOnNewVideoDefault": {
+    "message": "Standardgeschwindigkeit verwenden"
+  },
+  "speedPlaylistNormal": {
+    "message": "Playlists mit normaler Geschwindigkeit (1×) starten"
+  },
+  "speedPlaylistNormalHint": {
+    "message": "Änderungen innerhalb einer Playlist gelten auch für die folgenden Videos."
+  },
+  "speedClickMode": {
+    "message": "Klick auf den Button"
+  },
+  "speedClickToggle": {
+    "message": "Zwischen 1× und der letzten Geschwindigkeit wechseln"
+  },
+  "speedClickFixed": {
+    "message": "Immer springen auf"
+  },
+  "speedWheelModifiers": {
+    "message": "Geschwindigkeit überall im Player per Mausrad ändern, während gedrückt ist"
+  },
+  "speedWheelHint": {
+    "message": "Über dem Button geht es immer ohne Taste. Nichts auswählen zum Deaktivieren."
+  },
+  "modCtrl": {
+    "message": "Strg"
+  },
+  "modShift": {
+    "message": "Umschalt"
+  },
+  "modAlt": {
+    "message": "Alt"
+  },
+  "modRightButton": {
+    "message": "Rechte Maustaste"
+  },
+  "hotkeysIntro": {
+    "message": "Tastenkürzel funktionieren, solange ein Video auf der Seite ist und du nicht tippst."
+  },
+  "hotkeyAdd": {
+    "message": "Tastenkürzel hinzufügen"
+  },
+  "hotkeyRemove": {
+    "message": "Entfernen"
+  },
+  "hotkeyAction": {
+    "message": "Aktion"
+  },
+  "hotkeyKey": {
+    "message": "Taste"
+  },
+  "hotkeyPress": {
+    "message": "Taste drücken…"
+  },
+  "hotkeyNone": {
+    "message": "Nicht gesetzt"
+  },
+  "hotkeyOverridesYouTube": {
+    "message": "Überschreibt YouTube: $1"
+  },
+  "hotkeyDuplicate": {
+    "message": "Auch belegt durch: $1"
+  },
+  "youtubeShortcuts": {
+    "message": "YouTubes eigene Tastenkürzel"
+  },
+  "youtubeShortcutsHint": {
+    "message": "In YouTube eingebaut und nicht änderbar. Durchgestrichene werden von deinen Tastenkürzeln überschrieben."
+  },
+  "backupExport": {
+    "message": "Einstellungen exportieren"
+  },
+  "backupImport": {
+    "message": "Einstellungen importieren"
+  },
+  "backupReset": {
+    "message": "Alle Einstellungen zurücksetzen"
+  },
+  "backupResetConfirm": {
+    "message": "Alle Einstellungen auf Standard zurücksetzen?"
+  },
+  "backupImported": {
+    "message": "Einstellungen importiert."
+  },
+  "backupImportFailed": {
+    "message": "Diese Datei ist kein gültiger Einstellungs-Export."
+  },
+  "backupSyncHint": {
+    "message": "Einstellungen werden per Firefox Sync zwischen Geräten synchronisiert."
+  },
+  "ytPlayPause": {
+    "message": "Abspielen / Pause"
+  },
+  "ytRewind10": {
+    "message": "10 Sekunden zurück"
+  },
+  "ytForward10": {
+    "message": "10 Sekunden vor"
+  },
+  "ytRewind5": {
+    "message": "5 Sekunden zurück"
+  },
+  "ytForward5": {
+    "message": "5 Sekunden vor"
+  },
+  "ytVolumeUp": {
+    "message": "Lauter"
+  },
+  "ytVolumeDown": {
+    "message": "Leiser"
+  },
+  "ytMute": {
+    "message": "Stummschalten"
+  },
+  "ytFullscreen": {
+    "message": "Vollbild"
+  },
+  "ytTheater": {
+    "message": "Kinomodus"
+  },
+  "ytMiniplayer": {
+    "message": "Miniplayer"
+  },
+  "ytCaptions": {
+    "message": "Untertitel"
+  },
+  "ytCaptionsLarger": {
+    "message": "Größere Untertitel"
+  },
+  "ytCaptionsSmaller": {
+    "message": "Kleinere Untertitel"
+  },
+  "ytNextVideo": {
+    "message": "Nächstes Video"
+  },
+  "ytPreviousVideo": {
+    "message": "Vorheriges Video"
+  },
+  "ytFrameBack": {
+    "message": "Vorheriges Bild (pausiert)"
+  },
+  "ytFrameForward": {
+    "message": "Nächstes Bild (pausiert)"
+  },
+  "ytSpeedDown": {
+    "message": "Langsamer"
+  },
+  "ytSpeedUp": {
+    "message": "Schneller"
+  },
+  "ytSeekStart": {
+    "message": "Zum Anfang"
+  },
+  "ytSeekEnd": {
+    "message": "Zum Ende"
+  },
+  "ytSeekPercent": {
+    "message": "Zu 0–90 % springen"
+  },
+  "ytSearch": {
+    "message": "Suche"
+  },
+  "ytShortcutHelp": {
+    "message": "Tastenkürzel anzeigen"
+  },
+  "navSettings": {
+    "message": "Einstellungen"
+  },
+  "navHotkeys": {
+    "message": "Tastenkürzel"
+  },
+  "sectionAdvanced": {
+    "message": "Erweitert"
+  },
+  "uiReducedMotion": {
+    "message": "Bewegung reduzieren"
+  },
+  "uiReducedMotionSystem": {
+    "message": "Systemstandard"
+  },
+  "uiReducedMotionOn": {
+    "message": "An"
+  },
+  "uiReducedMotionOff": {
+    "message": "Aus"
+  },
+  "uiToastDurationHint": {
+    "message": "Wie lange die Geschwindigkeit nach einer Änderung per Mausrad oder Tastenkürzel sichtbar bleibt."
+  },
+  "speedResetOnPlay": {
+    "message": "Beim Fortsetzen eines pausierten Videos auf Standardgeschwindigkeit zurücksetzen"
+  },
+  "speedClickFixedHint": {
+    "message": "Erneuter Klick geht zurück auf 1×."
+  },
+  "speedOnNewVideoTab": {
+    "message": "Geschwindigkeit pro Tab behalten"
+  },
+  "speedOnNewVideoGlobal": {
+    "message": "Geschwindigkeit global behalten"
+  },
+  "speedOnNewVideoHint": {
+    "message": "„Pro Tab“ übersteht auch ein Neuladen des Tabs. „Global“ nimmt die zuletzt genutzte Geschwindigkeit aus irgendeinem Tab."
+  },
+  "inputContextMenuOnRelease": {
+    "message": "Player-Menü erst beim Loslassen der rechten Maustaste öffnen"
+  },
+  "inputContextMenuOnReleaseHint": {
+    "message": "Damit rechte Maustaste + Mausrad das Menü nicht kurz aufblitzen lässt."
+  },
+  "hotkeyRemoveConfirm": {
+    "message": "Wirklich entfernen?"
+  },
+  "disclaimer": {
+    "message": "Nicht mit YouTube oder Google verbunden oder von ihnen unterstützt. YouTube ist eine Marke von Google LLC."
+  }
+}

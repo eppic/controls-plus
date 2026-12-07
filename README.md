@@ -1,4 +1,4 @@
-# Controls Plus for YouTube
+# Controls Plus for YouTube™
 
 Firefox extension that adds advanced controls to the YouTube player, styled like the native controls.
 
@@ -15,15 +15,18 @@ Firefox extension that adds advanced controls to the YouTube player, styled like
 ## Recommended
 For a cleaner YouTube experience, pair it with [Unhook](https://addons.mozilla.org/firefox/addon/youtube-recommended-videos/).
 
-## Development
+## Develop
 ```sh
-pnpm install
-pnpm dev     # launches Firefox with the extension loaded
-pnpm test
-pnpm build
-pnpm release  # sign via AMO (unlisted) and update the install page in ../eppic.github.io
+pnpm start           # Firefox with the extension loaded temporarily
+pnpm test            # unit tests
+pnpm test:browser    # end-to-end on youtube.com in headless Firefox (run pnpm install first)
+HEADLESS=0 pnpm test:browser   # same, with a visible window
+NO_UBLOCK=1 pnpm start        # test browsers come with uBlock Origin; this skips it
+pnpm release         # sign via AMO (unlisted) and update the install page in ../eppic.github.io
 ```
 See `CLAUDE.md` for project rules.
 
 ## License
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). Settings icons from [Material Icons](https://github.com/google/material-design-icons) (Apache 2.0).
+
+Not affiliated with or endorsed by YouTube or Google. YouTube is a trademark of Google LLC.
