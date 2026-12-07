@@ -1,31 +1,83 @@
+import { playerFromNode } from '../player/player';
+
 /**
- * Suppresses the context menu for a right-button press that was used as a wheel
- * modifier (right button held + wheel), so releasing it does not open a menu.
+ * Context menu handling for the right mouse button as a wheel modifier.
+ *
+ * - A right-button press used for "right button + wheel" never opens a menu.
+ * - With `openOnRelease`, the player's menu opens when the button is released
+ *   instead of when it is pressed (Linux and macOS open it on press). The menu
+ *   event is held back on press and dispatched again on release.
  */
+let rightDown = false;
 let usedDuringPress = false;
+let deferred: { target: EventTarget; init: MouseEventInit } | null = null;
+const replayed = new WeakSet<Event>();
+
+const youtubeMenuOpen = () =>
+  [...document.querySelectorAll<HTMLElement>('.ytp-contextmenu')].some(
+    (m) => m.style.display !== 'none' && m.getClientRects().length > 0,
+  );
 
 export function markRightButtonUsed(): void {
   usedDuringPress = true;
-  // On Linux the context menu opens on press, before the wheel is used: close YouTube's menu.
+  deferred = null;
+  // Menu already open (opened on press without the release option): close it.
   for (const menu of document.querySelectorAll<HTMLElement>('.ytp-contextmenu')) menu.style.display = 'none';
 }
 
-export function installContextMenuGuard(signal: AbortSignal): void {
+export function installContextMenuGuard(signal: AbortSignal, openOnRelease: () => boolean): void {
+  const capture = { capture: true, signal };
+
   window.addEventListener(
     'mousedown',
     (e) => {
-      if (e.button === 2) usedDuringPress = false;
+      if (e.button !== 2) return;
+      rightDown = true;
+      usedDuringPress = false;
+      deferred = null;
     },
-    { capture: true, signal },
+    capture,
   );
+
   window.addEventListener(
     'contextmenu',
     (e) => {
-      if (!usedDuringPress) return;
-      usedDuringPress = false;
-      e.preventDefault();
-      e.stopImmediatePropagation();
+      if (replayed.has(e)) return;
+      if (usedDuringPress) {
+        usedDuringPress = false;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      // While YouTube's menu is open, a second right click shows the browser menu: leave it alone.
+      if (rightDown && openOnRelease() && playerFromNode(e.target) && !youtubeMenuOpen()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const { clientX, clientY, screenX, screenY } = e;
+        deferred = { target: e.target!, init: { clientX, clientY, screenX, screenY } };
+      }
     },
-    { capture: true, signal },
+    capture,
+  );
+
+  window.addEventListener(
+    'mouseup',
+    (e) => {
+      if (e.button !== 2) return;
+      rightDown = false;
+      const pending = deferred;
+      deferred = null;
+      if (!pending || usedDuringPress) return;
+      const menuEvent = new MouseEvent('contextmenu', {
+        ...pending.init,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+        button: 2,
+      });
+      replayed.add(menuEvent);
+      pending.target.dispatchEvent(menuEvent);
+    },
+    capture,
   );
 }

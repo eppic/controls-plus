@@ -22,7 +22,7 @@ export default defineContentScript({
       () => getActivePlayer() !== null,
     );
     hotkeys.start(root.signal);
-    installContextMenuGuard(root.signal);
+    installContextMenuGuard(root.signal, () => settings.input.contextMenuOnRelease);
 
     const settingsListeners = new Set<(s: Settings) => void>();
     const running = new Map<string, AbortController>();
