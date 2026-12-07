@@ -278,6 +278,15 @@
   "inputContextMenuOnReleaseHint": {
     "message": "Damit rechte Maustaste + Mausrad das Menü nicht kurz aufblitzen lässt."
   },
+  "playerCustomHideDelay": {
+    "message": "Eigene Verzögerung zum Ausblenden der Player-Steuerung"
+  },
+  "playerCustomHideDelayHint": {
+    "message": "YouTube blendet sie etwa 3 Sekunden nach der letzten Mausbewegung aus."
+  },
+  "playerHideDelay": {
+    "message": "Player-Steuerung ausblenden nach (ms)"
+  },
   "hotkeyRemoveConfirm": {
     "message": "Wirklich entfernen?"
   },

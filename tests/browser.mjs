@@ -230,6 +230,49 @@ try {
     assert.equal(await page.evaluate(() => document.querySelector('#movie_player video').paused), paused, 'play state unchanged');
   });
 
+  const controlsHidden = () => page.evaluate(() => document.querySelector('#movie_player').classList.contains('ytp-autohide'));
+  /** Moves the real mouse over the video (playing) and returns when the movement ended. */
+  const restMouseOnVideo = async () => {
+    await page.evaluate(() => document.querySelector('#movie_player video').play().catch(() => {}));
+    const r = await page.evaluate(() => {
+      const b = document.querySelector('#movie_player video').getBoundingClientRect();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 3 };
+    });
+    await page.mouse.move(r.x, r.y);
+    await page.mouse.move(r.x + 7, r.y + 3);
+  };
+
+  await step('custom delay hides the player controls sooner', async () => {
+    await setSettings((s) => {
+      s.player = { customHideDelay: true, hideDelay: 800 };
+    });
+    await sleep(500);
+    await restMouseOnVideo();
+    await sleep(300);
+    assert.equal(await controlsHidden(), false, 'visible right after moving');
+    await sleep(1000);
+    assert.equal(await controlsHidden(), true, 'hidden after 800 ms');
+    await restMouseOnVideo();
+    await sleep(100);
+    assert.equal(await controlsHidden(), false, 'a real movement shows them again');
+  });
+
+  await step('custom delay keeps the player controls longer', async () => {
+    await setSettings((s) => {
+      s.player = { customHideDelay: true, hideDelay: 5000 };
+    });
+    await sleep(500);
+    await restMouseOnVideo();
+    await sleep(4200);
+    assert.equal(await controlsHidden(), false, 'still visible after YouTube\'s own ~3 s');
+    await sleep(1500);
+    assert.equal(await controlsHidden(), true, 'hidden after 5 s');
+    await setSettings((s) => {
+      s.player = { customHideDelay: false, hideDelay: 1000 };
+    });
+    await sleep(500);
+  });
+
   await step('settings changes apply live (step size, fixed click speed)', async () => {
     await setSettings((s) => {
       s.speed = { ...s.speed, step: 0.25, clickMode: 'fixed', clickSpeed: 2 };
@@ -343,6 +386,11 @@ try {
     await p.waitForSelector('#speed-step option');
     const steps = await p.evaluate(() => [...document.querySelectorAll('#speed-step option')].map((o) => o.value));
     assert.ok(steps.includes('0.01') && steps.includes('1'));
+    const delayDisabled = () => p.evaluate(() => document.querySelector('#hide-delay').closest('fieldset').disabled);
+    assert.equal(await delayDisabled(), true, 'hide delay greyed out while its switch is off');
+    await p.click('input[data-setting="player.customHideDelay"]');
+    assert.equal(await delayDisabled(), false, 'hide delay editable once switched on');
+    await p.click('input[data-setting="player.customHideDelay"]');
     await p.screenshot({ path: path.join(SHOTS, 'settings.png') });
     await p.evaluate(() => (location.hash = 'hotkeys'));
     await sleep(300);
