@@ -1,5 +1,5 @@
-import { localizeDocument, t } from '@/shared/i18n';
-import type { Settings } from '@/shared/settings/schema';
+import { formatNumber, localizeDocument, t } from '@/shared/i18n';
+import { SPEED_STEPS, type Settings } from '@/shared/settings/schema';
 import {
   exportSettings,
   loadSettings,
@@ -9,12 +9,31 @@ import {
   watchSettings,
 } from '@/shared/settings/store';
 import { bindSettings } from '@/shared/ui/bind-settings';
+import { applyMotionClass, onSystemMotionChange } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
 import { setupHotkeys } from './hotkeys';
 import './style.css';
 
 localizeDocument();
 document.title = `${t('extName')} – ${t('settingsTitle')}`;
+
+// Number dropdowns, labeled in the user's locale.
+const NUMBER_OPTIONS: Record<string, readonly number[]> = { speedSteps: SPEED_STEPS };
+for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-number-options]')) {
+  for (const n of NUMBER_OPTIONS[select.dataset.numberOptions!] ?? []) select.add(new Option(formatNumber(n), String(n)));
+}
+
+// Pages (#settings, #hotkeys)
+const showPage = () => {
+  const page = location.hash.slice(1) || 'settings';
+  for (const el of document.querySelectorAll<HTMLElement>('[data-page]')) el.hidden = el.dataset.page !== page;
+  for (const a of document.querySelectorAll<HTMLElement>('[data-page-link]')) {
+    if (a.dataset.pageLink === page) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  }
+};
+window.addEventListener('hashchange', showPage);
+showPage();
 
 let settings: Settings = await loadSettings();
 const getSettings = () => settings;
@@ -24,11 +43,14 @@ const save = (s: Settings) => {
 };
 
 const refreshForm = bindSettings(document, getSettings, save);
+applyMotionClass(settings.ui);
+onSystemMotionChange(() => applyMotionClass(settings.ui));
 const refreshHotkeys = setupHotkeys(getSettings, save);
 
 watchSettings((s) => {
   settings = s;
   refreshForm(s);
+  applyMotionClass(s.ui);
   if (!document.querySelector('.hotkey-key.capturing')) refreshHotkeys(s);
 });
 

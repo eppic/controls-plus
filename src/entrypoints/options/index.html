@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Controls Plus for YouTube</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <meta name="manifest.open_in_tab" content="true" />
   </head>
   <body>
@@ -12,126 +13,140 @@
       <h1 data-i18n="extName"></h1>
     </header>
 
-    <main>
-      <section class="card">
-        <h2 data-i18n="sectionGeneral"></h2>
-        <div class="row">
-          <label for="toast-position" data-i18n="uiToastPosition"></label>
-          <select id="toast-position" data-setting="ui.toastPosition">
-            <option value="button" data-i18n="uiToastPositionButton"></option>
-            <option value="center" data-i18n="uiToastPositionCenter"></option>
-          </select>
-        </div>
-        <div class="row">
-          <label for="toast-duration" data-i18n="uiToastDuration"></label>
-          <input id="toast-duration" type="number" min="300" max="10000" step="100" data-setting="ui.toastDuration" />
-        </div>
-        <label class="row">
-          <span data-i18n="uiAnimations"></span>
-          <input type="checkbox" class="switch" data-setting="ui.animations" />
-        </label>
-        <label class="row">
-          <span data-i18n="inputInvertMouseWheel"></span>
-          <input type="checkbox" class="switch" data-setting="input.invertMouseWheel" />
-        </label>
-        <label class="row">
-          <span data-i18n="inputInvertTrackpad"></span>
-          <input type="checkbox" class="switch" data-setting="input.invertTrackpad" />
-        </label>
-        <div class="row">
-          <div>
-            <label for="trackpad-threshold" data-i18n="inputTrackpadThreshold"></label>
-            <p class="hint" data-i18n="inputTrackpadHint"></p>
-          </div>
-          <input id="trackpad-threshold" type="number" min="5" max="500" step="5" data-setting="input.trackpadThreshold" />
-        </div>
-      </section>
+    <nav class="tabs" aria-label="Pages">
+      <a href="#settings" data-page-link="settings" data-i18n="navSettings"></a>
+      <a href="#hotkeys" data-page-link="hotkeys" data-i18n="navHotkeys"></a>
+    </nav>
 
-      <section class="card">
-        <h2 data-i18n="featureSpeed"></h2>
-        <label class="row">
-          <span data-i18n="speedEnabled"></span>
-          <input type="checkbox" class="switch" data-setting="speed.enabled" />
-        </label>
-        <fieldset data-requires="speed.enabled">
+    <main>
+      <div data-page="settings">
+        <section class="card">
+          <h2 data-i18n="sectionGeneral"></h2>
           <label class="row">
-            <span data-i18n="speedShowButton"></span>
-            <input type="checkbox" class="switch" data-setting="speed.showButton" />
+            <span data-i18n="inputInvertMouseWheel"></span>
+            <input type="checkbox" class="switch" data-setting="input.invertMouseWheel" />
           </label>
+          <label class="row">
+            <span data-i18n="inputInvertTrackpad"></span>
+            <input type="checkbox" class="switch" data-setting="input.invertTrackpad" />
+          </label>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="featureSpeed"></h2>
+          <label class="row">
+            <span data-i18n="speedEnabled"></span>
+            <input type="checkbox" class="switch" data-setting="speed.enabled" />
+          </label>
+          <fieldset data-requires="speed.enabled">
+            <label class="row">
+              <span data-i18n="speedShowButton"></span>
+              <input type="checkbox" class="switch" data-setting="speed.showButton" />
+            </label>
+            <div class="row">
+              <label for="speed-step" data-i18n="speedStep"></label>
+              <select id="speed-step" data-setting="speed.step" data-number-options="speedSteps"></select>
+            </div>
+            <div class="row">
+              <label for="speed-default" data-i18n="speedDefault"></label>
+              <input id="speed-default" type="number" min="0.1" max="16" step="0.05" data-setting="speed.defaultSpeed" />
+            </div>
+            <div class="row">
+              <label for="speed-new-video" data-i18n="speedOnNewVideo"></label>
+              <select id="speed-new-video" data-setting="speed.onNewVideo">
+                <option value="default" data-i18n="speedOnNewVideoDefault"></option>
+                <option value="keep" data-i18n="speedOnNewVideoKeep"></option>
+              </select>
+            </div>
+            <label class="row">
+              <div>
+                <span data-i18n="speedPlaylistNormal"></span>
+                <p class="hint" data-i18n="speedPlaylistNormalHint"></p>
+              </div>
+              <input type="checkbox" class="switch" data-setting="speed.playlistNormalSpeed" />
+            </label>
+            <label class="row">
+              <span data-i18n="speedResetOnPlay"></span>
+              <input type="checkbox" class="switch" data-setting="speed.resetOnPlay" />
+            </label>
+            <div class="row row--stack">
+              <span data-i18n="speedClickMode"></span>
+              <label class="choice">
+                <input type="radio" name="click-mode" value="toggle" data-setting="speed.clickMode" />
+                <span data-i18n="speedClickToggle"></span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="click-mode" value="fixed" data-setting="speed.clickMode" />
+                <span data-i18n="speedClickFixed"></span>
+                <input type="number" min="0.1" max="16" step="0.05" data-setting="speed.clickSpeed" data-i18n-aria-label="speedClickFixed" />
+              </label>
+              <p class="hint" data-i18n="speedClickFixedHint"></p>
+            </div>
+            <div class="row row--stack">
+              <span data-i18n="speedWheelModifiers"></span>
+              <div class="choices">
+                <label class="choice"><input type="checkbox" value="ctrl" data-setting="speed.wheelModifiers" /><span data-i18n="modCtrl"></span></label>
+                <label class="choice"><input type="checkbox" value="shift" data-setting="speed.wheelModifiers" /><span data-i18n="modShift"></span></label>
+                <label class="choice"><input type="checkbox" value="alt" data-setting="speed.wheelModifiers" /><span data-i18n="modAlt"></span></label>
+                <label class="choice"><input type="checkbox" value="rightButton" data-setting="speed.wheelModifiers" /><span data-i18n="modRightButton"></span></label>
+              </div>
+              <p class="hint" data-i18n="speedWheelHint"></p>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="sectionAdvanced"></h2>
           <div class="row">
-            <label for="speed-step" data-i18n="speedStep"></label>
-            <input id="speed-step" type="number" min="0.01" max="4" step="0.05" data-setting="speed.step" />
-          </div>
-          <div class="row">
-            <label for="speed-default" data-i18n="speedDefault"></label>
-            <input id="speed-default" type="number" min="0.1" max="16" step="0.05" data-setting="speed.defaultSpeed" />
-          </div>
-          <div class="row">
-            <label for="speed-new-video" data-i18n="speedOnNewVideo"></label>
-            <select id="speed-new-video" data-setting="speed.onNewVideo">
-              <option value="default" data-i18n="speedOnNewVideoDefault"></option>
-              <option value="keep" data-i18n="speedOnNewVideoKeep"></option>
+            <label for="reduced-motion" data-i18n="uiReducedMotion"></label>
+            <select id="reduced-motion" data-setting="ui.reducedMotion">
+              <option value="system" data-i18n="uiReducedMotionSystem"></option>
+              <option value="on" data-i18n="uiReducedMotionOn"></option>
+              <option value="off" data-i18n="uiReducedMotionOff"></option>
             </select>
           </div>
-          <label class="row">
+          <div class="row">
             <div>
-              <span data-i18n="speedPlaylistNormal"></span>
-              <p class="hint" data-i18n="speedPlaylistNormalHint"></p>
+              <label for="toast-duration" data-i18n="uiToastDuration"></label>
+              <p class="hint" data-i18n="uiToastDurationHint"></p>
             </div>
-            <input type="checkbox" class="switch" data-setting="speed.playlistNormalSpeed" />
-          </label>
-          <div class="row row--stack">
-            <span data-i18n="speedClickMode"></span>
-            <label class="choice">
-              <input type="radio" name="click-mode" value="toggle" data-setting="speed.clickMode" />
-              <span data-i18n="speedClickToggle"></span>
-            </label>
-            <label class="choice">
-              <input type="radio" name="click-mode" value="fixed" data-setting="speed.clickMode" />
-              <span data-i18n="speedClickFixed"></span>
-              <input type="number" min="0.1" max="16" step="0.05" data-setting="speed.clickSpeed" data-i18n-aria-label="speedClickFixed" />
-            </label>
+            <input id="toast-duration" type="number" min="300" max="10000" step="100" data-setting="ui.toastDuration" />
           </div>
-          <div class="row row--stack">
-            <span data-i18n="speedWheelModifiers"></span>
-            <div class="choices">
-              <label class="choice"><input type="checkbox" value="ctrl" data-setting="speed.wheelModifiers" /><span data-i18n="modCtrl"></span></label>
-              <label class="choice"><input type="checkbox" value="shift" data-setting="speed.wheelModifiers" /><span data-i18n="modShift"></span></label>
-              <label class="choice"><input type="checkbox" value="alt" data-setting="speed.wheelModifiers" /><span data-i18n="modAlt"></span></label>
-              <label class="choice"><input type="checkbox" value="meta" data-setting="speed.wheelModifiers" /><span data-i18n="modMeta"></span></label>
-              <label class="choice"><input type="checkbox" value="rightButton" data-setting="speed.wheelModifiers" /><span data-i18n="modRightButton"></span></label>
+          <div class="row">
+            <div>
+              <label for="trackpad-threshold" data-i18n="inputTrackpadThreshold"></label>
+              <p class="hint" data-i18n="inputTrackpadHint"></p>
             </div>
-            <p class="hint" data-i18n="speedWheelHint"></p>
+            <input id="trackpad-threshold" type="number" min="5" max="500" step="5" data-setting="input.trackpadThreshold" />
           </div>
-          <label class="row">
-            <span data-i18n="speedShake"></span>
-            <input type="checkbox" class="switch" data-setting="speed.shake" />
-          </label>
-        </fieldset>
-      </section>
+        </section>
 
-      <section class="card" id="hotkeys">
-        <h2 data-i18n="sectionHotkeys"></h2>
-        <p class="hint" data-i18n="hotkeysIntro"></p>
-        <div id="hotkey-list" class="hotkey-list"></div>
-        <button type="button" id="hotkey-add" class="primary" data-i18n="hotkeyAdd"></button>
+        <section class="card">
+          <h2 data-i18n="sectionBackup"></h2>
+          <p class="hint" data-i18n="backupSyncHint"></p>
+          <div class="actions">
+            <button type="button" id="backup-export" data-i18n="backupExport"></button>
+            <button type="button" id="backup-import" data-i18n="backupImport"></button>
+            <button type="button" id="backup-reset" data-i18n="backupReset"></button>
+            <input type="file" id="backup-file" accept="application/json,.json" hidden />
+          </div>
+          <p id="backup-status" class="hint" role="status"></p>
+        </section>
+      </div>
 
-        <h3 data-i18n="youtubeShortcuts"></h3>
-        <p class="hint" data-i18n="youtubeShortcutsHint"></p>
-        <ul id="youtube-shortcuts" class="yt-shortcuts"></ul>
-      </section>
-
-      <section class="card">
-        <h2 data-i18n="sectionBackup"></h2>
-        <p class="hint" data-i18n="backupSyncHint"></p>
-        <div class="actions">
-          <button type="button" id="backup-export" data-i18n="backupExport"></button>
-          <button type="button" id="backup-import" data-i18n="backupImport"></button>
-          <button type="button" id="backup-reset" data-i18n="backupReset"></button>
-          <input type="file" id="backup-file" accept="application/json,.json" hidden />
-        </div>
-        <p id="backup-status" class="hint" role="status"></p>
-      </section>
+      <div data-page="hotkeys" hidden>
+        <section class="card" id="hotkeys">
+          <h2 data-i18n="sectionHotkeys"></h2>
+          <p class="hint" data-i18n="hotkeysIntro"></p>
+          <div id="hotkey-list" class="hotkey-list"></div>
+          <button type="button" id="hotkey-add" class="primary" data-i18n="hotkeyAdd"></button>
+        </section>
+        <section class="card">
+          <h2 data-i18n="youtubeShortcuts"></h2>
+          <p class="hint" data-i18n="youtubeShortcutsHint"></p>
+          <ul id="youtube-shortcuts" class="yt-shortcuts"></ul>
+        </section>
+      </div>
     </main>
 
     <script type="module" src="./main.ts"></script>

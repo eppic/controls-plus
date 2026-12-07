@@ -6,7 +6,7 @@ import { getPath, setPath, type Settings } from '../settings/schema';
  * - checkbox without `value`: boolean
  * - checkbox with `value`: membership in an array
  * - number input: number (clamped to min/max)
- * - select / radio: string
+ * - select / radio: string, or number if the stored value is a number
  *
  * Elements with `data-requires="<path>"` are disabled while that boolean setting is false.
  * Returns a function that refreshes the controls from new settings.
@@ -33,7 +33,8 @@ export function bindSettings(
       const max = el.max === '' ? Infinity : Number(el.max);
       return Math.min(max, Math.max(min, n));
     }
-    return el.value;
+    // Selects and radios keep the stored type (e.g. a numeric dropdown).
+    return typeof current === 'number' ? Number(el.value) : el.value;
   };
 
   const write = (el: HTMLInputElement | HTMLSelectElement, value: unknown) => {

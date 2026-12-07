@@ -1,8 +1,9 @@
 import { browser } from 'wxt/browser';
 import { FEATURES } from '@/features/catalog';
 import { localizeDocument, t } from '@/shared/i18n';
-import { getPath, setPath } from '@/shared/settings/schema';
+import { getPath, setPath, type Settings } from '@/shared/settings/schema';
 import { loadSettings, updateSettings, watchSettings } from '@/shared/settings/store';
+import { applyMotionClass } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
 import './style.css';
 
@@ -26,8 +27,9 @@ for (const feature of FEATURES) {
   list.append(li);
 }
 
-const refresh = (s: object) => {
+const refresh = (s: Settings) => {
   for (const [path, input] of switches) input.checked = getPath(s, path) === true;
+  applyMotionClass(s.ui);
 };
 refresh(await loadSettings());
 watchSettings(refresh);

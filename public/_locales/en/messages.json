@@ -38,20 +38,8 @@
   "sectionBackup": {
     "message": "Backup"
   },
-  "uiToastPosition": {
-    "message": "Show messages"
-  },
-  "uiToastPositionButton": {
-    "message": "Above the button"
-  },
-  "uiToastPositionCenter": {
-    "message": "In the player"
-  },
   "uiToastDuration": {
-    "message": "Message duration (ms)"
-  },
-  "uiAnimations": {
-    "message": "Animations"
+    "message": "Speed display duration (ms)"
   },
   "inputInvertMouseWheel": {
     "message": "Invert mouse wheel direction"
@@ -107,9 +95,6 @@
   "speedWheelHint": {
     "message": "Scrolling over the button never needs a modifier. Select none to disable."
   },
-  "speedShake": {
-    "message": "Shake the icon at 4× and above"
-  },
   "modCtrl": {
     "message": "Ctrl"
   },
@@ -118,9 +103,6 @@
   },
   "modAlt": {
     "message": "Alt"
-  },
-  "modMeta": {
-    "message": "Meta"
   },
   "modRightButton": {
     "message": "Right mouse button"
@@ -253,5 +235,35 @@
   },
   "ytShortcutHelp": {
     "message": "Show shortcuts"
+  },
+  "navSettings": {
+    "message": "Settings"
+  },
+  "navHotkeys": {
+    "message": "Hotkeys"
+  },
+  "sectionAdvanced": {
+    "message": "Advanced"
+  },
+  "uiReducedMotion": {
+    "message": "Reduce motion"
+  },
+  "uiReducedMotionSystem": {
+    "message": "Like the browser"
+  },
+  "uiReducedMotionOn": {
+    "message": "On"
+  },
+  "uiReducedMotionOff": {
+    "message": "Off"
+  },
+  "uiToastDurationHint": {
+    "message": "How long the speed stays visible after changing it with the wheel or a hotkey."
+  },
+  "speedResetOnPlay": {
+    "message": "Reset to default speed when resuming a paused video"
+  },
+  "speedClickFixedHint": {
+    "message": "Clicking again goes back to 1×."
   }
 }

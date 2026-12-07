@@ -1,6 +1,7 @@
 body { padding: 24px 16px 48px; }
 
 .page-header,
+.tabs,
 main {
   max-width: 720px;
   margin: 0 auto;
@@ -12,6 +13,23 @@ main {
   gap: 12px;
   margin-bottom: 24px;
 }
+
+/* Page tabs, like YouTube's chips. */
+.tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.tabs a {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.tabs a:hover { background: var(--surface-hover); }
+.tabs a[aria-current="page"] { background: var(--text); color: var(--bg); }
 
 .card {
   margin-bottom: 16px;

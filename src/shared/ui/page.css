@@ -11,7 +11,8 @@
   --accent-text: #ffffff;
   --warning: #c00;
   --radius: 12px;
-  font-family: Roboto, Arial, sans-serif;
+  /* No bundled font: YouTube's Roboto if installed, else the system font. */
+  font-family: Roboto, system-ui, sans-serif;
   font-size: 14px;
 }
 
@@ -104,6 +105,7 @@ input.switch::after {
 input.switch:checked { background: var(--accent); }
 input.switch:checked::after { transform: translateX(16px); }
 
-@media (prefers-reduced-motion: reduce) {
-  input.switch, input.switch::after { transition: none; }
+.reduce-motion *,
+.reduce-motion *::after {
+  transition: none !important;
 }

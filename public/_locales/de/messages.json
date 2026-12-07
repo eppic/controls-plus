@@ -38,20 +38,8 @@
   "sectionBackup": {
     "message": "Sicherung"
   },
-  "uiToastPosition": {
-    "message": "Meldungen anzeigen"
-  },
-  "uiToastPositionButton": {
-    "message": "Über dem Button"
-  },
-  "uiToastPositionCenter": {
-    "message": "Im Player"
-  },
   "uiToastDuration": {
-    "message": "Anzeigedauer von Meldungen (ms)"
-  },
-  "uiAnimations": {
-    "message": "Animationen"
+    "message": "Anzeigedauer der Geschwindigkeit (ms)"
   },
   "inputInvertMouseWheel": {
     "message": "Mausrad-Richtung umkehren"
@@ -107,9 +95,6 @@
   "speedWheelHint": {
     "message": "Über dem Button geht es immer ohne Taste. Nichts auswählen zum Deaktivieren."
   },
-  "speedShake": {
-    "message": "Icon ab 4× wackeln lassen"
-  },
   "modCtrl": {
     "message": "Strg"
   },
@@ -118,9 +103,6 @@
   },
   "modAlt": {
     "message": "Alt"
-  },
-  "modMeta": {
-    "message": "Meta"
   },
   "modRightButton": {
     "message": "Rechte Maustaste"
@@ -253,5 +235,35 @@
   },
   "ytShortcutHelp": {
     "message": "Tastenkürzel anzeigen"
+  },
+  "navSettings": {
+    "message": "Einstellungen"
+  },
+  "navHotkeys": {
+    "message": "Tastenkürzel"
+  },
+  "sectionAdvanced": {
+    "message": "Erweitert"
+  },
+  "uiReducedMotion": {
+    "message": "Bewegung reduzieren"
+  },
+  "uiReducedMotionSystem": {
+    "message": "Wie im Browser"
+  },
+  "uiReducedMotionOn": {
+    "message": "An"
+  },
+  "uiReducedMotionOff": {
+    "message": "Aus"
+  },
+  "uiToastDurationHint": {
+    "message": "Wie lange die Geschwindigkeit nach einer Änderung per Mausrad oder Tastenkürzel sichtbar bleibt."
+  },
+  "speedResetOnPlay": {
+    "message": "Beim Fortsetzen eines pausierten Videos auf Standardgeschwindigkeit zurücksetzen"
+  },
+  "speedClickFixedHint": {
+    "message": "Erneuter Klick geht zurück auf 1×."
   }
 }
