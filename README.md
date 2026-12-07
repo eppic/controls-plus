@@ -1,4 +1,4 @@
-# Controls Plus for YouTube
+# Controls Plus for YouTube™
 
 Firefox extension that adds advanced controls to the YouTube player, styled like the native controls.
 
@@ -27,4 +27,6 @@ pnpm release         # sign via AMO (unlisted) and update the install page in ..
 See `CLAUDE.md` for project rules.
 
 ## License
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). Settings icons from [Material Icons](https://github.com/google/material-design-icons) (Apache 2.0).
+
+Not affiliated with or endorsed by YouTube or Google. YouTube is a trademark of Google LLC.

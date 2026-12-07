@@ -1,6 +1,6 @@
 {
   "extName": {
-    "message": "Controls Plus for YouTube"
+    "message": "Controls Plus for YouTube™"
   },
   "extDescription": {
     "message": "Erweiterte Steuerung für den YouTube-Player: Geschwindigkeit per Mausrad, Tastenkürzel und mehr."
@@ -280,5 +280,8 @@
   },
   "hotkeyRemoveConfirm": {
     "message": "Wirklich entfernen?"
+  },
+  "disclaimer": {
+    "message": "Nicht mit YouTube oder Google verbunden oder von ihnen unterstützt. YouTube ist eine Marke von Google LLC."
   }
 }
