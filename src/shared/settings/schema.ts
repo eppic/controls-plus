@@ -1,5 +1,6 @@
 export type WheelModifier = 'ctrl' | 'shift' | 'alt' | 'rightButton';
 export type ReducedMotion = 'system' | 'on' | 'off';
+export type NewVideoSpeed = 'default' | 'tab' | 'global';
 
 export interface Hotkey {
   /** Normalized `KeyboardEvent.key` (single letters lowercase, see `normalizeKey`). */
@@ -28,6 +29,8 @@ export interface Settings {
     invertTrackpad: boolean;
     /** Accumulated pixels per step for pixel-based wheel events. */
     trackpadThreshold: number;
+    /** Open the player's context menu on release of the right button instead of on press. */
+    contextMenuOnRelease: boolean;
   };
   hotkeys: HotkeyBinding[];
   speed: {
@@ -35,7 +38,8 @@ export interface Settings {
     showButton: boolean;
     step: number;
     defaultSpeed: number;
-    onNewVideo: 'default' | 'keep';
+    /** 'tab': last speed of this tab (survives reloads); 'global': last speed of any tab. */
+    onNewVideo: NewVideoSpeed;
     playlistNormalSpeed: boolean;
     /** Reset to the default speed when a paused video is resumed. */
     resetOnPlay: boolean;
@@ -63,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
     invertMouseWheel: false,
     invertTrackpad: true,
     trackpadThreshold: 40,
+    contextMenuOnRelease: true,
   },
   hotkeys: [
     { action: 'speed.increase', hotkey: key('d') },
@@ -111,13 +116,15 @@ export const SPEED_STEPS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.15, 0.2,
 /** Turns any stored or imported value into a valid `Settings` object. */
 export function normalizeSettings(raw: unknown): Settings {
   const s = mergeTyped(DEFAULT_SETTINGS, raw);
+  // Renamed in 0.1: 'keep' kept the speed within the tab.
+  if ((s.speed.onNewVideo as string) === 'keep') s.speed.onNewVideo = 'tab';
   s.hotkeys = s.hotkeys
     .filter((b): b is HotkeyBinding => isPlainObject(b) && typeof b.action === 'string' && isHotkey(b.hotkey))
     .map((b) => ({ action: b.action, hotkey: { ...b.hotkey } }));
   s.speed.wheelModifiers = [...new Set(s.speed.wheelModifiers)].filter((m) => WHEEL_MODIFIERS.includes(m));
   if (!['system', 'on', 'off'].includes(s.ui.reducedMotion)) s.ui.reducedMotion = DEFAULT_SETTINGS.ui.reducedMotion;
   if (!SPEED_STEPS.includes(s.speed.step)) s.speed.step = DEFAULT_SETTINGS.speed.step;
-  if (!['default', 'keep'].includes(s.speed.onNewVideo)) s.speed.onNewVideo = DEFAULT_SETTINGS.speed.onNewVideo;
+  if (!['default', 'tab', 'global'].includes(s.speed.onNewVideo)) s.speed.onNewVideo = DEFAULT_SETTINGS.speed.onNewVideo;
   if (!['toggle', 'fixed'].includes(s.speed.clickMode)) s.speed.clickMode = DEFAULT_SETTINGS.speed.clickMode;
   return s;
 }

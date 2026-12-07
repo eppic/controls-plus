@@ -44,12 +44,16 @@ describe('clickTarget', () => {
 });
 
 describe('speedForNewVideo', () => {
-  const state = { current: 1.4, playlistId: null, previousPlaylistId: null };
+  const state = { current: 1.4, global: 2.2, playlistId: null, previousPlaylistId: null };
   it('uses the default speed by default', () => {
     expect(speedForNewVideo(state, speed({ defaultSpeed: 1.25 }))).toBe(1.25);
   });
-  it('keeps the current speed when configured', () => {
-    expect(speedForNewVideo(state, speed({ onNewVideo: 'keep' }))).toBe(1.4);
+  it('keeps the speed of this tab', () => {
+    expect(speedForNewVideo(state, speed({ onNewVideo: 'tab' }))).toBe(1.4);
+  });
+  it('uses the last speed of any tab globally, else the default', () => {
+    expect(speedForNewVideo(state, speed({ onNewVideo: 'global' }))).toBe(2.2);
+    expect(speedForNewVideo({ ...state, global: null }, speed({ onNewVideo: 'global', defaultSpeed: 1.5 }))).toBe(1.5);
   });
   it('starts playlists at 1x and keeps speed inside them', () => {
     const s = speed({ playlistNormalSpeed: true, defaultSpeed: 2 });

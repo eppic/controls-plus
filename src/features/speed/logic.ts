@@ -35,7 +35,10 @@ export function clickTarget(current: number, lastNonNormal: number | null, s: Se
 }
 
 export interface NewVideoState {
+  /** Speed in this tab (restored after a reload). */
   current: number;
+  /** Last speed used in any tab, if known. */
+  global: number | null;
   playlistId: string | null;
   previousPlaylistId: string | null;
 }
@@ -46,5 +49,7 @@ export function speedForNewVideo(state: NewVideoState, s: Settings['speed']): nu
     // Starting a playlist resets to 1x; inside it, the user's speed carries over.
     return state.playlistId === state.previousPlaylistId ? state.current : 1;
   }
-  return s.onNewVideo === 'keep' ? state.current : clampSpeed(s.defaultSpeed);
+  if (s.onNewVideo === 'tab') return state.current;
+  if (s.onNewVideo === 'global') return clampSpeed(state.global ?? s.defaultSpeed);
+  return clampSpeed(s.defaultSpeed);
 }

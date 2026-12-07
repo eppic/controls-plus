@@ -17,6 +17,7 @@ import { hideToast, showToast } from '@/shared/ui/toast';
 import type { Feature, FeatureContext } from '../types';
 import gaugeSvg from './gauge.svg?raw';
 import { speedInfo } from './info';
+import { SpeedMemory } from './memory';
 import { GAUGE_MAX_SPEED, clampSpeed, clickTarget, needleAngle, speedForNewVideo, stepSpeed } from './logic';
 
 const BUTTON_CLASS = 'yontrols-speed-button';
@@ -45,9 +46,14 @@ class SpeedController {
   private lastYouTubeInput = -Infinity;
   private readonly stepper: WheelStepper;
   private removeButton: (() => void) | null = null;
+  private readonly memory = new SpeedMemory();
+  /** False until the remembered global speed is loaded. */
+  private ready = false;
 
   constructor(private readonly ctx: FeatureContext) {
-    this.desired = clampSpeed(ctx.settings.speed.defaultSpeed);
+    const restored = this.memory.readTab();
+    this.desired = clampSpeed(restored ?? ctx.settings.speed.defaultSpeed);
+    if (this.desired !== 1) this.lastNonNormal = this.desired;
     this.stepper = new WheelStepper(() => ctx.settings.input);
   }
 
@@ -90,7 +96,11 @@ class SpeedController {
     });
 
     this.syncButton();
-    this.checkVideo();
+    void this.memory.init(signal).then(() => {
+      if (signal.aborted) return;
+      this.ready = true;
+      this.checkVideo();
+    });
   }
 
   private markYouTubeInput(): void {
@@ -99,14 +109,14 @@ class SpeedController {
 
   /** Applies the new-video rules when the shown video changed, then enforces the speed. */
   private checkVideo(video = this.activeVideo()): void {
-    if (!video) return;
+    if (!video || !this.ready) return;
     const key = currentVideoKey();
     if (key !== this.videoKey) {
       this.videoKey = key;
       this.reapplyTimes = [];
       const playlistId = currentPlaylistId();
       const speed = speedForNewVideo(
-        { current: this.desired, playlistId, previousPlaylistId: this.playlistId },
+        { current: this.desired, global: this.memory.global, playlistId, previousPlaylistId: this.playlistId },
         this.ctx.settings.speed,
       );
       this.playlistId = playlistId;
@@ -175,6 +185,7 @@ class SpeedController {
   private setSpeed(speed: number, { toast = true, player }: { toast?: boolean; player?: HTMLElement } = {}): void {
     this.desired = clampSpeed(speed);
     if (this.desired !== 1) this.lastNonNormal = this.desired;
+    this.memory.save(this.desired);
     const target = player ?? getActivePlayer();
     this.apply(target ? videoOf(target) : null);
     this.updateButtons();
