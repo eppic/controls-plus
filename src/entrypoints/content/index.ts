@@ -1,0 +1,65 @@
+import { defineContentScript } from 'wxt/utils/define-content-script';
+import { FEATURE_IMPLEMENTATIONS } from '@/features';
+import type { FeatureContext } from '@/features/types';
+import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
+import { installContextMenuGuard } from '@/shared/input/context-menu';
+import { getActivePlayer } from '@/shared/player/player';
+import type { Settings } from '@/shared/settings/schema';
+import { loadSettings, watchSettings } from '@/shared/settings/store';
+import './style.css';
+
+export default defineContentScript({
+  matches: ['*://www.youtube.com/*', '*://m.youtube.com/*', '*://music.youtube.com/*'],
+  runAt: 'document_end',
+
+  async main(ctx) {
+    let settings = await loadSettings();
+    const root = new AbortController();
+    ctx.onInvalidated(() => root.abort());
+
+    const hotkeys = new HotkeyDispatcher(
+      () => settings.hotkeys,
+      () => getActivePlayer() !== null,
+    );
+    hotkeys.start(root.signal);
+    installContextMenuGuard(root.signal);
+
+    const settingsListeners = new Set<(s: Settings) => void>();
+    const running = new Map<string, AbortController>();
+
+    const syncFeatures = () => {
+      for (const feature of FEATURE_IMPLEMENTATIONS) {
+        const enabled = feature.isEnabled(settings);
+        const controller = running.get(feature.info.id);
+        if (enabled && !controller) {
+          const ac = new AbortController();
+          root.signal.addEventListener('abort', () => ac.abort(), { signal: ac.signal });
+          running.set(feature.info.id, ac);
+          const featureCtx: FeatureContext = {
+            get settings() {
+              return settings;
+            },
+            hotkeys,
+            signal: ac.signal,
+            onSettingsChange(listener) {
+              settingsListeners.add(listener);
+              ac.signal.addEventListener('abort', () => settingsListeners.delete(listener));
+            },
+          };
+          feature.start(featureCtx);
+        } else if (!enabled && controller) {
+          controller.abort();
+          running.delete(feature.info.id);
+        }
+      }
+    };
+
+    syncFeatures();
+    const unwatch = watchSettings((s) => {
+      settings = s;
+      syncFeatures();
+      for (const listener of settingsListeners) listener(s);
+    });
+    root.signal.addEventListener('abort', unwatch);
+  },
+});
