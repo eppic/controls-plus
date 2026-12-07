@@ -3,6 +3,11 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   srcDir: 'src',
   imports: false,
+  vite: () => ({
+    // Only scan our own pages; local folders like reference/ are not part of the build.
+    optimizeDeps: { entries: ['src/**/*.html'] },
+    server: { watch: { ignored: ['**/reference/**', '**/web-ext-artifacts/**'] } },
+  }),
   zip: {
     excludeSources: ['reference/**', 'PLAN.md', 'assets/icons-original/**', 'web-ext-artifacts/**', '.amo-upload-uuid'],
   },
