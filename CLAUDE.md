@@ -17,7 +17,8 @@ Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage na
 - All animations respect the "Reduce motion" setting (default: follow the browser).
 
 ## Language
-- Everything in code is English: identifiers, comments, commit messages, docs.
+- AI chats use the user's language.
+- Everything that touches the repo is English: code, identifiers, comments, commit messages, docs, PR texts.
 - All user-facing strings go through i18n (`_locales/<lang>/messages.json`). No hardcoded UI text. Locales: `en` (default), `de`.
 
 ## Features
