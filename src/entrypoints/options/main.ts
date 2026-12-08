@@ -1,3 +1,4 @@
+import { browser } from 'wxt/browser';
 import { formatNumber, localizeDocument, t } from '@/shared/i18n';
 import { SPEED_STEPS, VOLUME_STEPS, type Settings } from '@/shared/settings/schema';
 import {
@@ -23,6 +24,7 @@ renderFeatureSections();
 renderIcons();
 localizeDocument();
 document.title = `${t('extName')} – ${t('settingsTitle')}`;
+document.getElementById('page-version')!.textContent = t('versionLabel', browser.runtime.getManifest().version);
 
 // Number dropdowns, labeled in the user's locale.
 const NUMBER_OPTIONS: Record<string, readonly number[]> = { speedSteps: SPEED_STEPS, volumeSteps: VOLUME_STEPS };

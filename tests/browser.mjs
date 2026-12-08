@@ -21,7 +21,8 @@ import { ensureUblock, ublockDisabled } from '../scripts/ublock.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const EXT = path.join(ROOT, '.output', 'firefox-mv3');
 const SHOTS = path.join(ROOT, 'web-ext-artifacts', 'browser-test');
-const ID = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).browser_specific_settings.gecko.id;
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
+const ID = MANIFEST.browser_specific_settings.gecko.id;
 const UUID = 'e2e00000-0000-4000-8000-000000000002';
 const BASE = `moz-extension://${UUID}/`;
 const VIDEO = `https://www.youtube.com/watch?v=${process.env.VIDEO || 'jNQXAC9IVRw'}`;
@@ -1312,7 +1313,7 @@ try {
     await opts.waitForSelector('#speed-step option');
   };
 
-  await step('settings page header: favicon, large control guy logo, large name with red Plus, "for YouTube™" below; inspiration credit, links and disclaimer at the bottom', async () => {
+  await step('settings page header: favicon, large control guy logo, large name with red Plus, "for YouTube™" below, version in grey; inspiration credit, links and disclaimer at the bottom', async () => {
     await resetSettings();
     await freshOptions();
     const info = await opts.evaluate(async () => {
@@ -1357,9 +1358,18 @@ try {
         })),
         footerLast: footer.getBoundingClientRect().top >= document.querySelector('main').getBoundingClientRect().bottom,
         title: document.title,
+        version: (() => {
+          const v = document.getElementById('page-version');
+          return {
+            text: v.textContent,
+            grey: getComputedStyle(v).color === getComputedStyle(document.querySelector('.hint')).color,
+            underName: v.getBoundingClientRect().top >= h1.getBoundingClientRect().bottom - 1,
+          };
+        })(),
       };
     });
     assert.ok(info.icon, 'favicon loads');
+    assert.deepEqual(info.version, { text: `Version ${MANIFEST.version}`, grey: true, underName: true });
     assert.ok(info.logo >= 150, `large logo (${info.logo}px)`);
     assert.equal(info.logoColor, info.textColor, 'logo follows the text color (light and dark mode)');
     assert.equal(info.h1, 'Controls Plus for YouTube™');

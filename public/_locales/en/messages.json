@@ -17,6 +17,9 @@
   "settingsTitle": {
     "message": "Settings"
   },
+  "versionLabel": {
+    "message": "Version $1"
+  },
   "openSettings": {
     "message": "Open settings"
   },

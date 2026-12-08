@@ -29,6 +29,7 @@ main,
 .page-title-main { display: block; font-size: 64px; font-weight: 800; letter-spacing: -0.02em; }
 .page-title-plus { color: var(--accent); }
 .page-title-suffix { display: block; }
+.page-version { margin: 8px 0 0; color: var(--text-secondary); font-size: 13px; }
 
 @media (max-width: 560px) {
   .page-logo { width: 96px; height: 96px; }
