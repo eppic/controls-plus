@@ -48,6 +48,13 @@ describe('showToast', () => {
     expect(t!.textContent).not.toContain('R');
   });
 
+  it('shows `anchorText` at the anchor and the short text centered', () => {
+    showToast(player, '1.5×', ui, { anchor, anchorText: 'Speed: 1.5×' });
+    expect(shown()[0]!.querySelector('.ytp-tooltip-text')!.textContent).toBe('Speed: 1.5×');
+    showToast(player, '1.5×', ui, { anchorText: 'Speed: 1.5×' });
+    expect(shown()[0]!.querySelector('.ytp-bezel-text')!.textContent).toBe('1.5×');
+  });
+
   it('centered while the anchor is hidden with the controls', () => {
     player.classList.add('ytp-autohide');
     showToast(player, '1.5×', ui, { anchor });

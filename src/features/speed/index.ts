@@ -158,10 +158,15 @@ class SpeedController {
     return binding ? formatHotkey(binding.hotkey) : null;
   }
 
-  /** At the button for input on it (wheel, click, hover), otherwise centered near the top of the player. */
+  /**
+   * At the button for input on it (wheel, click, hover) as "Speed: 1.5×" with the shortcut,
+   * otherwise centered near the top of the player as just "1.5×".
+   */
   private toast(player: HTMLElement, atButton: boolean, persistent = false): void {
-    showToast(player, formatSpeed(this.desired), this.ctx.settings.ui, {
+    const speed = formatSpeed(this.desired);
+    showToast(player, speed, this.ctx.settings.ui, {
       anchor: atButton ? player.querySelector<HTMLElement>(`.${BUTTON_CLASS}`) : null,
+      anchorText: t('speedTooltip', speed),
       persistent,
       shortcut: this.clickShortcut(),
     });

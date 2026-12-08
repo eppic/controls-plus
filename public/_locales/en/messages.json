@@ -38,6 +38,9 @@
   "speedButtonLabel": {
     "message": "Playback speed"
   },
+  "speedTooltip": {
+    "message": "Speed: $1"
+  },
   "actionSpeedIncrease": {
     "message": "Increase speed"
   },
