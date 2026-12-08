@@ -7,7 +7,8 @@
  *     controls-plus-<version>.xpi   signed version (kept, for updates)
  *     controls-plus.xpi             always the newest – the install button points here
  *     updates.json                  update manifest (gecko.update_url in wxt.config.ts)
- *     index.html, icon.svg          install page (template: site/index.html)
+ *     index.html, icon.svg,         install page (template: site/index.html)
+ *     control-guy.svg
  *
  * Usage:       pnpm release [path/to/eppic.github.io]       (default: ../eppic.github.io)
  * Page only:   pnpm release --page-only                       (no signing, for previewing)
@@ -122,11 +123,15 @@ function writePage() {
   const template = fs.readFileSync(path.join(ROOT, 'site', 'index.html'), 'utf8');
   const html = template
     .replaceAll('{{NAME}}', name)
+    .replaceAll('{{NAME_MAIN}}', messages.extNameMain.message)
+    .replaceAll('{{NAME_PLUS}}', messages.extNamePlus.message)
+    .replaceAll('{{NAME_SUFFIX}}', messages.extNameSuffix.message)
     .replaceAll('{{VERSION}}', version)
     .replaceAll('{{MIN_FIREFOX}}', gecko.strict_min_version.replace(/\.0$/, ''))
     .replaceAll('{{XPI}}', `${SLUG}.xpi`);
   fs.writeFileSync(path.join(outDir, 'index.html'), html);
   fs.copyFileSync(path.join(ROOT, 'public', 'icon.svg'), path.join(outDir, 'icon.svg'));
+  fs.copyFileSync(path.join(ROOT, 'assets', 'control-guy.svg'), path.join(outDir, 'control-guy.svg'));
 }
 
 /* ---------- Flow ---------- */
