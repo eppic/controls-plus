@@ -169,5 +169,10 @@ fieldset:disabled { opacity: 0.5; }
   text-decoration: none;
 }
 .footer-links a:hover { color: var(--text); }
+
+/* Credit line, styled like the notice below it. */
+.credits { margin-bottom: 4px; }
+.credits a { color: inherit; }
+.credits a:hover { color: var(--text); }
 .link-icon { display: inline-flex; width: 20px; height: 20px; }
 .link-icon svg { width: 100%; height: 100%; }

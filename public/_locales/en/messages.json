@@ -299,6 +299,15 @@
   "hotkeyRemoveConfirm": {
     "message": "Really remove?"
   },
+  "inspiredBy": {
+    "message": "Inspired by"
+  },
+  "inspiredByName": {
+    "message": "Enhancer for YouTube™"
+  },
+  "inspiredByAuthor": {
+    "message": "by mrfdev"
+  },
   "disclaimer": {
     "message": "Not affiliated with or endorsed by YouTube or Google. YouTube is a trademark of Google LLC."
   },
