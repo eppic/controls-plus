@@ -952,6 +952,7 @@ try {
   await step('popup renders', async () => {
     const p = await extPage('popup.html', { width: 300, height: 220 });
     await p.waitForSelector('#features input');
+    assert.equal(await p.evaluate(() => document.querySelector('.popup-header h1 + .hint').textContent), 'by eppic');
     await p.screenshot({ path: path.join(SHOTS, 'popup.png') });
   });
   // ---- Settings page, popup ----

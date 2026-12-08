@@ -10,6 +10,7 @@ body {
   margin-bottom: 8px;
 }
 .popup-header h1 { font-size: 15px; }
+.popup-header .hint { margin: 0; }
 
 .features {
   list-style: none;

@@ -298,5 +298,8 @@
   },
   "linkSourceCode": {
     "message": "Quellcode"
+  },
+  "byAuthor": {
+    "message": "by eppic"
   }
 }
