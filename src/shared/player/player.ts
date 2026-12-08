@@ -1,4 +1,4 @@
-/** YouTube's player root class, used on watch pages, Shorts, music.youtube.com and embeds. */
+/** YouTube's player root class, used on watch pages, Shorts and embeds. */
 export const PLAYER_SELECTOR = '.html5-video-player';
 
 const isVisible = (el: Element) => el.getClientRects().length > 0;

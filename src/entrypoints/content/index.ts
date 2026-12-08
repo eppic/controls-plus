@@ -10,7 +10,7 @@ import { loadSettings, watchSettings } from '@/shared/settings/store';
 import './style.css';
 
 export default defineContentScript({
-  matches: ['*://www.youtube.com/*', '*://m.youtube.com/*', '*://music.youtube.com/*'],
+  matches: ['*://www.youtube.com/*', '*://m.youtube.com/*'],
   runAt: 'document_end',
 
   async main(ctx) {
