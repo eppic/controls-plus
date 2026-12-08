@@ -17,8 +17,20 @@
   "settingsTitle": {
     "message": "Einstellungen"
   },
+  "versionLabel": {
+    "message": "Version $1"
+  },
+  "settingsMenuItem": {
+    "message": "Controls Plus Einstellungen"
+  },
+  "playerSettingsInContextMenu": {
+    "message": "„Controls Plus Einstellungen“ im Rechtsklickmenü des Players anzeigen"
+  },
   "openSettings": {
     "message": "Einstellungen öffnen"
+  },
+  "actionOpenSettings": {
+    "message": "Controls Plus Einstellungen öffnen"
   },
   "featureSpeed": {
     "message": "Geschwindigkeit"

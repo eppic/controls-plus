@@ -3,8 +3,10 @@ import { FEATURE_IMPLEMENTATIONS } from '@/features';
 import type { FeatureContext } from '@/features/types';
 import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
 import { installContextMenuGuard } from '@/shared/input/context-menu';
+import { OPEN_SETTINGS_ACTION, openSettings } from '@/shared/open-settings';
 import { installControlsAutohide } from '@/shared/player/autohide';
 import { getActivePlayer } from '@/shared/player/player';
+import { installSettingsMenuItem } from '@/shared/player/settings-menu-item';
 import type { Settings } from '@/shared/settings/schema';
 import { loadSettings, watchSettings } from '@/shared/settings/store';
 import './style.css';
@@ -23,11 +25,14 @@ export default defineContentScript({
       () => getActivePlayer() !== null,
     );
     hotkeys.start(root.signal);
+    hotkeys.register(OPEN_SETTINGS_ACTION, openSettings);
     installContextMenuGuard(root.signal, () => settings.input.contextMenuOnRelease);
     installControlsAutohide(root.signal, () => ({
       enabled: settings.player.customHideDelay,
       delay: settings.player.hideDelay,
     }));
+    // After the context menu guard, so a held-back menu event only reaches it when replayed.
+    installSettingsMenuItem(root.signal, () => settings.player.settingsInContextMenu);
 
     const settingsListeners = new Set<(s: Settings) => void>();
     const running = new Map<string, AbortController>();

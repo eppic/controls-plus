@@ -41,6 +41,8 @@ interface SetOptions {
   player?: HTMLElement;
   /** Unmute if the new volume is above 0 (not for automatic changes like the default). */
   unmute?: boolean;
+  /** Toast at the speaker icon (input on the volume control) instead of centered near the top. */
+  atControl?: boolean;
 }
 
 class VolumeController {
@@ -74,7 +76,8 @@ class VolumeController {
       hotSelector: () => (this.settings.wheelOverSlider ? VOLUME_AREA : null),
       modifiers: () => this.settings.wheelModifiers,
       input: () => this.ctx.settings.input,
-      onStep: (dir, player) => this.step(dir, player),
+      // Over the volume control the toast shows there, elsewhere in the video centered.
+      onStep: (dir, player, onControl) => this.step(dir, player, onControl),
     });
     onPlayerModifierClick(signal, () => this.settings.wheelModifiers, (player) => this.toggle(player));
     window.addEventListener('contextmenu', (e) => this.onContextMenu(e), capture);
@@ -132,24 +135,27 @@ class VolumeController {
     return { volume: v.volume >= FULL_VOLUME ? this.boosted : v.volume, muted: v.muted };
   }
 
-  private step(direction: number, player = getActivePlayer()): void {
+  private step(direction: number, player = getActivePlayer(), atControl = false): void {
     if (!player) return;
     const cur = this.current(player);
     if (!cur) return;
     // Turning down a muted player keeps it muted.
-    if (cur.muted && direction < 0) return this.toast(player, cur);
+    if (cur.muted && direction < 0) return this.toast(player, cur, atControl);
     const s = this.settings;
-    this.setVolume(stepVolume(cur.volume, direction, s.step, maxVolume(s), s.fineSteps), { player });
+    this.setVolume(stepVolume(cur.volume, direction, s.step, maxVolume(s), s.fineSteps), { player, atControl });
   }
 
-  private toggle(player = getActivePlayer()): void {
+  private toggle(player = getActivePlayer(), atControl = false): void {
     if (!player) return;
     const cur = this.current(player);
     const target = cur && clickTarget(cur.volume, this.lastNonFull, this.settings);
-    if (target !== null && target !== undefined) this.setVolume(target, { player });
+    if (target !== null && target !== undefined) this.setVolume(target, { player, atControl });
   }
 
-  private setVolume(volume: number, { toast = true, player = getActivePlayer() ?? undefined, unmute = true }: SetOptions = {}): void {
+  private setVolume(
+    volume: number,
+    { toast = true, player = getActivePlayer() ?? undefined, unmute = true, atControl = false }: SetOptions = {},
+  ): void {
     if (!player) return;
     const target = clampVolume(volume, maxVolume(this.settings));
     // Before writing, so the resulting volumechange sees the new state.
@@ -159,20 +165,20 @@ class VolumeController {
     writeVolume(player, splitVolume(target).youtube, unmute);
     this.memory.save(target);
     this.persistSoon(player);
-    this.applyEffects(player, toast);
-    if (toast) this.toast(player);
+    this.applyEffects(player, toast, atControl);
+    if (toast) this.toast(player, undefined, atControl);
   }
 
-  private setMono(mono: boolean, player = getActivePlayer()): void {
+  private setMono(mono: boolean, player = getActivePlayer(), atControl = false): void {
     if (!player) return;
     this.mono = mono;
     this.pending = null;
     this.applyEffects(player, true);
-    this.toastText(player, t(mono ? 'volumeMono' : 'volumeStereo'));
+    this.toastText(player, t(mono ? 'volumeMono' : 'volumeStereo'), null, atControl);
   }
 
   /** Routes the player's audio through the booster and mono mix when needed. */
-  private applyEffects(player: HTMLElement, toast = false): void {
+  private applyEffects(player: HTMLElement, toast = false, atControl = false): void {
     const generation = ++this.generation;
     const video = videoOf(player);
     const effects = { gain: splitVolume(this.boosted).gain, mono: this.mono };
@@ -184,7 +190,7 @@ class VolumeController {
         this.pending = { player, boosted: this.boosted, mono: this.mono };
         this.boosted = FULL_VOLUME;
         this.mono = false;
-        if (toast) this.toast(player);
+        if (toast) this.toast(player, undefined, atControl);
       }
       this.updateBadges();
     });
@@ -211,7 +217,7 @@ class VolumeController {
     if (!player || !target?.closest(MUTE_BUTTON)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    this.setMono(!this.mono, player);
+    this.setMono(!this.mono, player, true);
   }
 
   /** Follows changes made with YouTube's own controls. */
@@ -264,7 +270,7 @@ class VolumeController {
   private createBadges(player: HTMLElement): HTMLElement {
     const badges = createBadges(
       {
-        onMonoClick: () => this.setMono(false, player),
+        onMonoClick: () => this.setMono(false, player, true),
         onMonoHover: (badge, hovering) =>
           hovering
             ? showToast(player, t('volumeMono'), this.ctx.settings.ui, { anchor: badge, persistent: true })
@@ -295,11 +301,14 @@ class VolumeController {
     return binding ? formatHotkey(binding.hotkey) : null;
   }
 
-  private toast(player: HTMLElement, v = this.current(player)): void {
-    if (v) this.toastText(player, v.muted ? t('volumeMuted') : formatPercent(v.volume), this.clickShortcut());
+  private toast(player: HTMLElement, v = this.current(player), atControl = false): void {
+    if (v) this.toastText(player, v.muted ? t('volumeMuted') : formatPercent(v.volume), this.clickShortcut(), atControl);
   }
 
-  private toastText(player: HTMLElement, text: string, shortcut: string | null = null): void {
-    showToast(player, text, this.ctx.settings.ui, { anchor: player.querySelector<HTMLElement>(TOAST_ANCHOR), shortcut });
+  /** At the speaker icon for input on the volume control (or with the mouse on it), otherwise centered near the top. */
+  private toastText(player: HTMLElement, text: string, shortcut: string | null = null, atControl = false): void {
+    const onControl = atControl || player.querySelector(`${VOLUME_AREA}:hover`) !== null;
+    const anchor = onControl ? player.querySelector<HTMLElement>(TOAST_ANCHOR) : null;
+    showToast(player, text, this.ctx.settings.ui, { anchor, shortcut });
   }
 }

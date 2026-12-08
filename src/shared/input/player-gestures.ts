@@ -14,8 +14,11 @@ export interface PlayerWheelOptions {
   /** Modifiers that make the wheel work anywhere on the player. */
   modifiers: () => WheelModifier[];
   input: () => Settings['input'];
-  /** Called per step: +1 = up / increase, -1 = down / decrease. */
-  onStep: (direction: number, player: HTMLElement) => void;
+  /**
+   * Called per step: +1 = up / increase, -1 = down / decrease. `onControl` is true over the
+   * hot elements (the feature's own control), false for modifier + wheel elsewhere on the player.
+   */
+  onStep: (direction: number, player: HTMLElement, onControl: boolean) => void;
 }
 
 /**
@@ -32,14 +35,15 @@ export function onPlayerWheel(signal: AbortSignal, o: PlayerWheelOptions): void 
       const player = playerFromNode(target);
       if (!player || !target) return;
       const hot = o.hotSelector();
-      if (!hot || !target.closest(hot)) {
+      const onControl = !!hot && !!target.closest(hot);
+      if (!onControl) {
         if (!wheelModifiersMatch(e, o.modifiers()) || target.closest(MENUS)) return;
       }
       if (e.buttons & 2) markRightButtonUsed();
       e.preventDefault();
       e.stopImmediatePropagation();
       const dir = stepper.push(e);
-      if (dir !== 0) o.onStep(dir, player);
+      if (dir !== 0) o.onStep(dir, player, onControl);
     },
     { capture: true, passive: false, signal },
   );

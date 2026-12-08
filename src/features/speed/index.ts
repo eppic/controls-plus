@@ -67,7 +67,9 @@ class SpeedController {
       hotSelector: () => `.${BUTTON_CLASS}`,
       modifiers: () => speed().wheelModifiers,
       input: () => this.ctx.settings.input,
-      onStep: (dir, player) => this.setSpeed(stepSpeed(this.desired, dir, speed().step), { player }),
+      // Over the button the toast shows at the button, elsewhere in the video centered.
+      onStep: (dir, player, onControl) =>
+        this.setSpeed(stepSpeed(this.desired, dir, speed().step), { player, atButton: onControl }),
     });
     // Modifier + left click on the video works like clicking the button.
     onPlayerModifierClick(signal, () => speed().wheelModifiers, (player) => this.toggle(player));
@@ -156,21 +158,24 @@ class SpeedController {
     return binding ? formatHotkey(binding.hotkey) : null;
   }
 
-  private toast(player: HTMLElement, persistent: boolean): void {
-    const anchor = player.querySelector<HTMLElement>(`.${BUTTON_CLASS}`);
+  /** At the button for input on it (wheel, click, hover), otherwise centered near the top of the player. */
+  private toast(player: HTMLElement, atButton: boolean, persistent = false): void {
     showToast(player, formatSpeed(this.desired), this.ctx.settings.ui, {
-      anchor,
+      anchor: atButton ? player.querySelector<HTMLElement>(`.${BUTTON_CLASS}`) : null,
       persistent,
       shortcut: this.clickShortcut(),
     });
   }
 
-  private toggle(player?: HTMLElement): void {
+  private toggle(player?: HTMLElement, atButton = false): void {
     const target = clickTarget(this.desired, this.lastNonNormal, this.ctx.settings.speed);
-    if (target !== null) this.setSpeed(target, { player });
+    if (target !== null) this.setSpeed(target, { player, atButton });
   }
 
-  private setSpeed(speed: number, { toast = true, player }: { toast?: boolean; player?: HTMLElement } = {}): void {
+  private setSpeed(
+    speed: number,
+    { toast = true, player, atButton = false }: { toast?: boolean; player?: HTMLElement; atButton?: boolean } = {},
+  ): void {
     this.desired = clampSpeed(speed);
     if (this.desired !== 1) this.lastNonNormal = this.desired;
     this.memory.save(this.desired);
@@ -178,8 +183,9 @@ class SpeedController {
     this.apply(target ? videoOf(target) : null);
     this.updateButtons();
     if (toast && target) {
+      // With the mouse on the button (e.g. a hotkey while hovering) its tooltip stays there.
       const hovering = target.querySelector(`.${BUTTON_CLASS}:hover`) !== null;
-      this.toast(target, hovering);
+      this.toast(target, atButton || hovering, hovering);
     }
   }
 
@@ -212,8 +218,8 @@ class SpeedController {
     const button = createPlayerButton(t('speedButtonLabel'));
     button.classList.add(BUTTON_CLASS);
     button.append(svgFromString(gaugeSvg));
-    button.addEventListener('click', () => this.toggle(player), { signal });
-    button.addEventListener('mouseenter', () => this.toast(player, true), { signal });
+    button.addEventListener('click', () => this.toggle(player, true), { signal });
+    button.addEventListener('mouseenter', () => this.toast(player, true, true), { signal });
     button.addEventListener('mouseleave', () => hideToast(player), { signal });
     this.updateButton(button);
     return button;

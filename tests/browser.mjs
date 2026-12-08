@@ -21,7 +21,8 @@ import { ensureUblock, ublockDisabled } from '../scripts/ublock.mjs';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const EXT = path.join(ROOT, '.output', 'firefox-mv3');
 const SHOTS = path.join(ROOT, 'web-ext-artifacts', 'browser-test');
-const ID = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8')).browser_specific_settings.gecko.id;
+const MANIFEST = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'utf8'));
+const ID = MANIFEST.browser_specific_settings.gecko.id;
 const UUID = 'e2e00000-0000-4000-8000-000000000002';
 const BASE = `moz-extension://${UUID}/`;
 const VIDEO = `https://www.youtube.com/watch?v=${process.env.VIDEO || 'jNQXAC9IVRw'}`;
@@ -196,7 +197,7 @@ try {
   await step('hover shows a native-style tooltip with speed and shortcut', async () => {
     await hoverButton();
     const tip = await page.evaluate(() => {
-      const t = document.querySelector('.yontrols-toast');
+      const t = document.querySelector('.yontrols-toast--tooltip');
       const bottom = t.querySelector('.ytp-tooltip-bottom-text');
       return {
         hidden: t.hidden,
@@ -352,6 +353,37 @@ try {
     await page.keyboard.press('Escape');
     await sleep(200);
   };
+  const waitFor = async (fn, what, timeout = 5000) => {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      if (await fn()) return;
+      await sleep(200);
+    }
+    throw new Error(`timed out waiting for ${what}`);
+  };
+  // Firefox opens a new tab or switches to an open settings tab. (Extension tabs report
+  // about:blank as their URL over WebDriver BiDi, so ask the page itself.)
+  const visibleOptions = async () => {
+    for (const x of await browser.pages()) {
+      const state = await x.evaluate(() => [location.pathname, document.visibilityState]).catch(() => []);
+      if (state[0] === '/options.html' && state[1] === 'visible') return true;
+    }
+    return false;
+  };
+  /** Entries of the open YouTube player menu; `fits`: the last one is inside the menu's box. */
+  const playerMenu = () =>
+    page.evaluate(() => {
+      const m = [...document.querySelectorAll('.ytp-contextmenu')].find((x) => x.style.display !== 'none' && x.getClientRects().length > 0);
+      const items = m ? [...m.querySelectorAll('.ytp-panel-menu > .ytp-menuitem')] : [];
+      const last = items.at(-1);
+      const r = last?.getBoundingClientRect();
+      return {
+        labels: items.map((i) => i.querySelector('.ytp-menuitem-label')?.textContent),
+        lastIsOurs: !!last?.classList.contains('yontrols-settings-menuitem'),
+        icon: !!last?.querySelector('.ytp-menuitem-icon svg'),
+        fits: !!r && r.height > 0 && r.bottom <= m.querySelector('.ytp-panel-menu').getBoundingClientRect().bottom + 1,
+      };
+    });
 
   await step('right button + wheel changes speed and opens no menu', async () => {
     await setSettings((s) => {
@@ -500,13 +532,18 @@ try {
   const toastState = () =>
     page.evaluate(() => {
       const player = document.querySelector('#movie_player');
-      const t = player.querySelector(':scope > .yontrols-toast');
+      // The visible one: tooltip at a control, or the message centered near the top.
+      const t = [...player.querySelectorAll(':scope > .yontrols-toast')].find((x) => !x.hidden) ?? null;
       const rect = (el) => el && JSON.parse(JSON.stringify(el.getBoundingClientRect()));
       return {
         visible: !!t && !t.hidden && t.getClientRects().length > 0,
         center: !!t?.classList.contains('yontrols-toast--center'),
-        text: t?.querySelector('.ytp-tooltip-text').textContent,
-        toast: rect(t),
+        text: t?.querySelector('.yontrols-toast-text').textContent,
+        style: t && (() => {
+          const box = getComputedStyle(t.querySelector('.ytp-bezel-text, .ytp-tooltip-text-wrapper'));
+          return { font: parseFloat(box.fontSize), animation: getComputedStyle(t).animationName };
+        })(),
+        toast: rect(t?.querySelector('.ytp-bezel-text') ?? t),
         button: rect(player.querySelector('.yontrols-speed-button')),
         player: rect(player),
       };
@@ -656,6 +693,59 @@ try {
     await closeMenu();
   });
 
+  await step('"Controls Plus Settings" is the last entry of the player menu, fits in and opens the settings page', async () => {
+    await resetSettings();
+    const c = await videoCenter();
+    // Also the very first menu of the page (YouTube creates it on the first right click).
+    for (let i = 0; i < 2; i++) {
+      await page.mouse.click(c.x, c.y + i * 20, { button: 'right' });
+      await sleep(400);
+      const menu = await playerMenu();
+      assert.equal(menu.labels.at(-1), 'Controls Plus Settings', `open ${i + 1}: last entry`);
+      assert.ok(menu.lastIsOurs && menu.icon && menu.fits, `open ${i + 1}: icon, fits in the menu`);
+      assert.equal(menu.labels.filter((l) => l === 'Controls Plus Settings').length, 1, 'only once');
+      if (i === 0) await closeMenu();
+    }
+    await shot('player-menu-settings');
+    assert.equal(await visibleOptions(), false);
+    await page.evaluate(() => document.querySelector('.yontrols-settings-menuitem').click());
+    await waitFor(visibleOptions, 'settings tab');
+    await page.bringToFront();
+    assert.equal(await ytMenuOpen(), false, 'menu closed');
+  });
+
+  await step('"Open settings" hotkey: none by default, opens the settings page once set', async () => {
+    await resetSettings();
+    await page.bringToFront();
+    await blur();
+    await press('o');
+    assert.equal(await visibleOptions(), false, 'no key by default');
+    await changeSettings((s, k) => {
+      s.hotkeys = [{ action: 'settings.open', hotkey: k }];
+    }, hotkey('o', { shift: true }));
+    await blur();
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('O');
+    await page.keyboard.up('Shift');
+    await waitFor(visibleOptions, 'settings tab');
+    await page.bringToFront();
+    await resetSettings();
+  });
+
+  await step('"Controls Plus Settings" in the player menu can be switched off', async () => {
+    await changeSettings((s) => {
+      s.player = { settingsInContextMenu: false };
+    });
+    const c = await videoCenter();
+    await page.mouse.click(c.x, c.y, { button: 'right' });
+    await sleep(400);
+    const menu = await playerMenu();
+    assert.ok(menu.labels.length > 0, 'menu open');
+    assert.ok(!menu.labels.includes('Controls Plus Settings'), 'no entry');
+    await closeMenu();
+    await resetSettings();
+  });
+
   await step('"open player menu on release" off: menu opens on press', async () => {
     await changeSettings((s) => {
       s.input = { contextMenuOnRelease: false };
@@ -681,23 +771,78 @@ try {
     await closeMenu();
   });
 
-  await step('toast above the button, centered while the controls are hidden', async () => {
+  await step('toast: hotkeys show it centered near the top, also while the controls show; at the button only with the mouse on it', async () => {
     await play();
     await showControls();
+    assert.equal(await controlsHidden(), false, 'controls shown');
+    await blur();
     await press('d');
     let t = await toastState();
-    assert.ok(t.visible && !t.center, 'shown at the button');
+    assert.ok(t.visible && t.center, 'centered while the controls show');
+    assert.ok(Math.abs(t.toast.left + t.toast.width / 2 - (t.player.left + t.player.width / 2)) < 2, 'horizontally centered');
+    const top = (t.toast.top - t.player.top) / t.player.height;
+    assert.ok(top > 0.12 && top < 0.2, `a bit below the top (${top.toFixed(3)})`);
+    await shot('toast-center');
+    await hoverButton();
+    await blur();
+    await press('s');
+    t = await toastState();
+    assert.ok(t.visible && !t.center, 'with the mouse on the button: at the button');
     assert.ok(t.toast.bottom <= t.button.top, 'above the button');
     assert.ok(t.toast.left < t.button.right && t.toast.right > t.button.left, 'over the button');
     await shot('toast-button');
     await page.mouse.move(700, 20); // leave the player: YouTube hides the controls
     await page.waitForFunction(() => document.querySelector('#movie_player').classList.contains('ytp-autohide'), { timeout: 5000 });
-    await press('s');
+    await press('d');
     t = await toastState();
-    assert.ok(t.visible && t.center, 'centered');
-    assert.ok(Math.abs(t.toast.left + t.toast.width / 2 - (t.player.left + t.player.width / 2)) < 2, 'horizontally centered');
-    assert.ok(t.toast.top - t.player.top < t.player.height * 0.2, 'near the top');
-    await shot('toast-center');
+    assert.ok(t.visible && t.center, 'centered while the controls are hidden');
+  });
+
+  await step('toast: the centered message looks like YouTube\'s own for the arrow keys, which replaces it', async () => {
+    await play();
+    const look = (sel) =>
+      page.evaluate((x) => {
+        const cs = getComputedStyle(document.querySelector(x));
+        return ['fontSize', 'fontFamily', 'color', 'backgroundColor', 'padding', 'borderRadius'].map((k) => cs[k]).join(' | ');
+      }, sel);
+    await page.evaluate(() => document.querySelector('#movie_player').focus());
+    await press('ArrowDown');
+    const youtube = await look('#movie_player .ytp-bezel-text-wrapper:not(.yontrols-toast) .ytp-bezel-text');
+    await blur();
+    await press('d');
+    let t = await toastState();
+    assert.ok(t.visible && t.center);
+    assert.equal(await look('#movie_player .yontrols-toast--center .ytp-bezel-text'), youtube, 'same look');
+    assert.equal(t.style.animation, 'none', 'no fade-out of its own: the toast duration decides');
+    await page.evaluate(() => document.querySelector('#movie_player').focus());
+    await press('ArrowUp');
+    t = await toastState();
+    assert.ok(!t.visible, 'YouTube\'s message replaces ours');
+    await blur();
+  });
+
+  await step('toast: wheel over the button at the button, Ctrl + wheel on the video centered, also after moving the mouse', async () => {
+    await play();
+    await showControls();
+    await wheelSteps('.yontrols-speed-button', 1);
+    let t = await toastState();
+    assert.ok(t.visible && !t.center && t.toast.bottom <= t.button.top, 'at the button');
+    await showControls();
+    assert.equal(await controlsHidden(), false, 'controls shown');
+    await wheelSteps('#movie_player video', 1, { ctrlKey: true });
+    t = await toastState();
+    assert.ok(t.visible && t.center, 'centered while the controls show');
+    const top = (t.toast.top - t.player.top) / t.player.height;
+    assert.ok(top > 0.12 && top < 0.2, `a bit below the top (${top.toFixed(3)})`);
+    await showControls();
+    await wheelSteps('#movie_player video', -1, { ctrlKey: true });
+    t = await toastState();
+    assert.ok(t.visible && t.center, 'still centered after moving the mouse');
+    await wheelSteps('.yontrols-speed-button', 1);
+    assert.equal((await toastState()).center, false, 'at the button again');
+    const transition = await page.evaluate(() => getComputedStyle(document.querySelector('.yontrols-toast--tooltip')).transitionDuration);
+    assert.ok(transition.split(',').every((d) => parseFloat(d) === 0), `jumps between positions, no slide (${transition})`);
+    await shot('toast-wheel-center');
   });
 
   block('hotkeys, navigation, player modes');
@@ -1293,14 +1438,6 @@ try {
   // ---- Settings page, popup ----
   /** Raw stored settings (only what differs from a reset is guaranteed to be there). */
   const stored = () => settingsTab.evaluate(`browser.storage.sync.get('yontrols.settings').then((d) => d['yontrols.settings'] ?? {})`);
-  const waitFor = async (fn, what, timeout = 5000) => {
-    const end = Date.now() + timeout;
-    while (Date.now() < end) {
-      if (await fn()) return;
-      await sleep(200);
-    }
-    throw new Error(`timed out waiting for ${what}`);
-  };
   let opts;
   /**
    * Opens a new settings tab and closes the previous one. Extension tabs can't be brought to the
@@ -1312,7 +1449,7 @@ try {
     await opts.waitForSelector('#speed-step option');
   };
 
-  await step('settings page header: favicon, large control guy logo, large name with red Plus, "for YouTube™" below; inspiration credit, links and disclaimer at the bottom', async () => {
+  await step('settings page header: favicon, large control guy logo, large name with red Plus, "for YouTube™" below, version in grey; inspiration credit, links and disclaimer at the bottom', async () => {
     await resetSettings();
     await freshOptions();
     const info = await opts.evaluate(async () => {
@@ -1357,9 +1494,18 @@ try {
         })),
         footerLast: footer.getBoundingClientRect().top >= document.querySelector('main').getBoundingClientRect().bottom,
         title: document.title,
+        version: (() => {
+          const v = document.getElementById('page-version');
+          return {
+            text: v.textContent,
+            grey: getComputedStyle(v).color === getComputedStyle(document.querySelector('.hint')).color,
+            underName: v.getBoundingClientRect().top >= h1.getBoundingClientRect().bottom - 1,
+          };
+        })(),
       };
     });
     assert.ok(info.icon, 'favicon loads');
+    assert.deepEqual(info.version, { text: `Version ${MANIFEST.version}`, grey: true, underName: true });
     assert.ok(info.logo >= 150, `large logo (${info.logo}px)`);
     assert.equal(info.logoColor, info.textColor, 'logo follows the text color (light and dark mode)');
     assert.equal(info.h1, 'Controls Plus for YouTube™');
@@ -1590,15 +1736,6 @@ try {
     const pop = await extPage('popup.html', { width: 300, height: 220 });
     await pop.waitForSelector('#open-settings');
     assert.ok(await pop.$('#open-settings .button-icon svg'), 'gear icon in the button');
-    // Firefox opens a new tab or switches to an open settings tab. (Extension tabs report
-    // about:blank as their URL over WebDriver BiDi, so ask the page itself.)
-    const visibleOptions = async () => {
-      for (const x of await browser.pages()) {
-        const state = await x.evaluate(() => [location.pathname, document.visibilityState]).catch(() => []);
-        if (state[0] === '/options.html' && state[1] === 'visible') return true;
-      }
-      return false;
-    };
     assert.equal(await visibleOptions(), false);
     await pop.click('#open-settings');
     await waitFor(visibleOptions, 'settings tab');

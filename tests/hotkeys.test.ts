@@ -66,3 +66,13 @@ describe('HotkeyDispatcher', () => {
     expect(ran).toBe(0);
   });
 });
+
+describe('"Open settings" action', () => {
+  it('can be chosen in the hotkey section, but has no key by default', async () => {
+    const { ALL_ACTIONS } = await import('@/features/catalog');
+    const { DEFAULT_SETTINGS } = await import('@/shared/settings/schema');
+    const { OPEN_SETTINGS_ACTION } = await import('@/shared/open-settings');
+    expect(ALL_ACTIONS.find((a) => a.id === OPEN_SETTINGS_ACTION)?.labelKey).toBe('actionOpenSettings');
+    expect(DEFAULT_SETTINGS.hotkeys.some((b) => b.action === OPEN_SETTINGS_ACTION)).toBe(false);
+  });
+});
