@@ -912,6 +912,341 @@ try {
     await openYouTube();
   });
 
+  block('volume control and booster');
+  const VOLUME_AREA = '#movie_player .ytp-volume-area';
+  /** YouTube's own view of the volume: player API and its slider. */
+  const ytVolume = () =>
+    page.evaluate(() => {
+      const p = document.querySelector('#movie_player');
+      return { volume: p.getVolume(), muted: p.isMuted(), slider: Number(p.querySelector('.ytp-volume-panel')?.getAttribute('aria-valuenow')) };
+    });
+  const setYtVolume = async (v) => {
+    await page.evaluate((x) => {
+      const p = document.querySelector('#movie_player');
+      p.unMute();
+      p.setVolume(x);
+    }, v);
+    await sleep(300);
+  };
+  const volume = async () => (await ytVolume()).volume;
+  /** Which volume badges are shown, and whether the "!" sits right of the speaker icon. */
+  const badges = () =>
+    page.evaluate(() => {
+      const root = document.querySelector('#movie_player .yontrols-volume-badges');
+      const on = (k) => !!root?.querySelector(`.yontrols-badge--${k}.yontrols-badge--on`);
+      // The speaker icon has 12px padding; the "!" may sit in it.
+      const mute = document.querySelector('#movie_player .ytp-mute-button').getBoundingClientRect();
+      const boost = root?.querySelector('.yontrols-badge--boost').getBoundingClientRect();
+      return { boost: on('boost'), mono: on('mono'), rightOfIcon: !!boost && boost.width > 0 && boost.left >= mute.right - 12, reduced: !!root?.classList.contains('yontrols-reduced-motion') };
+    });
+  /** Makes YouTube start new players at `v`, as another tab would. */
+  const setYtStoredVolume = (v, p = page) =>
+    p.evaluate((x) => {
+      const data = JSON.stringify({ volume: x, muted: false });
+      const now = Date.now();
+      localStorage.setItem('yt-player-volume', JSON.stringify({ data, expiration: now + 1e9, creation: now }));
+      sessionStorage.setItem('yt-player-volume', JSON.stringify({ data, creation: now }));
+    }, v);
+  /** Screenshot of the bottom left of the player: volume control and toast. */
+  const volumeShot = async (name) => {
+    const r = await page.evaluate(() => JSON.parse(JSON.stringify(document.querySelector('#movie_player').getBoundingClientRect())));
+    await shot(name, { clip: { x: r.x, y: r.y + r.height - 200, width: 500, height: 200 } });
+  };
+  /** Left click while holding the right button, on the video. */
+  const rightPlusLeftClick = async () => {
+    const c = await videoCenter();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down({ button: 'right' });
+    await sleep(100);
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.up({ button: 'left' });
+    await sleep(100);
+    await page.mouse.up({ button: 'right' });
+    await sleep(300);
+  };
+
+  await step('volume: wheel over YouTube\'s volume control changes it by 5% per notch, the slider follows', async () => {
+    await resetSettings();
+    await setYtVolume(50);
+    await showControls();
+    await wheelSteps('#movie_player .ytp-mute-button', 3);
+    assert.deepEqual(await ytVolume(), { volume: 65, muted: false, slider: 65 });
+    await wheelSteps(VOLUME_AREA, -1);
+    assert.equal(await volume(), 60);
+    const t = await toastState();
+    assert.ok(t.visible, 'toast shown');
+    assert.equal(t.text, '60%');
+    await volumeShot('volume-toast');
+  });
+
+  await step('volume: right button + wheel on the player changes it and opens no menu', async () => {
+    const c = await videoCenter();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down({ button: 'right' });
+    await sleep(200);
+    await wheelSteps('#movie_player video', -2, { buttons: 2 });
+    await page.mouse.up({ button: 'right' });
+    await sleep(300);
+    assert.equal(await ytMenuOpen(), false, 'no menu');
+    assert.equal(await volume(), 50);
+    assert.equal(await rate(), 1, 'speed unchanged');
+  });
+
+  await step('volume: right button + left click toggles 100% and back, without pausing or a menu', async () => {
+    await play();
+    await sleep(300);
+    await rightPlusLeftClick();
+    assert.equal(await volume(), 100);
+    await rightPlusLeftClick();
+    assert.equal(await volume(), 50);
+    assert.equal(await ytMenuOpen(), false, 'no menu');
+    assert.equal(await paused(), false, 'still playing');
+  });
+
+  await step('volume: YouTube\'s own volume changes are the "last volume" for toggling', async () => {
+    await setYtVolume(35);
+    await rightPlusLeftClick();
+    assert.equal(await volume(), 100);
+    await rightPlusLeftClick();
+    assert.equal(await volume(), 35);
+  });
+
+  await step('volume hotkeys: up, down, 100%, default', async () => {
+    await changeSettings(
+      (s, h) => {
+        s.hotkeys = h;
+        s.volume = { customDefault: true, defaultVolume: 30 };
+      },
+      [
+        { action: 'volume.increase', hotkey: hotkey('u') },
+        { action: 'volume.decrease', hotkey: hotkey('y') },
+        { action: 'volume.full', hotkey: hotkey('o') },
+        { action: 'volume.default', hotkey: hotkey('g') },
+      ],
+    );
+    await setYtVolume(50);
+    await blur();
+    await press('u');
+    assert.equal(await volume(), 55);
+    await press('y');
+    await press('y');
+    assert.equal(await volume(), 45);
+    await press('o');
+    assert.equal(await volume(), 100);
+    await press('g');
+    assert.equal(await volume(), 30);
+    await resetSettings();
+  });
+
+  await step('volume: a change survives a reload', async () => {
+    await setYtVolume(40);
+    await wheelSteps(VOLUME_AREA, -2);
+    assert.equal(await volume(), 30);
+    await sleep(600); // stored debounced
+    await openYouTube();
+    assert.equal(await volume(), 30);
+  });
+
+  await step('volume: muted, the wheel down keeps it muted and up unmutes', async () => {
+    await page.evaluate(() => document.querySelector('#movie_player').mute());
+    await sleep(300);
+    await wheelSteps(VOLUME_AREA, -1);
+    assert.equal(await volume(), 30);
+    assert.equal((await ytVolume()).muted, true);
+    assert.equal((await toastState()).text, 'Muted');
+    await wheelSteps(VOLUME_AREA, 1);
+    assert.equal(await volume(), 35);
+    assert.equal((await ytVolume()).muted, false);
+  });
+
+  await step('default volume: a new video starts at it', async () => {
+    await changeSettings((s) => {
+      s.volume = { customDefault: true, defaultVolume: 25, onNewVideo: 'default' };
+    });
+    await setYtVolume(80);
+    await nextVideo();
+    assert.equal(await volume(), 25);
+    await resetSettings();
+    await openYouTube();
+  });
+
+  await step('booster off: the wheel stops at 100%', async () => {
+    await setYtVolume(95);
+    await wheelSteps(VOLUME_AREA, 3);
+    assert.equal(await volume(), 100);
+    assert.equal((await toastState()).text, '100%');
+  });
+
+  await step('booster on: past 100% it amplifies up to the maximum; YouTube\'s own controls end the boost', async () => {
+    await changeSettings((s) => {
+      s.volume = { boost: true, boostMax: 200, step: 20 };
+    });
+    await setYtVolume(90);
+    await wheelSteps(VOLUME_AREA, 1);
+    assert.equal(await volume(), 100, 'stops at 100% first');
+    await wheelSteps(VOLUME_AREA, 3);
+    await sleep(800); // a failed boost falls back to 100%
+    assert.equal((await toastState()).text, '160%');
+    assert.equal(await volume(), 100, 'YouTube stays at 100%');
+    const b = await badges();
+    assert.ok(b.boost && !b.mono, '"!" shown');
+    assert.ok(b.rightOfIcon, '"!" right of the speaker icon');
+    await showControls();
+    await wheelSteps(VOLUME_AREA, 5);
+    assert.equal((await toastState()).text, '200%', 'capped at the maximum');
+    await volumeShot('volume-boost');
+    // Hovered: YouTube opens its slider right of the badge.
+    const area = await center(VOLUME_AREA);
+    await page.mouse.move(area.x, area.y);
+    await sleep(600);
+    await volumeShot('volume-boost-hover');
+    // YouTube's own arrow key lowers its volume: the boost is gone.
+    await page.evaluate(() => document.querySelector('#movie_player').focus());
+    await page.keyboard.press('ArrowDown');
+    await sleep(300);
+    assert.equal(await volume(), 95);
+    await blur();
+    await wheelSteps(VOLUME_AREA, 1);
+    assert.equal((await toastState()).text, '100%');
+    assert.equal((await badges()).boost, false, '"!" gone');
+  });
+
+  await step('booster: switching it off comes back to 100%', async () => {
+    await wheelSteps(VOLUME_AREA, 2);
+    await sleep(500);
+    assert.equal((await toastState()).text, '140%');
+    await changeSettings((s) => {
+      s.volume = { boost: false, step: 20 };
+    });
+    await wheelSteps(VOLUME_AREA, 1);
+    assert.equal((await toastState()).text, '100%');
+    assert.equal((await badges()).boost, false, '"!" gone');
+    await resetSettings();
+  });
+
+  await step('volume: below 10% the wheel goes in steps of 1%, unless switched off', async () => {
+    await setYtVolume(13);
+    await wheelSteps(VOLUME_AREA, -1);
+    assert.equal(await volume(), 10);
+    await wheelSteps(VOLUME_AREA, -2);
+    assert.equal(await volume(), 8);
+    await wheelSteps(VOLUME_AREA, 3);
+    assert.equal(await volume(), 15, '9, 10, then the normal step');
+    await changeSettings((s) => {
+      s.volume = { fineSteps: false };
+    });
+    await setYtVolume(8);
+    await wheelSteps(VOLUME_AREA, 1);
+    assert.equal(await volume(), 13);
+    await resetSettings();
+  });
+
+  await step('volume per tab survives a reload, even when YouTube would start elsewhere', async () => {
+    await changeSettings((s) => {
+      s.volume = { onNewVideo: 'tab' };
+    });
+    await setYtVolume(50);
+    await wheelSteps(VOLUME_AREA, -2);
+    assert.equal(await volume(), 40);
+    await sleep(600);
+    await setYtStoredVolume(80);
+    await openYouTube();
+    assert.equal(await volume(), 40);
+  });
+
+  await step('volume globally carries over to a new tab; YouTube\'s own slider counts too', async () => {
+    await changeSettings((s) => {
+      s.volume = { onNewVideo: 'global' };
+    });
+    // Like dragging YouTube's slider: user input, then YouTube changes its volume.
+    await page.mouse.click(5, 300);
+    await setYtVolume(33);
+    await sleep(800); // saved debounced
+    await setYtStoredVolume(80);
+    const other = await browser.newPage();
+    await other.goto(VIDEO, { waitUntil: 'domcontentloaded' });
+    await other.waitForFunction(() => document.querySelector('#movie_player video')?.readyState >= 1, { timeout: 30000 });
+    await sleep(1500);
+    assert.equal(await other.evaluate(() => document.querySelector('#movie_player').getVolume()), 33);
+    await other.close();
+    await page.bringToFront();
+    await resetSettings();
+  });
+
+  await step('mono: right click on the speaker icon switches to mono and shows MONO; clicking it goes back to stereo; a new video is stereo', async () => {
+    const mute = await center('#movie_player .ytp-mute-button');
+    const rightClickIcon = async () => {
+      await page.mouse.move(mute.x, mute.y);
+      await page.mouse.down({ button: 'right' });
+      await sleep(100);
+      await page.mouse.up({ button: 'right' });
+      await sleep(600);
+    };
+    // Switched off: YouTube's menu as usual.
+    await changeSettings((s) => {
+      s.volume = { monoOnRightClick: false };
+    });
+    await showControls();
+    await rightClickIcon();
+    assert.equal((await badges()).mono, false);
+    assert.equal(await ytMenuOpen(), true, 'YouTube menu while the option is off');
+    await closeMenu();
+
+    // On by default.
+    await changeSettings((s) => {
+      delete s.volume;
+      s.ui = { reducedMotion: 'off' };
+    });
+    await showControls();
+    await rightClickIcon();
+    assert.equal(await ytMenuOpen(), false, 'no menu');
+    let b = await badges();
+    assert.ok(b.mono && !b.boost, 'MONO shown');
+    assert.equal(b.reduced, false);
+    assert.equal((await toastState()).text, 'Mono audio');
+    await volumeShot('volume-mono');
+    await page.evaluate(() => document.querySelector('#movie_player .yontrols-badge--mono button').click());
+    await sleep(500);
+    assert.equal((await badges()).mono, false, 'stereo again');
+    assert.equal((await toastState()).text, 'Stereo audio');
+    // Never kept for the next video, not even in a playlist.
+    await showControls();
+    await rightClickIcon();
+    assert.equal((await badges()).mono, true);
+    await nextVideo();
+    assert.equal((await badges()).mono, false, 'next video in stereo');
+    await openYouTube();
+  });
+
+  await step('mono hotkey; badges follow "reduce motion"', async () => {
+    await changeSettings(
+      (s, h) => {
+        s.hotkeys = h;
+        s.ui = { reducedMotion: 'on' };
+      },
+      [{ action: 'volume.mono', hotkey: hotkey('u') }],
+    );
+    await blur();
+    await press('u');
+    await sleep(300);
+    const b = await badges();
+    assert.ok(b.mono && b.reduced);
+    await press('u');
+    await sleep(300);
+    assert.equal((await badges()).mono, false);
+    await resetSettings();
+  });
+
+  await step('volume: disabling the feature leaves the wheel to the page', async () => {
+    await changeSettings((s) => {
+      s.volume = { enabled: false };
+    });
+    await setYtVolume(50);
+    assert.equal(await wheelEvent(VOLUME_AREA, {}), true, 'not cancelled');
+    assert.equal(await volume(), 50);
+    await resetSettings();
+  });
+
   block('settings page and popup');
   await step('settings page renders both pages', async () => {
     const p = await extPage('options.html', { width: 900, height: 1900 });
@@ -1053,6 +1388,45 @@ try {
 
   await step('"reduce motion" shows "System default"', async () => {
     assert.equal(await opts.evaluate(() => document.querySelector('#reduced-motion').selectedOptions[0].textContent), 'System default');
+  });
+
+  await step('volume card: default and booster maximum greyed out until switched on; same modifiers as speed warn', async () => {
+    await resetSettings();
+    await freshOptions();
+    const steps = await opts.evaluate(() => [...document.querySelectorAll('#volume-step option')].map((o) => o.value));
+    assert.ok(steps.includes('1') && steps.includes('5') && steps.includes('25'));
+    const disabled = (sel) => opts.evaluate((s) => document.querySelector(s).closest('fieldset').disabled, sel);
+    assert.equal(await disabled('#volume-default'), true);
+    assert.equal(await disabled('#volume-boost-max'), true);
+    await opts.click('input[data-setting="volume.customDefault"]');
+    await opts.click('input[data-setting="volume.boost"]');
+    assert.equal(await disabled('#volume-default'), false);
+    assert.equal(await disabled('#volume-boost-max'), false);
+    const warning = (id = 'volume') => opts.evaluate((x) => !document.querySelector(`[data-modifier-conflict="${x}"]`).hidden, id);
+    assert.equal(await warning(), false);
+    assert.equal(await warning('speed'), false);
+    await opts.click('input[data-setting="speed.wheelModifiers"][value="ctrl"]');
+    await opts.click('input[data-setting="speed.wheelModifiers"][value="rightButton"]');
+    assert.equal(await warning(), true, 'speed and volume both on the right button');
+    assert.equal(await warning('speed'), true, 'shown under both choices');
+    const caution = (id) =>
+      opts.evaluate((x) => {
+        const el = document.querySelector(`[data-modifier-conflict="${x}"]`);
+        return { icon: !!el.querySelector('.caution-icon svg'), bg: getComputedStyle(el).backgroundColor, text: el.textContent };
+      }, id);
+    const volumeNotice = await caution('volume');
+    assert.ok(volumeNotice.icon, 'warning triangle');
+    assert.notEqual(volumeNotice.bg, 'rgba(0, 0, 0, 0)', 'yellow box');
+    assert.equal(volumeNotice.text, 'Already taken by “Speed control” (takes precedence).');
+    assert.equal((await caution('speed')).text, 'Also used by “Volume control” (this one takes precedence).');
+    await opts.evaluate(() => document.querySelector('section[data-feature="volume"]').scrollIntoView());
+    await sleep(300);
+    await opts.screenshot({ path: path.join(SHOTS, 'settings-volume.png') });
+    await sleep(500);
+    const s = await stored();
+    assert.equal(s.volume.customDefault, true);
+    assert.equal(s.volume.boost, true);
+    await resetSettings();
   });
 
   await step('changes in the settings form apply live in the YouTube tab', async () => {

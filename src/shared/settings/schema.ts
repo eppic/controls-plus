@@ -1,6 +1,10 @@
+import type { ClickMode } from '../toggle';
+
 export type WheelModifier = 'ctrl' | 'shift' | 'alt' | 'rightButton';
 export type ReducedMotion = 'system' | 'on' | 'off';
 export type NewVideoSpeed = 'default' | 'tab' | 'global';
+/** 'youtube': leave the volume to YouTube. */
+export type NewVideoVolume = 'youtube' | NewVideoSpeed;
 
 export interface Hotkey {
   /** Normalized `KeyboardEvent.key` (single letters lowercase, see `normalizeKey`). */
@@ -49,9 +53,31 @@ export interface Settings {
     playlistNormalSpeed: boolean;
     /** Reset to the default speed when a paused video is resumed. */
     resetOnPlay: boolean;
-    clickMode: 'toggle' | 'fixed';
+    clickMode: ClickMode;
     clickSpeed: number;
     wheelModifiers: WheelModifier[];
+  };
+  volume: {
+    enabled: boolean;
+    /** Percentage points per wheel notch or hotkey press. */
+    step: number;
+    /** Below 10 %, steps of 1. */
+    fineSteps: boolean;
+    /** Use `defaultVolume` as the default; otherwise the default is 100 %. */
+    customDefault: boolean;
+    defaultVolume: number;
+    /** 'tab': last volume of this tab (survives reloads); 'global': last volume of any tab. */
+    onNewVideo: NewVideoVolume;
+    clickMode: ClickMode;
+    clickVolume: number;
+    wheelModifiers: WheelModifier[];
+    /** The wheel over YouTube's volume control works without modifiers. */
+    wheelOverSlider: boolean;
+    /** Allow going above 100 % (amplified with Web Audio). */
+    boost: boolean;
+    boostMax: number;
+    /** Right click on YouTube's speaker icon switches between mono and stereo. */
+    monoOnRightClick: boolean;
   };
 }
 
@@ -96,6 +122,21 @@ export const DEFAULT_SETTINGS: Settings = {
     clickSpeed: 2,
     wheelModifiers: ['ctrl'],
   },
+  volume: {
+    enabled: true,
+    step: 5,
+    fineSteps: true,
+    customDefault: false,
+    defaultVolume: 50,
+    onNewVideo: 'youtube',
+    clickMode: 'toggle',
+    clickVolume: 50,
+    wheelModifiers: ['rightButton'],
+    wheelOverSlider: true,
+    boost: false,
+    boostMax: 300,
+    monoOnRightClick: true,
+  },
 };
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
@@ -124,6 +165,14 @@ const WHEEL_MODIFIERS: readonly WheelModifier[] = ['ctrl', 'shift', 'alt', 'righ
 export const HIDE_DELAY_MIN = 100;
 export const HIDE_DELAY_MAX = 10000;
 export const SPEED_STEPS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.5, 0.75, 1];
+export const VOLUME_STEPS: readonly number[] = [1, 2, 5, 10, 20, 25];
+/** Range of the highest boosted volume, in percent. */
+export const BOOST_MAX_MIN = 110;
+export const BOOST_MAX_MAX = 600;
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+const uniqueModifiers = (list: WheelModifier[]) => [...new Set(list)].filter((m) => WHEEL_MODIFIERS.includes(m));
+const isClickMode = (m: string) => ['toggle', 'fixed'].includes(m);
 
 /** Turns any stored or imported value into a valid `Settings` object. */
 export function normalizeSettings(raw: unknown): Settings {
@@ -133,12 +182,19 @@ export function normalizeSettings(raw: unknown): Settings {
   s.hotkeys = s.hotkeys
     .filter((b): b is HotkeyBinding => isPlainObject(b) && typeof b.action === 'string' && isHotkey(b.hotkey))
     .map((b) => ({ action: b.action, hotkey: { ...b.hotkey } }));
-  s.speed.wheelModifiers = [...new Set(s.speed.wheelModifiers)].filter((m) => WHEEL_MODIFIERS.includes(m));
+  s.speed.wheelModifiers = uniqueModifiers(s.speed.wheelModifiers);
+  s.volume.wheelModifiers = uniqueModifiers(s.volume.wheelModifiers);
   if (!['system', 'on', 'off'].includes(s.ui.reducedMotion)) s.ui.reducedMotion = DEFAULT_SETTINGS.ui.reducedMotion;
   if (!SPEED_STEPS.includes(s.speed.step)) s.speed.step = DEFAULT_SETTINGS.speed.step;
   if (!['default', 'tab', 'global'].includes(s.speed.onNewVideo)) s.speed.onNewVideo = DEFAULT_SETTINGS.speed.onNewVideo;
-  if (!['toggle', 'fixed'].includes(s.speed.clickMode)) s.speed.clickMode = DEFAULT_SETTINGS.speed.clickMode;
-  s.player.hideDelay = Math.min(HIDE_DELAY_MAX, Math.max(HIDE_DELAY_MIN, s.player.hideDelay));
+  if (!isClickMode(s.speed.clickMode)) s.speed.clickMode = DEFAULT_SETTINGS.speed.clickMode;
+  if (!isClickMode(s.volume.clickMode)) s.volume.clickMode = DEFAULT_SETTINGS.volume.clickMode;
+  if (!VOLUME_STEPS.includes(s.volume.step)) s.volume.step = DEFAULT_SETTINGS.volume.step;
+  if (!['youtube', 'default', 'tab', 'global'].includes(s.volume.onNewVideo)) s.volume.onNewVideo = DEFAULT_SETTINGS.volume.onNewVideo;
+  s.volume.defaultVolume = Math.round(clamp(s.volume.defaultVolume, 0, 100));
+  s.volume.clickVolume = Math.round(clamp(s.volume.clickVolume, 0, 100));
+  s.volume.boostMax = Math.round(clamp(s.volume.boostMax, BOOST_MAX_MIN, BOOST_MAX_MAX));
+  s.player.hideDelay = clamp(s.player.hideDelay, HIDE_DELAY_MIN, HIDE_DELAY_MAX);
   return s;
 }
 

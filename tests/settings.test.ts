@@ -34,6 +34,25 @@ describe('normalizeSettings', () => {
   it('migrates the old "keep" option to per-tab', () => {
     expect(normalizeSettings({ speed: { onNewVideo: 'keep' } }).speed.onNewVideo).toBe('tab');
   });
+  it('validates and clamps the volume settings', () => {
+    const s = normalizeSettings({
+      volume: { step: 7, clickMode: 'x', defaultVolume: 150, clickVolume: -5, boostMax: 9999, wheelModifiers: ['rightButton', 'rightButton', 'x'] },
+    });
+    expect(s.volume.step).toBe(DEFAULT_SETTINGS.volume.step);
+    expect(s.volume.clickMode).toBe('toggle');
+    expect(s.volume.defaultVolume).toBe(100);
+    expect(s.volume.clickVolume).toBe(0);
+    expect(s.volume.boostMax).toBe(600);
+    expect(s.volume.wheelModifiers).toEqual(['rightButton']);
+    expect(normalizeSettings({ volume: { boostMax: 10 } }).volume.boostMax).toBe(110);
+    expect(normalizeSettings({ volume: { onNewVideo: 'sometimes' } }).volume.onNewVideo).toBe('youtube');
+    expect(normalizeSettings({ volume: { onNewVideo: 'tab' } }).volume.onNewVideo).toBe('tab');
+  });
+  it('adds volume defaults to settings saved before the volume feature', () => {
+    const s = normalizeSettings({ speed: { step: 0.25 } });
+    expect(s.volume).toEqual(DEFAULT_SETTINGS.volume);
+    expect(s.volume.boost).toBe(false);
+  });
   it('drops the removed meta wheel modifier', () => {
     expect(normalizeSettings({ speed: { wheelModifiers: ['meta', 'alt'] } }).speed.wheelModifiers).toEqual(['alt']);
   });

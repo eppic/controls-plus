@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { renderFeatureSections } from '@/shared/ui/feature-sections';
 import { renderIcons } from '@/shared/ui/icons';
+import { modifierConflicts, renderModifierConflicts } from '@/shared/ui/modifier-conflicts';
+import { DEFAULT_SETTINGS } from '@/shared/settings/schema';
 
 beforeEach(() => {
   vi.spyOn(fakeBrowser.i18n, 'getMessage').mockImplementation((key: string) => `msg:${key}`);
@@ -36,5 +38,42 @@ describe('renderIcons', () => {
     const [known, unknown] = document.querySelectorAll('span');
     expect(known!.querySelector('svg')).not.toBeNull();
     expect(unknown!.querySelector('svg')).toBeNull();
+  });
+});
+
+describe('modifier conflicts', () => {
+  const settings = (speed: string[], volume: string[], volumeOn = true) => {
+    const s = structuredClone(DEFAULT_SETTINGS);
+    s.speed.wheelModifiers = speed as typeof s.speed.wheelModifiers;
+    s.volume.wheelModifiers = volume as typeof s.volume.wheelModifiers;
+    s.volume.enabled = volumeOn;
+    return s;
+  };
+
+  it('finds features with exactly the same modifiers; the earlier one wins', () => {
+    const s = settings(['rightButton'], ['rightButton']);
+    expect(modifierConflicts(s, 'speed')).toEqual([{ with: 'volume', wins: true }]);
+    expect(modifierConflicts(s, 'volume')).toEqual([{ with: 'speed', wins: false }]);
+  });
+
+  it('ignores different, empty or disabled ones', () => {
+    expect(modifierConflicts(settings(['ctrl'], ['rightButton']), 'volume')).toEqual([]);
+    expect(modifierConflicts(settings(['ctrl', 'shift'], ['ctrl']), 'volume')).toEqual([]);
+    expect(modifierConflicts(settings([], []), 'volume')).toEqual([]);
+    expect(modifierConflicts(settings(['ctrl'], ['ctrl'], false), 'speed')).toEqual([]);
+  });
+
+  it('shows a notice under every affected choice', () => {
+    document.body.innerHTML = ['speed', 'volume']
+      .map((id) => `<p data-modifier-conflict="${id}" hidden><span class="caution-text"></span></p>`)
+      .join('');
+    renderModifierConflicts(settings(['alt'], ['alt']));
+    const [speed, volume] = document.querySelectorAll<HTMLElement>('p');
+    expect(speed!.hidden).toBe(false);
+    expect(speed!.textContent).toBe('msg:modifiersAlsoUsedBy');
+    expect(volume!.textContent).toBe('msg:modifiersTakenBy');
+    renderModifierConflicts(settings(['alt'], ['ctrl']));
+    expect(speed!.hidden).toBe(true);
+    expect(volume!.hidden).toBe(true);
   });
 });

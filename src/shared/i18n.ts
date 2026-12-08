@@ -20,3 +20,8 @@ export function localizeDocument(root: ParentNode = document): void {
 export function formatNumber(n: number, maxFractionDigits = 2): string {
   return new Intl.NumberFormat(browser.i18n.getUILanguage(), { maximumFractionDigits: maxFractionDigits }).format(n);
 }
+
+/** Percentage in the user's locale, e.g. "50%" or "50 %"; `n` is in percent. */
+export function formatPercent(n: number): string {
+  return new Intl.NumberFormat(browser.i18n.getUILanguage(), { style: 'percent', maximumFractionDigits: 0 }).format(n / 100);
+}

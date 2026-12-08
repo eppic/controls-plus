@@ -12,7 +12,7 @@
     "message": "for YouTube™"
   },
   "extDescription": {
-    "message": "Advanced controls for the YouTube player: speed wheel, hotkeys and more."
+    "message": "Advanced controls for the YouTube player: speed and volume by mouse wheel, volume booster, hotkeys and more."
   },
   "settingsTitle": {
     "message": "Settings"
@@ -48,7 +48,7 @@
     "message": "Backup"
   },
   "uiToastDuration": {
-    "message": "Speed display duration (ms)"
+    "message": "Display duration of speed and volume (ms)"
   },
   "inputInvertMouseWheel": {
     "message": "Invert mouse wheel direction"
@@ -264,7 +264,7 @@
     "message": "Off"
   },
   "uiToastDurationHint": {
-    "message": "How long the speed stays visible after changing it with the wheel or a hotkey."
+    "message": "How long the speed or volume stays visible after changing it with the wheel or a hotkey."
   },
   "speedResetOnPlay": {
     "message": "Reset to default speed when resuming a paused video"
@@ -319,5 +319,119 @@
   },
   "byAuthor": {
     "message": "by eppic"
+  },
+  "featureVolume": {
+    "message": "Volume control"
+  },
+  "actionVolumeIncrease": {
+    "message": "Volume up"
+  },
+  "actionVolumeDecrease": {
+    "message": "Volume down"
+  },
+  "actionVolumeToggle": {
+    "message": "Toggle 100% volume (like a modifier click)"
+  },
+  "actionVolumeFull": {
+    "message": "Set volume to 100%"
+  },
+  "actionVolumeDefault": {
+    "message": "Reset to default volume"
+  },
+  "volumeMuted": {
+    "message": "Muted"
+  },
+  "volumeStep": {
+    "message": "Step size (%)"
+  },
+  "volumeCustomDefault": {
+    "message": "Own default volume"
+  },
+  "volumeCustomDefaultHint": {
+    "message": "Otherwise the default is 100%. Used for new videos (see below) and by \"Reset to default volume\"."
+  },
+  "volumeDefault": {
+    "message": "Default volume (%)"
+  },
+  "volumeClickMode": {
+    "message": "Click on the video while holding the modifier"
+  },
+  "volumeClickToggle": {
+    "message": "Switch between 100% and the last volume"
+  },
+  "volumeClickFixed": {
+    "message": "Always jump to (%)"
+  },
+  "volumeClickFixedHint": {
+    "message": "Clicking again goes back to 100%."
+  },
+  "volumeWheelModifiers": {
+    "message": "Change volume with the wheel anywhere on the player while holding"
+  },
+  "volumeWheelHint": {
+    "message": "Select none to disable."
+  },
+  "volumeWheelOverSlider": {
+    "message": "The wheel over YouTube's volume control works without a modifier"
+  },
+  "volumeBoost": {
+    "message": "Volume booster: go above 100%"
+  },
+  "volumeBoostHint": {
+    "message": "At 100%, turning it up further with the wheel or a hotkey amplifies the sound. An exclamation mark next to the speaker icon shows it. High levels can distort."
+  },
+  "volumeBoostMax": {
+    "message": "Maximum volume (%)"
+  },
+  "actionVolumeMono": {
+    "message": "Toggle mono / stereo"
+  },
+  "volumeFineSteps": {
+    "message": "Below 10%, change in steps of 1%"
+  },
+  "volumeOnNewVideo": {
+    "message": "When a new video starts"
+  },
+  "volumeOnNewVideoHint": {
+    "message": "Per tab also survives reloading the tab. Globally uses the last volume from any tab."
+  },
+  "volumeOnNewVideoYouTube": {
+    "message": "Leave it to YouTube"
+  },
+  "volumeOnNewVideoDefault": {
+    "message": "Use the default volume"
+  },
+  "volumeOnNewVideoTab": {
+    "message": "Keep volume per tab"
+  },
+  "volumeOnNewVideoGlobal": {
+    "message": "Keep volume globally"
+  },
+  "volumeMonoOnRightClick": {
+    "message": "Right click on the speaker icon switches mono / stereo"
+  },
+  "volumeMonoOnRightClickHint": {
+    "message": "While mono, MONO is shown next to the icon; click it to go back to stereo. Handy with a single earbud."
+  },
+  "volumeMono": {
+    "message": "Mono audio"
+  },
+  "volumeStereo": {
+    "message": "Stereo audio"
+  },
+  "volumeMonoBadgeText": {
+    "message": "MONO"
+  },
+  "volumeMonoBadge": {
+    "message": "Mono audio: click for stereo"
+  },
+  "volumeBoosted": {
+    "message": "Volume boosted above 100%"
+  },
+  "modifiersTakenBy": {
+    "message": "Already taken by “$1” (takes precedence)."
+  },
+  "modifiersAlsoUsedBy": {
+    "message": "Also used by “$1” (this one takes precedence)."
   }
 }

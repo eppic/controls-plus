@@ -6,6 +6,10 @@ Firefox extension that adds advanced controls to the YouTube player, styled like
 - **Speed control** button in the player: hover to see the current speed, scroll to change it, click to toggle between 1x and your last speed.
 - Modifier + mouse wheel anywhere on the player to change speed (default: Ctrl).
 - Default playback speed, with an optional exception for playlists.
+- **Volume control** on top of YouTube's own slider: scroll over it, or right button + wheel anywhere on the player; modifier click toggles 100% and your last volume; optional default volume for new videos.
+- Volume per tab or globally for new videos, finer steps below 10%.
+- **Volume booster** (off by default): keep turning up past 100%; a "!" next to the speaker icon shows it.
+- **Mono** (optional): right click on the speaker icon, a MONO badge clicks back to stereo.
 - Fully configurable hotkeys.
 - Settings sync via Firefox Sync, plus import/export.
 
