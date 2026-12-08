@@ -3,6 +3,7 @@ import { FEATURES } from '@/features/catalog';
 import { localizeDocument, t } from '@/shared/i18n';
 import { getPath, setPath, type Settings } from '@/shared/settings/schema';
 import { loadSettings, updateSettings, watchSettings } from '@/shared/settings/store';
+import { applyPageAccent, onSystemAccentChange } from '@/shared/ui/accent';
 import { featureIcon } from '@/shared/ui/feature-sections';
 import { renderIcons } from '@/shared/ui/icons';
 import { applyMotionClass } from '@/shared/ui/motion';
@@ -33,9 +34,12 @@ for (const feature of FEATURES) {
 const refresh = (s: Settings) => {
   for (const [path, input] of switches) input.checked = getPath(s, path) === true;
   applyMotionClass(s.ui);
+  applyPageAccent(s);
 };
-refresh(await loadSettings());
-watchSettings(refresh);
+let settings = await loadSettings();
+refresh(settings);
+watchSettings((s) => refresh((settings = s)));
+onSystemAccentChange(() => applyPageAccent(settings));
 
 document.getElementById('open-settings')!.addEventListener('click', () => {
   void browser.runtime.openOptionsPage();

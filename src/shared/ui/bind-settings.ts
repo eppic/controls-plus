@@ -6,19 +6,30 @@ import { getPath, setPath, type Settings } from '../settings/schema';
  * - checkbox without `value`: boolean
  * - checkbox with `value`: membership in an array
  * - number input: number (clamped to min/max)
- * - select / radio: string, or number if the stored value is a number
+ * - select / radio / text / textarea: string, or number if the stored value is a number
  *
- * Elements with `data-requires="<path>"` are disabled while that boolean setting is false.
+ * Elements with `data-requires="<condition>"` are disabled while the condition is false,
+ * elements with `data-shows="<condition>"` are hidden. A condition is a boolean setting's
+ * path, or `<path>=<value>` for other settings (e.g. `theme.mode=custom`).
  * Returns a function that refreshes the controls from new settings.
  */
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** Evaluates a `data-requires` / `data-shows` condition. */
+export function settingCondition(s: Settings, condition: string): boolean {
+  const eq = condition.indexOf('=');
+  if (eq === -1) return getPath(s, condition) === true;
+  return String(getPath(s, condition.slice(0, eq))) === condition.slice(eq + 1);
+}
+
 export function bindSettings(
   root: ParentNode,
   getSettings: () => Settings,
   save: (s: Settings) => void,
 ): (s: Settings) => void {
-  const controls = [...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-setting]')];
+  const controls = [...root.querySelectorAll<Control>('[data-setting]')];
 
-  const read = (el: HTMLInputElement | HTMLSelectElement, current: unknown): unknown => {
+  const read = (el: Control, current: unknown): unknown => {
     if (el instanceof HTMLInputElement && el.type === 'checkbox') {
       if (!el.hasAttribute('value')) return el.checked;
       const list = new Set(Array.isArray(current) ? current : []);
@@ -33,11 +44,11 @@ export function bindSettings(
       const max = el.max === '' ? Infinity : Number(el.max);
       return Math.min(max, Math.max(min, n));
     }
-    // Selects and radios keep the stored type (e.g. a numeric dropdown).
+    // Selects, radios and text fields keep the stored type (e.g. a numeric dropdown).
     return typeof current === 'number' ? Number(el.value) : el.value;
   };
 
-  const write = (el: HTMLInputElement | HTMLSelectElement, value: unknown) => {
+  const write = (el: Control, value: unknown) => {
     if (el instanceof HTMLInputElement && el.type === 'checkbox') {
       el.checked = el.hasAttribute('value') ? Array.isArray(value) && value.includes(el.value) : value === true;
     } else if (el instanceof HTMLInputElement && el.type === 'radio') {
@@ -53,8 +64,9 @@ export function bindSettings(
         write(el, getPath(s, el.dataset.setting!));
       }
     }
+    for (const el of root.querySelectorAll<HTMLElement>('[data-shows]')) el.hidden = !settingCondition(s, el.dataset.shows!);
     for (const el of root.querySelectorAll<HTMLElement>('[data-requires]')) {
-      const on = getPath(s, el.dataset.requires!) === true;
+      const on = settingCondition(s, el.dataset.requires!);
       el.classList.toggle('disabled', !on);
       if (el instanceof HTMLFieldSetElement) el.disabled = !on;
     }

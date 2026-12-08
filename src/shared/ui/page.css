@@ -65,13 +65,15 @@ h3 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
   color: var(--caution-text);
   font-size: 12px;
 }
-.caution[hidden] { display: none; }
+.caution[hidden],
+.row[hidden] { display: none; }
 .caution-icon { display: inline-flex; flex: none; color: var(--caution-icon); }
 .caution-icon svg { width: 16px; height: 16px; }
 
 button,
 select,
-input {
+input,
+textarea {
   font: inherit;
   color: inherit;
 }

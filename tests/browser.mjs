@@ -1744,6 +1744,125 @@ try {
     await page.bringToFront();
   });
 
+  block('theme and accent color');
+  /** Computed colors of the page background, the played part of the progress bar and the logo. */
+  const themeColors = (p = page) =>
+    p.evaluate(() => ({
+      style: !!document.getElementById('yontrols-theme'),
+      background: getComputedStyle(document.querySelector('ytd-app')).backgroundColor,
+      progress: getComputedStyle(document.querySelector('.ytp-play-progress')).backgroundImage,
+      logo: [...document.querySelectorAll('#logo-icon path')].map((x) => getComputedStyle(x).fill),
+    }));
+  const waitForBackground = (color, p = page) =>
+    p.waitForFunction((c) => getComputedStyle(document.querySelector('ytd-app')).backgroundColor === c, { timeout: 10000 }, color);
+
+  await step('theme: built-in themes recolor YouTube, also below the player, and survive a reload', async () => {
+    await resetSettings();
+    const original = await themeColors();
+    assert.equal(original.style, false, 'nothing injected while off');
+    await changeSettings((s) => (s.theme = { mode: 'custom' }));
+    await waitForBackground('rgb(13, 17, 23)');
+    const themed = await themeColors();
+    assert.match(themed.progress, /rgb\(79, 140, 255\)/, 'accent replaces the red progress bar');
+    assert.ok(themed.logo.includes('rgb(79, 140, 255)'), `logo: ${themed.logo}`);
+    await shot('theme');
+    // Cached overrides apply before YouTube's own scripts run.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const early = await page.evaluate(() => document.getElementById('yontrols-theme')?.textContent ?? '');
+    assert.ok(early.includes(':root, [dark], [light] {'), 'token overrides from the cache');
+    await openYouTube();
+    // A light theme: no dark ambient glow, search box and formatted text follow the theme.
+    await changeSettings((s) => (s.theme = { mode: 'custom', selected: 'paper' }));
+    await waitForBackground('rgb(247, 242, 232)');
+    const paper = await page.evaluate(() => ({
+      ambient: getComputedStyle(document.querySelector('#cinematics') ?? document.body).display,
+      search: getComputedStyle(document.querySelector('.ytSearchboxComponentInputBox') ?? document.body).backgroundColor,
+      inline: [...document.querySelectorAll('.ytAttributedStringHost [style*="color: rgb"], .ytAttributedStringHost[style*="color: rgb"]')]
+        .map((e) => getComputedStyle(e).color),
+    }));
+    assert.equal(paper.ambient, 'none');
+    assert.equal(paper.search, 'rgb(247, 242, 232)');
+    const paperColors = ['rgb(43, 33, 24)', 'rgb(107, 90, 72)', 'rgb(154, 52, 18)'];
+    assert.ok(paper.inline.every((c) => paperColors.includes(c)), paper.inline.join(' '));
+    await shot('theme-paper');
+    await changeSettings((s) => (s.theme = { mode: 'off' }));
+    await waitForBackground(original.background);
+    assert.equal((await themeColors()).style, false);
+  });
+
+  await step('theme page: system accent, own themes (add, rename, recolor, delete) and own CSS', async () => {
+    await resetSettings();
+    const p = await extPage('options.html#theme', { width: 900, height: 1900 });
+    const mode = async (m) => {
+      await p.click(`input[name="theme-mode"][value="${m}"]`);
+      await sleep(500);
+    };
+    try {
+      await p.waitForSelector('#theme-list .theme-preset');
+      assert.equal(await p.evaluate(() => document.querySelector('[data-shows="theme.mode=custom"]').hidden), true, 'theme card hidden while off');
+
+      // System accent: Firefox' default accent (headless) already has enough contrast, so it is used as is.
+      const accent = await p.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'AccentColor';
+        document.body.append(probe);
+        return getComputedStyle(probe).color;
+      });
+      await mode('accent');
+      assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.page-title-plus')).color), accent, 'settings page uses the accent');
+      await page.waitForFunction((a) => getComputedStyle(document.querySelector('.ytp-play-progress')).backgroundImage.includes(a), { timeout: 10000 }, accent.slice(4, -1));
+      await shot('accent');
+
+      // Own theme: "+" copies the selected one; built-in themes can't be edited.
+      await mode('custom');
+      const ownRow = () => p.evaluate(() => getComputedStyle(document.getElementById('theme-own')).display !== 'none');
+      assert.equal(await p.evaluate(() => document.getElementById('theme-colors').disabled), true, 'built-in theme locked');
+      assert.equal(await ownRow(), false, 'no name / delete for built-in themes');
+      await p.click('.theme-preset[data-theme-id="paper"]');
+      await sleep(300);
+      await p.click('.theme-add');
+      await sleep(500);
+      const own = await p.evaluate(() => ({
+        selected: document.querySelector('.theme-preset[aria-pressed="true"]').textContent,
+        locked: document.getElementById('theme-colors').disabled,
+        background: document.getElementById('theme-color-background').value,
+        focused: document.activeElement.id,
+      }));
+      assert.deepEqual(own, { selected: 'My theme 1', locked: false, background: '#f7f2e8', focused: 'theme-name' });
+      assert.equal(await ownRow(), true, 'name / delete for own themes');
+      await p.evaluate(() => {
+        const name = document.getElementById('theme-name');
+        name.value = 'Sand';
+        name.dispatchEvent(new Event('change'));
+        const bg = document.getElementById('theme-color-background');
+        bg.value = '#203040';
+        bg.dispatchEvent(new Event('change'));
+      });
+      await waitForBackground('rgb(32, 48, 64)');
+      assert.equal(await p.evaluate(() => document.querySelector('.theme-preset[aria-pressed="true"]').textContent), 'Sand');
+      await p.screenshot({ path: path.join(SHOTS, 'settings-theme.png') });
+      await p.click('#theme-delete');
+      await sleep(200);
+      assert.equal(await p.evaluate(() => document.querySelectorAll('.theme-preset[data-theme-id^="own-"]').length), 1, 'first click only asks');
+      await p.click('#theme-delete');
+      await sleep(500);
+      assert.equal(await p.evaluate(() => document.querySelectorAll('.theme-preset[data-theme-id^="own-"]').length), 0, 'deleted');
+      await waitForBackground('rgb(13, 17, 23)');
+
+      // Own CSS, applied while typing.
+      await mode('css');
+      await p.click('#theme-css');
+      await p.keyboard.type('ytd-app { outline: 3px solid rgb(1, 2, 3) !important; }');
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('ytd-app')).outlineColor === 'rgb(1, 2, 3)', { timeout: 10000 });
+      assert.equal(await p.evaluate(() => document.querySelector('[data-shows="theme.mode=custom"]').hidden), true);
+      await p.screenshot({ path: path.join(SHOTS, 'settings-theme-css.png') });
+    } finally {
+      await p.close();
+      await page.bringToFront();
+      await resetSettings();
+    }
+  });
+
   block('other pages, browser preferences');
   /** Opens a YouTube page that is not a normal watch page in a new tab and checks wheel + hotkeys there. */
   const checkOtherPlayer = async (url, name) => {

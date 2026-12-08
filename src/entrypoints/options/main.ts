@@ -17,6 +17,7 @@ import { applyMotionClass, onSystemMotionChange } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
 import controlGuySvg from '@@/assets/control-guy.svg?raw';
 import { setupHotkeys } from './hotkeys';
+import { setupTheme } from './theme';
 import './style.css';
 
 document.querySelector('.page-logo')!.replaceChildren(svgElement(controlGuySvg));
@@ -32,7 +33,7 @@ for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-n
   for (const n of NUMBER_OPTIONS[select.dataset.numberOptions!] ?? []) select.add(new Option(formatNumber(n), String(n)));
 }
 
-// Pages (#settings, #hotkeys)
+// Pages (#settings, #theme, #hotkeys)
 const showPage = () => {
   const page = location.hash.slice(1) || 'settings';
   for (const el of document.querySelectorAll<HTMLElement>('[data-page]')) el.hidden = el.dataset.page !== page;
@@ -58,11 +59,14 @@ applyMotionClass(settings.ui);
 onSystemMotionChange(() => applyMotionClass(settings.ui));
 const refreshHotkeys = setupHotkeys(getSettings, save);
 
+const refreshTheme = setupTheme(getSettings, save);
+
 watchSettings((s) => {
   settings = s;
   refreshForm(s);
   renderModifierConflicts(s);
   applyMotionClass(s.ui);
+  refreshTheme(s);
   if (!document.querySelector('.hotkey-key.capturing')) refreshHotkeys(s);
 });
 
@@ -88,6 +92,7 @@ fileInput.addEventListener('change', async () => {
     save(parseSettingsExport(await file.text()));
     refreshForm(settings);
     refreshHotkeys(settings);
+    refreshTheme(settings);
     status.textContent = t('backupImported');
   } catch {
     status.textContent = t('backupImportFailed');
