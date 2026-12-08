@@ -124,7 +124,7 @@ fieldset:disabled { opacity: 0.5; }
   border-radius: 8px;
   font-family: ui-monospace, monospace;
 }
-.hotkey-key.capturing { background: var(--accent); color: var(--accent-text); }
+.hotkey-key.capturing { background: var(--accent-strong); color: var(--accent-text); }
 
 .yt-shortcuts {
   list-style: none;

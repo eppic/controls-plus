@@ -4,11 +4,13 @@ import { localizeDocument, t } from '@/shared/i18n';
 import { getPath, setPath, type Settings } from '@/shared/settings/schema';
 import { loadSettings, updateSettings, watchSettings } from '@/shared/settings/store';
 import { featureIcon } from '@/shared/ui/feature-sections';
+import { renderIcons } from '@/shared/ui/icons';
 import { applyMotionClass } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
 import './style.css';
 
 localizeDocument();
+renderIcons();
 
 const list = document.getElementById('features')!;
 const switches = new Map<string, HTMLInputElement>();

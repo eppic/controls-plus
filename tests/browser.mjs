@@ -1215,6 +1215,7 @@ try {
   await step('"Open settings" in the popup opens the settings page', async () => {
     const pop = await extPage('popup.html', { width: 300, height: 220 });
     await pop.waitForSelector('#open-settings');
+    assert.ok(await pop.$('#open-settings .button-icon svg'), 'gear icon in the button');
     // Firefox opens a new tab or switches to an open settings tab. (Extension tabs report
     // about:blank as their URL over WebDriver BiDi, so ask the page itself.)
     const visibleOptions = async () => {
