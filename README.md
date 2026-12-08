@@ -17,7 +17,8 @@ Firefox extension that adds advanced controls to the YouTube player, styled like
 <https://eppic.github.io/controls-plus/> (signed by Mozilla, not listed on addons.mozilla.org; updates arrive automatically)
 
 ## Recommended
-For a cleaner YouTube experience, pair it with [Unhook](https://addons.mozilla.org/firefox/addon/youtube-recommended-videos/).
+For a cleaner YouTube experience, pair it with [Unhook](https://addons.mozilla.org/firefox/addon/youtube-recommended-videos/).  
+For hiding Sponsors, also install [SponsorBlock](https://sponsor.ajay.app/).
 
 ## Develop
 ```sh
