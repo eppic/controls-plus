@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import { defineConfig } from 'wxt';
 
-// Profile with uBlock Origin, prepared by scripts/ublock.mjs (skipped with NO_UBLOCK=1).
+// Profile with uBlock Origin (skipped with NO_UBLOCK=1) and I still don't care about cookies,
+// prepared by scripts/addons.mjs.
 const devProfile = '.cache/dev-profile';
-const useDevProfile = process.env.NO_UBLOCK !== '1' && fs.existsSync(devProfile);
+const useDevProfile = fs.existsSync(devProfile);
 
 export default defineConfig({
   srcDir: 'src',
@@ -14,10 +15,10 @@ export default defineConfig({
     server: { watch: { ignored: ['**/reference/**', '**/web-ext-artifacts/**', '**/.cache/**'] } },
   }),
   webExt: {
-    startUrls: ['https://www.youtube.com/'],
+    startUrls: ['https://www.youtube.com/watch?v=FZrLLqBEsoM'],
     ...(useDevProfile && {
       firefoxProfile: devProfile,
-      // Enable add-ons found in the profile (uBlock Origin) without asking.
+      // Enable add-ons found in the profile without asking.
       firefoxPref: { 'extensions.autoDisableScopes': 0, 'extensions.enabledScopes': 15 },
     }),
   },

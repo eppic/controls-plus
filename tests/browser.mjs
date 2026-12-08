@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { ensureUblock, ublockDisabled } from '../scripts/ublock.mjs';
+import { ensureUblock, ublockDisabled } from '../scripts/addons.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const EXT = path.join(ROOT, '.output', 'firefox-mv3');

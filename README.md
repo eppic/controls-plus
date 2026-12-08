@@ -22,7 +22,7 @@ For hiding Sponsors, also install [SponsorBlock](https://sponsor.ajay.app/).
 
 ## Develop
 ```sh
-pnpm start           # Firefox with the extension loaded temporarily
+pnpm start           # Firefox with the extension loaded temporarily, plus I still don't care about cookies
 pnpm test            # unit tests
 pnpm test:browser    # end-to-end on youtube.com in headless Firefox (run pnpm install first)
 HEADLESS=0 pnpm test:browser   # same, with a visible window
