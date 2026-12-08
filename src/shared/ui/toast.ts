@@ -11,6 +11,8 @@ export interface ToastOptions {
   persistent?: boolean;
   /** Keyboard shortcut shown as a badge next to the text (only at the anchor, like YouTube's tooltips). */
   shortcut?: string | null;
+  /** Text at the anchor instead of `text`, e.g. with a label ("Speed: 1.5×"); centered stays the short `text`. */
+  anchorText?: string;
 }
 
 const TOAST_CLASS = 'yontrols-toast';
@@ -89,7 +91,7 @@ export function showToast(player: HTMLElement, text: string, ui: Settings['ui'],
   const root = atAnchor ? tooltipFor(player) : centerFor(player);
   const other = own(player, atAnchor ? CENTER_CLASS : TOOLTIP_CLASS);
   if (other) other.hidden = true;
-  root.querySelector('.yontrols-toast-text')!.textContent = text;
+  root.querySelector('.yontrols-toast-text')!.textContent = atAnchor ? (options.anchorText ?? text) : text;
   root.hidden = false;
 
   if (atAnchor) {

@@ -194,7 +194,7 @@ try {
     assert.equal(await rate(), 1);
   });
 
-  await step('hover shows a native-style tooltip with speed and shortcut', async () => {
+  await step('hover shows a native-style tooltip "Speed: 1×" with the shortcut', async () => {
     await hoverButton();
     const tip = await page.evaluate(() => {
       const t = document.querySelector('.yontrols-toast--tooltip');
@@ -207,7 +207,7 @@ try {
       };
     });
     assert.equal(tip.hidden, false);
-    assert.equal(tip.text, '1×');
+    assert.equal(tip.text, 'Speed: 1×');
     assert.equal(tip.shortcut, 'R');
     assert.notEqual(tip.background, 'rgba(0, 0, 0, 0)', 'YouTube styles the tooltip');
     await shot('tooltip', { clip: { x: 600, y: 600, width: 450, height: 180 } });
@@ -779,6 +779,7 @@ try {
     await press('d');
     let t = await toastState();
     assert.ok(t.visible && t.center, 'centered while the controls show');
+    assert.match(t.text, /^\d+(\.\d+)?×$/, 'centered: just the speed, no label');
     assert.ok(Math.abs(t.toast.left + t.toast.width / 2 - (t.player.left + t.player.width / 2)) < 2, 'horizontally centered');
     const top = (t.toast.top - t.player.top) / t.player.height;
     assert.ok(top > 0.12 && top < 0.2, `a bit below the top (${top.toFixed(3)})`);
@@ -788,6 +789,7 @@ try {
     await press('s');
     t = await toastState();
     assert.ok(t.visible && !t.center, 'with the mouse on the button: at the button');
+    assert.match(t.text, /^Speed: \d+(\.\d+)?×$/, 'at the button: with the label');
     assert.ok(t.toast.bottom <= t.button.top, 'above the button');
     assert.ok(t.toast.left < t.button.right && t.toast.right > t.button.left, 'over the button');
     await shot('toast-button');
