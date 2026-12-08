@@ -326,16 +326,8 @@
     h1 .plus { color: var(--accent); }
     .owner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 12px; }
     .channel { display: flex; align-items: center; gap: 12px; min-width: 0; }
-    /* Mascot in a red circle, like a channel avatar. */
-    .avatar { position: relative; flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--accent-strong); }
-    .avatar::after {
-      content: "";
-      position: absolute;
-      inset: 5px;
-      background: #fff;
-      -webkit-mask: url(control-guy.svg) center / contain no-repeat;
-      mask: url(control-guy.svg) center / contain no-repeat;
-    }
+    /* The author's GitHub avatar, like a channel avatar. */
+    .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); object-fit: cover; }
     .channel b { display: block; font-size: 16px; font-weight: 500; line-height: 22px; }
     .channel span { color: var(--muted); font-size: 12px; line-height: 18px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -603,7 +595,7 @@
 
         <div class="owner">
           <div class="channel">
-            <span class="avatar" aria-hidden="true"></span>
+            <a href="https://github.com/eppic" target="_blank" rel="noopener"><img class="avatar" src="https://github.com/eppic.png?size=80" width="40" height="40" alt="eppic"></a>
             <div>
               <b>eppic</b>
               <span lang="en">Firefox extension · version {{VERSION}}</span>
