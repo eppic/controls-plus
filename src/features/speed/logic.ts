@@ -1,4 +1,5 @@
 import type { Settings } from '@/shared/settings/schema';
+import { toggleTarget } from '@/shared/toggle';
 
 export const MIN_SPEED = 0.1;
 export const MAX_SPEED = 16;
@@ -26,12 +27,7 @@ export function needleAngle(speed: number): number {
  * Fixed mode jumps to the fixed speed, or back to 1x when already there.
  */
 export function clickTarget(current: number, lastNonNormal: number | null, s: Settings['speed']): number | null {
-  if (s.clickMode === 'fixed') {
-    const fixed = clampSpeed(s.clickSpeed);
-    return current === fixed ? 1 : fixed;
-  }
-  if (current !== 1) return 1;
-  return lastNonNormal;
+  return toggleTarget(current, 1, lastNonNormal, s.clickMode, clampSpeed(s.clickSpeed));
 }
 
 export interface NewVideoState {

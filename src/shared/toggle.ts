@@ -1,0 +1,18 @@
+export type ClickMode = 'toggle' | 'fixed';
+
+/**
+ * Target of a "toggle" action (button click, modifier click, hotkey), or null to do nothing.
+ * Toggle mode switches between `normal` and the last value that was not normal.
+ * Fixed mode jumps to `fixed`, or back to `normal` when already there.
+ */
+export function toggleTarget(
+  current: number,
+  normal: number,
+  lastNonNormal: number | null,
+  mode: ClickMode,
+  fixed: number,
+): number | null {
+  if (mode === 'fixed') return current === fixed ? normal : fixed;
+  if (current !== normal) return normal;
+  return lastNonNormal;
+}

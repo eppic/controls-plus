@@ -1,15 +1,14 @@
 import { formatHotkey } from '@/shared/hotkeys/hotkey';
 import { formatNumber, t } from '@/shared/i18n';
 import { svgFromString } from '@/shared/dom';
-import { markRightButtonUsed } from '@/shared/input/context-menu';
-import { WheelStepper, wheelModifiersMatch } from '@/shared/input/wheel';
+import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gestures';
+import { ValueMemory } from '@/shared/memory';
 import { addPlayerButton, createPlayerButton } from '@/shared/player/buttons';
 import {
   currentPlaylistId,
   currentVideoKey,
   getActivePlayer,
   isMainVideo,
-  playerFromNode,
   videoOf,
 } from '@/shared/player/player';
 import { onSystemMotionChange, reduceMotion } from '@/shared/ui/motion';
@@ -17,7 +16,6 @@ import { hideToast, showToast } from '@/shared/ui/toast';
 import type { Feature, FeatureContext } from '../types';
 import gaugeSvg from './gauge.svg?raw';
 import { speedInfo } from './info';
-import { SpeedMemory } from './memory';
 import { GAUGE_MAX_SPEED, clampSpeed, clickTarget, needleAngle, speedForNewVideo, stepSpeed } from './logic';
 
 const BUTTON_CLASS = 'yontrols-speed-button';
@@ -28,8 +26,6 @@ const MAX_REAPPLY_IN_WINDOW = 5;
 const REAPPLY_WINDOW_MS = 2000;
 /** Click action of the button; its hotkey is shown in the tooltip. */
 const CLICK_ACTION = 'speed.toggle';
-/** Parts of the player where a modifier click keeps its normal meaning. */
-const VIDEO_AREA_EXCLUDE = '.ytp-chrome-bottom, .ytp-chrome-top, .ytp-popup, .ytp-settings-menu, button, a, input';
 
 export const speedFeature: Feature = {
   info: speedInfo,
@@ -38,6 +34,7 @@ export const speedFeature: Feature = {
 };
 
 const formatSpeed = (s: number) => `${formatNumber(s)}×`;
+const validSpeed = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
 
 class SpeedController {
   private desired: number;
@@ -46,9 +43,8 @@ class SpeedController {
   private playlistId: string | null = null;
   private reapplyTimes: number[] = [];
   private lastYouTubeInput = -Infinity;
-  private readonly stepper: WheelStepper;
   private removeButton: (() => void) | null = null;
-  private readonly memory = new SpeedMemory();
+  private readonly memory = new ValueMemory('yontrols.speed', 'yontrols.speed.global', validSpeed);
   /** False until the remembered global speed is loaded. */
   private ready = false;
 
@@ -56,7 +52,6 @@ class SpeedController {
     const restored = this.memory.readTab();
     this.desired = clampSpeed(restored ?? ctx.settings.speed.defaultSpeed);
     if (this.desired !== 1) this.lastNonNormal = this.desired;
-    this.stepper = new WheelStepper(() => ctx.settings.input);
   }
 
   start(): void {
@@ -67,12 +62,15 @@ class SpeedController {
     document.addEventListener('ratechange', (e) => isMainVideo(e.target) && this.onRateChange(e.target), capture);
     document.addEventListener('play', (e) => isMainVideo(e.target) && this.onPlay(e.target), capture);
     document.addEventListener('yt-navigate-finish', () => this.checkVideo(), { signal });
-    window.addEventListener('wheel', (e) => this.onWheel(e), { capture: true, passive: false, signal });
-    // Modifier + left click on the video works like clicking the button. YouTube reacts to
-    // the press already, so the whole click sequence is swallowed.
-    for (const type of ['pointerdown', 'mousedown', 'mouseup', 'click', 'dblclick'] as const) {
-      window.addEventListener(type, (e) => this.onModifierClick(e), capture);
-    }
+    const speed = () => this.ctx.settings.speed;
+    onPlayerWheel(signal, {
+      hotSelector: () => `.${BUTTON_CLASS}`,
+      modifiers: () => speed().wheelModifiers,
+      input: () => this.ctx.settings.input,
+      onStep: (dir, player) => this.setSpeed(stepSpeed(this.desired, dir, speed().step), { player }),
+    });
+    // Modifier + left click on the video works like clicking the button.
+    onPlayerModifierClick(signal, () => speed().wheelModifiers, (player) => this.toggle(player));
 
     // Remember when the user touches YouTube's own speed controls, so we accept those changes.
     window.addEventListener(
@@ -165,36 +163,6 @@ class SpeedController {
       persistent,
       shortcut: this.clickShortcut(),
     });
-  }
-
-  private onWheel(e: WheelEvent): void {
-    const target = e.target instanceof Element ? e.target : null;
-    const button = target?.closest<HTMLElement>(`.${BUTTON_CLASS}`) ?? null;
-    const player = playerFromNode(target);
-    if (!player) return;
-    if (!button) {
-      if (!wheelModifiersMatch(e, this.ctx.settings.speed.wheelModifiers)) return;
-      // Let YouTube's menus scroll normally.
-      if (target?.closest('.ytp-settings-menu, .ytp-popup')) return;
-      if (e.buttons & 2) markRightButtonUsed();
-    }
-    e.preventDefault();
-    e.stopPropagation();
-    const dir = this.stepper.push(e);
-    if (dir !== 0) this.setSpeed(stepSpeed(this.desired, dir, this.ctx.settings.speed.step), { player });
-  }
-
-  private onModifierClick(e: MouseEvent): void {
-    if (e.button !== 0) return;
-    const target = e.target instanceof Element ? e.target : null;
-    const player = playerFromNode(target);
-    if (!player || !target || target.closest(VIDEO_AREA_EXCLUDE)) return;
-    if (!wheelModifiersMatch(e, this.ctx.settings.speed.wheelModifiers)) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (e.type !== 'click') return;
-    if (e.buttons & 2) markRightButtonUsed();
-    this.toggle(player);
   }
 
   private toggle(player?: HTMLElement): void {
