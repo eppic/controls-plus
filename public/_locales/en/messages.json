@@ -20,6 +20,12 @@
   "versionLabel": {
     "message": "Version $1"
   },
+  "settingsMenuItem": {
+    "message": "Controls Plus Settings"
+  },
+  "playerSettingsInContextMenu": {
+    "message": "Show “Controls Plus Settings” in the player's right-click menu"
+  },
   "openSettings": {
     "message": "Open settings"
   },

@@ -41,6 +41,8 @@ export interface Settings {
     customHideDelay: boolean;
     /** Milliseconds without mouse movement before the player controls hide. */
     hideDelay: number;
+    /** "Controls Plus Settings" as the last entry of the player's right-click menu. */
+    settingsInContextMenu: boolean;
   };
   hotkeys: HotkeyBinding[];
   speed: {
@@ -104,6 +106,7 @@ export const DEFAULT_SETTINGS: Settings = {
   player: {
     customHideDelay: false,
     hideDelay: 1000,
+    settingsInContextMenu: true,
   },
   hotkeys: [
     { action: 'speed.increase', hotkey: key('d') },

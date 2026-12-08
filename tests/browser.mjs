@@ -353,6 +353,37 @@ try {
     await page.keyboard.press('Escape');
     await sleep(200);
   };
+  const waitFor = async (fn, what, timeout = 5000) => {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      if (await fn()) return;
+      await sleep(200);
+    }
+    throw new Error(`timed out waiting for ${what}`);
+  };
+  // Firefox opens a new tab or switches to an open settings tab. (Extension tabs report
+  // about:blank as their URL over WebDriver BiDi, so ask the page itself.)
+  const visibleOptions = async () => {
+    for (const x of await browser.pages()) {
+      const state = await x.evaluate(() => [location.pathname, document.visibilityState]).catch(() => []);
+      if (state[0] === '/options.html' && state[1] === 'visible') return true;
+    }
+    return false;
+  };
+  /** Entries of the open YouTube player menu; `fits`: the last one is inside the menu's box. */
+  const playerMenu = () =>
+    page.evaluate(() => {
+      const m = [...document.querySelectorAll('.ytp-contextmenu')].find((x) => x.style.display !== 'none' && x.getClientRects().length > 0);
+      const items = m ? [...m.querySelectorAll('.ytp-panel-menu > .ytp-menuitem')] : [];
+      const last = items.at(-1);
+      const r = last?.getBoundingClientRect();
+      return {
+        labels: items.map((i) => i.querySelector('.ytp-menuitem-label')?.textContent),
+        lastIsOurs: !!last?.classList.contains('yontrols-settings-menuitem'),
+        icon: !!last?.querySelector('.ytp-menuitem-icon svg'),
+        fits: !!r && r.height > 0 && r.bottom <= m.querySelector('.ytp-panel-menu').getBoundingClientRect().bottom + 1,
+      };
+    });
 
   await step('right button + wheel changes speed and opens no menu', async () => {
     await setSettings((s) => {
@@ -660,6 +691,41 @@ try {
     await page.mouse.up({ button: 'right' });
     await closeMenu();
     await closeMenu();
+  });
+
+  await step('"Controls Plus Settings" is the last entry of the player menu, fits in and opens the settings page', async () => {
+    await resetSettings();
+    const c = await videoCenter();
+    // Also the very first menu of the page (YouTube creates it on the first right click).
+    for (let i = 0; i < 2; i++) {
+      await page.mouse.click(c.x, c.y + i * 20, { button: 'right' });
+      await sleep(400);
+      const menu = await playerMenu();
+      assert.equal(menu.labels.at(-1), 'Controls Plus Settings', `open ${i + 1}: last entry`);
+      assert.ok(menu.lastIsOurs && menu.icon && menu.fits, `open ${i + 1}: icon, fits in the menu`);
+      assert.equal(menu.labels.filter((l) => l === 'Controls Plus Settings').length, 1, 'only once');
+      if (i === 0) await closeMenu();
+    }
+    await shot('player-menu-settings');
+    assert.equal(await visibleOptions(), false);
+    await page.evaluate(() => document.querySelector('.yontrols-settings-menuitem').click());
+    await waitFor(visibleOptions, 'settings tab');
+    await page.bringToFront();
+    assert.equal(await ytMenuOpen(), false, 'menu closed');
+  });
+
+  await step('"Controls Plus Settings" in the player menu can be switched off', async () => {
+    await changeSettings((s) => {
+      s.player = { settingsInContextMenu: false };
+    });
+    const c = await videoCenter();
+    await page.mouse.click(c.x, c.y, { button: 'right' });
+    await sleep(400);
+    const menu = await playerMenu();
+    assert.ok(menu.labels.length > 0, 'menu open');
+    assert.ok(!menu.labels.includes('Controls Plus Settings'), 'no entry');
+    await closeMenu();
+    await resetSettings();
   });
 
   await step('"open player menu on release" off: menu opens on press', async () => {
@@ -1354,14 +1420,6 @@ try {
   // ---- Settings page, popup ----
   /** Raw stored settings (only what differs from a reset is guaranteed to be there). */
   const stored = () => settingsTab.evaluate(`browser.storage.sync.get('yontrols.settings').then((d) => d['yontrols.settings'] ?? {})`);
-  const waitFor = async (fn, what, timeout = 5000) => {
-    const end = Date.now() + timeout;
-    while (Date.now() < end) {
-      if (await fn()) return;
-      await sleep(200);
-    }
-    throw new Error(`timed out waiting for ${what}`);
-  };
   let opts;
   /**
    * Opens a new settings tab and closes the previous one. Extension tabs can't be brought to the
@@ -1660,15 +1718,6 @@ try {
     const pop = await extPage('popup.html', { width: 300, height: 220 });
     await pop.waitForSelector('#open-settings');
     assert.ok(await pop.$('#open-settings .button-icon svg'), 'gear icon in the button');
-    // Firefox opens a new tab or switches to an open settings tab. (Extension tabs report
-    // about:blank as their URL over WebDriver BiDi, so ask the page itself.)
-    const visibleOptions = async () => {
-      for (const x of await browser.pages()) {
-        const state = await x.evaluate(() => [location.pathname, document.visibilityState]).catch(() => []);
-        if (state[0] === '/options.html' && state[1] === 'visible') return true;
-      }
-      return false;
-    };
     assert.equal(await visibleOptions(), false);
     await pop.click('#open-settings');
     await waitFor(visibleOptions, 'settings tab');

@@ -5,6 +5,7 @@ import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
 import { installContextMenuGuard } from '@/shared/input/context-menu';
 import { installControlsAutohide } from '@/shared/player/autohide';
 import { getActivePlayer } from '@/shared/player/player';
+import { installSettingsMenuItem } from '@/shared/player/settings-menu-item';
 import type { Settings } from '@/shared/settings/schema';
 import { loadSettings, watchSettings } from '@/shared/settings/store';
 import './style.css';
@@ -28,6 +29,8 @@ export default defineContentScript({
       enabled: settings.player.customHideDelay,
       delay: settings.player.hideDelay,
     }));
+    // After the context menu guard, so a held-back menu event only reaches it when replayed.
+    installSettingsMenuItem(root.signal, () => settings.player.settingsInContextMenu);
 
     const settingsListeners = new Set<(s: Settings) => void>();
     const running = new Map<string, AbortController>();
