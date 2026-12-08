@@ -976,7 +976,7 @@ try {
     await opts.waitForSelector('#speed-step option');
   };
 
-  await step('settings page header: favicon, large logo, name with ™, disclaimer at the bottom', async () => {
+  await step('settings page header: favicon, large logo, name with ™; links and disclaimer at the bottom', async () => {
     await resetSettings();
     await freshOptions();
     const info = await opts.evaluate(async () => {
@@ -990,7 +990,13 @@ try {
         h1: h1.textContent,
         h1Size: parseFloat(getComputedStyle(h1).fontSize),
         h2Size: parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize),
-        footer: footer.textContent.trim(),
+        footer: footer.querySelector('.hint').textContent.trim(),
+        links: [...footer.querySelectorAll('.footer-links a')].map((a) => ({
+          href: a.href,
+          text: a.textContent.trim(),
+          icon: !!a.querySelector('.link-icon svg'),
+          newTab: a.target === '_blank',
+        })),
         footerLast: footer.getBoundingClientRect().top >= document.querySelector('main').getBoundingClientRect().bottom,
         title: document.title,
       };
@@ -1001,6 +1007,10 @@ try {
     assert.ok(info.h1Size > info.h2Size * 1.5, 'heading larger than the card titles');
     assert.match(info.footer, /^Not affiliated with or endorsed by YouTube or Google/);
     assert.ok(info.footerLast, 'notice below everything else');
+    assert.deepEqual(info.links, [
+      { href: 'https://eppic.github.io/controls-plus/', text: 'Website', icon: true, newTab: true },
+      { href: 'https://github.com/eppic/controls-plus', text: 'Source code', icon: true, newTab: true },
+    ]);
     assert.match(info.title, /^Controls Plus for YouTube™/);
     await opts.screenshot({ path: path.join(SHOTS, 'settings-header.png'), clip: { x: 0, y: 0, width: 900, height: 300 } });
   });

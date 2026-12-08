@@ -131,3 +131,22 @@ fieldset:disabled { opacity: 0.5; }
 }
 
 .page-footer { margin-top: 24px; text-align: center; }
+
+/* Links to the install page and the source code, above the notice. */
+.footer-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 12px;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+.footer-links a:hover { color: var(--text); }
+.link-icon { display: inline-flex; width: 20px; height: 20px; }
+.link-icon svg { width: 100%; height: 100%; }
