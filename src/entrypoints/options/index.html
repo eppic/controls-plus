@@ -90,7 +90,92 @@
               <label class="choice"><input type="checkbox" value="rightButton" data-setting="speed.wheelModifiers" /><span data-i18n="modRightButton"></span></label>
             </div>
             <p class="hint" data-i18n="speedWheelHint"></p>
+            <p class="caution" data-modifier-conflict="speed" role="status" hidden><span class="caution-icon" data-icon="warning"></span><span class="caution-text"></span></p>
           </div>
+        </section>
+
+        <section class="card" data-feature="volume">
+          <div class="row">
+            <label for="volume-step" data-i18n="volumeStep"></label>
+            <select id="volume-step" data-setting="volume.step" data-number-options="volumeSteps"></select>
+          </div>
+          <label class="row">
+            <span data-i18n="volumeFineSteps"></span>
+            <input type="checkbox" class="switch" data-setting="volume.fineSteps" />
+          </label>
+          <label class="row">
+            <div>
+              <span data-i18n="volumeCustomDefault"></span>
+              <p class="hint" data-i18n="volumeCustomDefaultHint"></p>
+            </div>
+            <input type="checkbox" class="switch" data-setting="volume.customDefault" />
+          </label>
+          <fieldset data-requires="volume.customDefault">
+            <div class="row">
+              <label for="volume-default" data-i18n="volumeDefault"></label>
+              <input id="volume-default" type="number" min="0" max="100" step="1" data-setting="volume.defaultVolume" />
+            </div>
+          </fieldset>
+          <div class="row">
+            <div>
+              <label for="volume-new-video" data-i18n="volumeOnNewVideo"></label>
+              <p class="hint" data-i18n="volumeOnNewVideoHint"></p>
+            </div>
+            <select id="volume-new-video" data-setting="volume.onNewVideo">
+              <option value="youtube" data-i18n="volumeOnNewVideoYouTube"></option>
+              <option value="default" data-i18n="volumeOnNewVideoDefault"></option>
+              <option value="tab" data-i18n="volumeOnNewVideoTab"></option>
+              <option value="global" data-i18n="volumeOnNewVideoGlobal"></option>
+            </select>
+          </div>
+          <div class="row row--stack">
+            <span data-i18n="volumeClickMode"></span>
+            <label class="choice">
+              <input type="radio" name="volume-click-mode" value="toggle" data-setting="volume.clickMode" />
+              <span data-i18n="volumeClickToggle"></span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="volume-click-mode" value="fixed" data-setting="volume.clickMode" />
+              <span data-i18n="volumeClickFixed"></span>
+              <input type="number" min="0" max="100" step="1" data-setting="volume.clickVolume" data-i18n-aria-label="volumeClickFixed" />
+            </label>
+            <p class="hint" data-i18n="volumeClickFixedHint"></p>
+          </div>
+          <div class="row row--stack">
+            <span data-i18n="volumeWheelModifiers"></span>
+            <div class="choices">
+              <label class="choice"><input type="checkbox" value="ctrl" data-setting="volume.wheelModifiers" /><span data-i18n="modCtrl"></span></label>
+              <label class="choice"><input type="checkbox" value="shift" data-setting="volume.wheelModifiers" /><span data-i18n="modShift"></span></label>
+              <label class="choice"><input type="checkbox" value="alt" data-setting="volume.wheelModifiers" /><span data-i18n="modAlt"></span></label>
+              <label class="choice"><input type="checkbox" value="rightButton" data-setting="volume.wheelModifiers" /><span data-i18n="modRightButton"></span></label>
+            </div>
+            <p class="hint" data-i18n="volumeWheelHint"></p>
+            <p class="caution" data-modifier-conflict="volume" role="status" hidden><span class="caution-icon" data-icon="warning"></span><span class="caution-text"></span></p>
+          </div>
+          <label class="row">
+            <span data-i18n="volumeWheelOverSlider"></span>
+            <input type="checkbox" class="switch" data-setting="volume.wheelOverSlider" />
+          </label>
+          <label class="row">
+            <div>
+              <span data-i18n="volumeBoost"></span>
+              <p class="hint" data-i18n="volumeBoostHint"></p>
+            </div>
+            <input type="checkbox" class="switch" data-setting="volume.boost" />
+          </label>
+          <fieldset data-requires="volume.boost">
+            <div class="row">
+              <label for="volume-boost-max" data-i18n="volumeBoostMax"></label>
+              <input id="volume-boost-max" type="number" min="110" max="600" step="10" data-setting="volume.boostMax" />
+            </div>
+          </fieldset>
+          <label class="row">
+            <div>
+              <span data-i18n="volumeMonoOnRightClick"></span>
+              <p class="hint" data-i18n="volumeMonoOnRightClickHint"></p>
+            </div>
+            <input type="checkbox" class="switch" data-setting="volume.monoOnRightClick" />
+          </label>
         </section>
 
         <section class="card">

@@ -12,7 +12,7 @@
     "message": "for YouTube™"
   },
   "extDescription": {
-    "message": "Erweiterte Steuerung für den YouTube-Player: Geschwindigkeit per Mausrad, Tastenkürzel und mehr."
+    "message": "Erweiterte Steuerung für den YouTube-Player: Geschwindigkeit und Lautstärke per Mausrad, Lautstärke-Booster, Tastenkürzel und mehr."
   },
   "settingsTitle": {
     "message": "Einstellungen"
@@ -48,7 +48,7 @@
     "message": "Sicherung"
   },
   "uiToastDuration": {
-    "message": "Anzeigedauer der Geschwindigkeit (ms)"
+    "message": "Anzeigedauer von Geschwindigkeit und Lautstärke (ms)"
   },
   "inputInvertMouseWheel": {
     "message": "Mausrad-Richtung umkehren"
@@ -264,7 +264,7 @@
     "message": "Aus"
   },
   "uiToastDurationHint": {
-    "message": "Wie lange die Geschwindigkeit nach einer Änderung per Mausrad oder Tastenkürzel sichtbar bleibt."
+    "message": "Wie lange Geschwindigkeit oder Lautstärke nach einer Änderung per Mausrad oder Tastenkürzel sichtbar bleibt."
   },
   "speedResetOnPlay": {
     "message": "Beim Fortsetzen eines pausierten Videos auf Standardgeschwindigkeit zurücksetzen"
@@ -319,5 +319,119 @@
   },
   "byAuthor": {
     "message": "by eppic"
+  },
+  "featureVolume": {
+    "message": "Lautstärke"
+  },
+  "actionVolumeIncrease": {
+    "message": "Lauter"
+  },
+  "actionVolumeDecrease": {
+    "message": "Leiser"
+  },
+  "actionVolumeToggle": {
+    "message": "100 % Lautstärke umschalten (wie Klick mit Taste)"
+  },
+  "actionVolumeFull": {
+    "message": "Lautstärke auf 100 %"
+  },
+  "actionVolumeDefault": {
+    "message": "Auf Standardlautstärke zurücksetzen"
+  },
+  "volumeMuted": {
+    "message": "Stumm"
+  },
+  "volumeStep": {
+    "message": "Schrittweite (%)"
+  },
+  "volumeCustomDefault": {
+    "message": "Eigene Standardlautstärke"
+  },
+  "volumeCustomDefaultHint": {
+    "message": "Sonst ist der Standard 100 %. Gilt für neue Videos (siehe unten) und für „Auf Standardlautstärke zurücksetzen“."
+  },
+  "volumeDefault": {
+    "message": "Standardlautstärke (%)"
+  },
+  "volumeClickMode": {
+    "message": "Klick auf das Video mit gedrückter Taste"
+  },
+  "volumeClickToggle": {
+    "message": "Zwischen 100 % und der letzten Lautstärke wechseln"
+  },
+  "volumeClickFixed": {
+    "message": "Immer springen auf (%)"
+  },
+  "volumeClickFixedHint": {
+    "message": "Erneuter Klick geht zurück auf 100 %."
+  },
+  "volumeWheelModifiers": {
+    "message": "Lautstärke überall im Player per Mausrad ändern, während gedrückt ist"
+  },
+  "volumeWheelHint": {
+    "message": "Nichts auswählen zum Deaktivieren."
+  },
+  "volumeWheelOverSlider": {
+    "message": "Mausrad über YouTubes Lautstärkeregler funktioniert ohne Taste"
+  },
+  "volumeBoost": {
+    "message": "Lautstärke-Booster: über 100 % hinaus"
+  },
+  "volumeBoostHint": {
+    "message": "Bei 100 % verstärkt weiteres Hochdrehen per Mausrad oder Tastenkürzel den Ton. Ein Ausrufezeichen neben dem Lautsprecher-Symbol zeigt das an. Hohe Stufen können verzerren."
+  },
+  "volumeBoostMax": {
+    "message": "Höchste Lautstärke (%)"
+  },
+  "actionVolumeMono": {
+    "message": "Mono / Stereo umschalten"
+  },
+  "volumeFineSteps": {
+    "message": "Unter 10 % in 1-%-Schritten ändern"
+  },
+  "volumeOnNewVideo": {
+    "message": "Wenn ein neues Video startet"
+  },
+  "volumeOnNewVideoHint": {
+    "message": "„Pro Tab“ übersteht auch ein Neuladen des Tabs. „Global“ nimmt die zuletzt genutzte Lautstärke aus irgendeinem Tab."
+  },
+  "volumeOnNewVideoYouTube": {
+    "message": "YouTube überlassen"
+  },
+  "volumeOnNewVideoDefault": {
+    "message": "Standardlautstärke verwenden"
+  },
+  "volumeOnNewVideoTab": {
+    "message": "Lautstärke pro Tab behalten"
+  },
+  "volumeOnNewVideoGlobal": {
+    "message": "Lautstärke global behalten"
+  },
+  "volumeMonoOnRightClick": {
+    "message": "Rechtsklick auf das Lautsprecher-Symbol schaltet Mono / Stereo um"
+  },
+  "volumeMonoOnRightClickHint": {
+    "message": "Bei Mono steht MONO neben dem Symbol; ein Klick darauf schaltet zurück auf Stereo. Praktisch mit nur einem Kopfhörer."
+  },
+  "volumeMono": {
+    "message": "Mono-Audio"
+  },
+  "volumeStereo": {
+    "message": "Stereo-Audio"
+  },
+  "volumeMonoBadgeText": {
+    "message": "MONO"
+  },
+  "volumeMonoBadge": {
+    "message": "Mono-Audio: Klick für Stereo"
+  },
+  "volumeBoosted": {
+    "message": "Lautstärke über 100 % verstärkt"
+  },
+  "modifiersTakenBy": {
+    "message": "Bereits belegt von „$1“ (hat Vorrang)."
+  },
+  "modifiersAlsoUsedBy": {
+    "message": "Auch belegt von „$1“ (diese Einstellung hat Vorrang)."
   }
 }

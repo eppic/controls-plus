@@ -39,11 +39,79 @@
   transition: none;
 }
 
+/* Volume badges right of YouTube's speaker icon: "!" while boosted, "MONO" while mono. */
+.yontrols-volume-badges {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  vertical-align: top;
+  color: #fff;
+  transition: padding 0.2s ease-out;
+}
+
+/* Room on the right, so YouTube's volume pill grows around the badges. */
+.yontrols-volume-badges:has(.yontrols-badge--on) {
+  padding-right: 12px;
+}
+
+/* Slides in from the speaker icon. */
+.yontrols-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: max-width 0.2s ease-out, opacity 0.2s ease-out, transform 0.2s ease-out, margin 0.2s ease-out;
+}
+
+.yontrols-badge.yontrols-badge--on {
+  max-width: 80px;
+  opacity: 1;
+  transform: none;
+}
+
+.yontrols-badge--mono.yontrols-badge--on {
+  margin-left: -4px;
+}
+
+.yontrols-badge--boost .yontrols-badge-inner {
+  margin: 0 10px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.yontrols-badge--mono .yontrols-badge-inner {
+  margin: 0 6px 0 0;
+  padding: 3px 5px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+
+.yontrols-reduced-motion,
+.yontrols-reduced-motion .yontrols-badge {
+  transition: none;
+}
+
 /* Toast: built from YouTube's tooltip classes, so YouTube styles it. We only position it. */
 .yontrols-toast {
   position: absolute;
   pointer-events: none;
   max-width: 300px;
+}
+
+/* YouTube's own tooltip (e.g. of a hovered button) would sit in the same spot: ours wins while shown. */
+.html5-video-player:has(> .yontrols-toast:not([hidden])) .ytp-tooltip:not(.yontrols-toast) {
+  visibility: hidden !important;
 }
 
 .yontrols-toast[hidden],

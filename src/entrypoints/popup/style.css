@@ -28,4 +28,13 @@ body {
 
 .features label span:not(.card-icon) { flex: 1; }
 
-#open-settings { width: 100%; }
+#open-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  font-weight: 700;
+}
+#open-settings .button-icon { display: inline-flex; }
+#open-settings .button-icon svg { width: 18px; height: 18px; }

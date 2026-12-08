@@ -1,5 +1,5 @@
 import { formatNumber, localizeDocument, t } from '@/shared/i18n';
-import { SPEED_STEPS, type Settings } from '@/shared/settings/schema';
+import { SPEED_STEPS, VOLUME_STEPS, type Settings } from '@/shared/settings/schema';
 import {
   exportSettings,
   loadSettings,
@@ -11,6 +11,7 @@ import {
 import { bindSettings } from '@/shared/ui/bind-settings';
 import { renderFeatureSections } from '@/shared/ui/feature-sections';
 import { renderIcons, svgElement } from '@/shared/ui/icons';
+import { renderModifierConflicts } from '@/shared/ui/modifier-conflicts';
 import { applyMotionClass, onSystemMotionChange } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
 import controlGuySvg from '@@/assets/control-guy.svg?raw';
@@ -24,7 +25,7 @@ localizeDocument();
 document.title = `${t('extName')} – ${t('settingsTitle')}`;
 
 // Number dropdowns, labeled in the user's locale.
-const NUMBER_OPTIONS: Record<string, readonly number[]> = { speedSteps: SPEED_STEPS };
+const NUMBER_OPTIONS: Record<string, readonly number[]> = { speedSteps: SPEED_STEPS, volumeSteps: VOLUME_STEPS };
 for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-number-options]')) {
   for (const n of NUMBER_OPTIONS[select.dataset.numberOptions!] ?? []) select.add(new Option(formatNumber(n), String(n)));
 }
@@ -45,8 +46,10 @@ let settings: Settings = await loadSettings();
 const getSettings = () => settings;
 const save = (s: Settings) => {
   settings = s;
+  renderModifierConflicts(s);
   void saveSettings(s);
 };
+renderModifierConflicts(settings);
 
 const refreshForm = bindSettings(document, getSettings, save);
 applyMotionClass(settings.ui);
@@ -56,6 +59,7 @@ const refreshHotkeys = setupHotkeys(getSettings, save);
 watchSettings((s) => {
   settings = s;
   refreshForm(s);
+  renderModifierConflicts(s);
   applyMotionClass(s.ui);
   if (!document.querySelector('.hotkey-key.capturing')) refreshHotkeys(s);
 });

@@ -9,7 +9,13 @@
   --border: rgba(0, 0, 0, 0.1);
   --accent: #ff0033;
   --accent-text: #ffffff;
+  /* Darker red for filled surfaces carrying text: white on --accent is too faint. */
+  --accent-strong: #cc0000;
+  --accent-strong-hover: #b00000;
   --warning: #c00;
+  --caution-bg: #fff4ce;
+  --caution-text: #5c4400;
+  --caution-icon: #e8a200;
   --radius: 12px;
   /* No bundled font: YouTube's Roboto if installed, else the system font. */
   font-family: Roboto, system-ui, sans-serif;
@@ -25,6 +31,9 @@
     --text-secondary: #aaaaaa;
     --border: rgba(255, 255, 255, 0.1);
     --warning: #ff6b6b;
+    --caution-bg: rgba(255, 196, 0, 0.14);
+    --caution-text: #ffd666;
+    --caution-icon: #ffc400;
   }
 }
 
@@ -44,6 +53,22 @@ h3 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
 .hint { color: var(--text-secondary); font-size: 12px; margin: 2px 0 0; }
 .warning { color: var(--warning); font-size: 12px; }
 
+/* Yellow notice, e.g. a modifier already taken by another feature. */
+.caution {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--caution-bg);
+  color: var(--caution-text);
+  font-size: 12px;
+}
+.caution[hidden] { display: none; }
+.caution-icon { display: inline-flex; flex: none; color: var(--caution-icon); }
+.caution-icon svg { width: 16px; height: 16px; }
+
 button,
 select,
 input {
@@ -60,8 +85,8 @@ button {
   font-weight: 500;
 }
 button:hover { background: var(--surface-hover); }
-button.primary { background: var(--accent); color: var(--accent-text); }
-button.primary:hover { filter: brightness(1.1); }
+button.primary { background: var(--accent-strong); color: var(--accent-text); }
+button.primary:hover { background: var(--accent-strong-hover); }
 button.danger { background: var(--warning); color: #fff; }
 
 select,
