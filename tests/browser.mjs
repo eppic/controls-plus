@@ -714,6 +714,24 @@ try {
     assert.equal(await ytMenuOpen(), false, 'menu closed');
   });
 
+  await step('"Open settings" hotkey: none by default, opens the settings page once set', async () => {
+    await resetSettings();
+    await page.bringToFront();
+    await blur();
+    await press('o');
+    assert.equal(await visibleOptions(), false, 'no key by default');
+    await changeSettings((s, k) => {
+      s.hotkeys = [{ action: 'settings.open', hotkey: k }];
+    }, hotkey('o', { shift: true }));
+    await blur();
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('O');
+    await page.keyboard.up('Shift');
+    await waitFor(visibleOptions, 'settings tab');
+    await page.bringToFront();
+    await resetSettings();
+  });
+
   await step('"Controls Plus Settings" in the player menu can be switched off', async () => {
     await changeSettings((s) => {
       s.player = { settingsInContextMenu: false };

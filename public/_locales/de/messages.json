@@ -29,6 +29,9 @@
   "openSettings": {
     "message": "Einstellungen öffnen"
   },
+  "actionOpenSettings": {
+    "message": "Controls Plus Einstellungen öffnen"
+  },
   "featureSpeed": {
     "message": "Geschwindigkeit"
   },
