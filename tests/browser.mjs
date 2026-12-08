@@ -7,6 +7,7 @@
  *   VIDEO=<id> pnpm test:browser                 (different video)
  *   HEADLESS=0 pnpm test:browser                 (show the browser window, with sound)
  *   NO_UBLOCK=1 pnpm test:browser                (without uBlock Origin, i.e. with ads)
+ *   ONLY='hotkey|toast' pnpm test:browser        (only steps whose name matches)
  *
  * Screenshots of the main steps end up in web-ext-artifacts/browser-test/.
  * Starts with a fresh profile; none of this touches your normal Firefox.
@@ -25,40 +26,70 @@ const UUID = 'e2e00000-0000-4000-8000-000000000002';
 const BASE = `moz-extension://${UUID}/`;
 const VIDEO = `https://www.youtube.com/watch?v=${process.env.VIDEO || 'jNQXAC9IVRw'}`;
 const HEADLESS = process.env.HEADLESS !== '0';
+const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY, 'i') : null;
+const DOWNLOADS = path.join(SHOTS, 'downloads');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-fs.mkdirSync(SHOTS, { recursive: true });
+fs.rmSync(DOWNLOADS, { recursive: true, force: true });
+fs.mkdirSync(DOWNLOADS, { recursive: true });
 
-const browser = await puppeteer.launch({
-  browser: 'firefox',
-  executablePath: process.env.FIREFOX || '/usr/bin/firefox',
-  headless: HEADLESS,
-  env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' },
-  defaultViewport: { width: 1400, height: 900 },
-  extraPrefsFirefox: {
-    'extensions.webextensions.uuids': JSON.stringify({ [ID]: UUID }),
-    'media.autoplay.default': 0,
-    // Silent while running in the background.
-    ...(HEADLESS && { 'media.volume_scale': '0.0' }),
-    'intl.regional_prefs.use_os_locales': false,
-    'intl.locale.requested': 'en-US',
-  },
-});
+const launch = (prefs = {}) =>
+  puppeteer.launch({
+    browser: 'firefox',
+    executablePath: process.env.FIREFOX || '/usr/bin/firefox',
+    headless: HEADLESS,
+    env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' },
+    defaultViewport: { width: 1400, height: 900 },
+    // Fail a stuck step quickly instead of waiting the default 3 minutes per call.
+    protocolTimeout: 30000,
+    extraPrefsFirefox: {
+      'extensions.webextensions.uuids': JSON.stringify({ [ID]: UUID }),
+      'media.autoplay.default': 0,
+      // Silent while running in the background.
+      ...(HEADLESS && { 'media.volume_scale': '0.0' }),
+      // Not an OS media player: no media keys, no entry in the system's media controls (MPRIS).
+      'media.hardwaremediakeys.enabled': false,
+      'intl.regional_prefs.use_os_locales': false,
+      'intl.locale.requested': 'en-US',
+      // Downloads (settings export) go straight into DOWNLOADS.
+      'browser.download.dir': DOWNLOADS,
+      'browser.download.folderList': 2,
+      'browser.download.useDownloadDir': true,
+      'browser.download.always_ask_before_handling_new_types': false,
+      'browser.download.start_downloads_in_tmp_dir': false,
+      // A "Leave page?" prompt would block the whole headless browser.
+      'dom.disable_beforeunload': true,
+      ...prefs,
+    },
+  });
+/*
+ * The steps run in blocks, each in a fresh browser with YouTube open: long sessions on YouTube
+ * sometimes freeze headless Firefox. A block's browser starts right before its first step that runs.
+ */
+let browser, page, settingsTab;
+let startBrowser;
+let pendingBlock = null;
+const block = (name) => (pendingBlock = name);
 
 let failures = 0;
 async function step(name, fn) {
+  if (ONLY && !ONLY.test(name)) return;
+  const start = Date.now();
+  const took = () => `(${((Date.now() - start) / 1000).toFixed(1)} s)`;
   try {
+    if (pendingBlock) {
+      console.log(`---- ${pendingBlock}`);
+      pendingBlock = null;
+      await startBrowser();
+    }
     await fn();
-    console.log(`ok   ${name}`);
+    console.log(`ok   ${name} ${took()}`);
   } catch (err) {
     failures++;
-    console.log(`FAIL ${name}\n     ${err.stack.split('\n').slice(0, 3).join('\n     ')}`);
+    console.log(`FAIL ${name} ${took()}\n     ${err.stack.split('\n').slice(0, 3).join('\n     ')}`);
   }
 }
 
 try {
-  if (!ublockDisabled()) await browser.installExtension(await ensureUblock());
-  await browser.installExtension(EXT);
-  const page = await browser.newPage();
   const shot = (name, opts = {}) => page.screenshot({ path: path.join(SHOTS, `${name}.png`), ...opts });
   const rate = () => page.evaluate(() => document.querySelector('#movie_player video').playbackRate);
   const wheelOn = (sel, deltaY, mods = {}) =>
@@ -81,6 +112,8 @@ try {
     await sleep(200);
   };
   const hoverButton = async () => {
+    // Leave the button first, so a new hover starts.
+    await page.mouse.move(5, 300);
     await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
     const box = await page.evaluate(() => {
       const r = document.querySelector('.yontrols-speed-button').getBoundingClientRect();
@@ -101,19 +134,24 @@ try {
     await p.goto(BASE + file, { timeout: 3000 }).catch(() => {});
     return p;
   };
-  const settingsTab = await extPage('options.html');
-  await page.bringToFront();
-  /** Changes stored settings from the extension's own page, like the settings UI does. */
-  const setSettings = (mutate) =>
+  /**
+   * Changes stored settings from the extension's own page, like the settings UI does.
+   * `mutate` runs in that page: it gets the stored settings and `arg` (JSON), no outer variables.
+   */
+  const setSettings = (mutate, arg = null) =>
     settingsTab.evaluate(`(async () => {
       const key = 'yontrols.settings';
       const data = (await browser.storage.sync.get(key))[key] ?? {};
-      (${mutate})(data);
+      (${mutate})(data, ${JSON.stringify(arg)});
       await browser.storage.sync.set({ [key]: data });
     })()`);
   const openYouTube = async () => {
     await page.goto(VIDEO, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.yontrols-speed-button', { timeout: 30000 });
+    await page.waitForSelector('.yontrols-speed-button', { timeout: 30000 }).catch(async (err) => {
+      await shot('open-failed').catch(() => {});
+      console.log('     DEBUG', await page.evaluate(() => JSON.stringify({ url: location.href, ad: document.querySelector('#movie_player')?.classList.contains('ad-showing'), player: !!document.querySelector('#movie_player'), controls: !!document.querySelector('.ytp-right-controls') })).catch((e) => e.message));
+      throw err;
+    });
     await page
       .waitForFunction(() => document.querySelector('#movie_player video')?.readyState >= 1, { timeout: 30000 })
       .catch(async (err) => {
@@ -123,18 +161,33 @@ try {
         }), (await browser.pages()).map((x) => x.url()));
         throw err;
       });
-    await page.evaluate(() => document.querySelector('#movie_player video').play().catch(() => {}));
+    // The test video is short: loop it, so it neither ends nor autoplays the next one.
+    await page.evaluate(() => {
+      const v = document.querySelector('#movie_player video');
+      v.loop = true;
+      v.play().catch(() => {});
+    });
     await sleep(1000);
   };
 
-  // Skip the cookie consent page.
-  await page.goto('https://www.youtube.com/robots.txt');
-  // uBlock Origin holds back requests until its filter lists are loaded on a fresh profile.
-  if (!ublockDisabled()) await sleep(5000);
-  await page.setCookie({ name: 'SOCS', value: 'CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg', domain: '.youtube.com' });
-
-  await step('speed button appears in the player controls', async () => {
+  startBrowser = async () => {
+    await browser?.close().catch(() => {});
+    browser = await launch();
+    if (!ublockDisabled()) await browser.installExtension(await ensureUblock());
+    await browser.installExtension(EXT);
+    page = await browser.newPage();
+    settingsTab = await extPage('options.html');
+    await page.bringToFront();
+    // Skip the cookie consent page.
+    await page.goto('https://www.youtube.com/robots.txt');
+    // uBlock Origin holds back requests until its filter lists are loaded on a fresh profile.
+    if (!ublockDisabled()) await sleep(5000);
+    await page.setCookie({ name: 'SOCS', value: 'CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg', domain: '.youtube.com' });
     await openYouTube();
+  };
+
+  block('player: button, wheel, clicks, menus');
+  await step('speed button appears in the player controls', async () => {
     const inControls = await page.evaluate(() => !!document.querySelector('.ytp-right-controls .yontrols-speed-button'));
     assert.ok(inControls);
     assert.equal(await rate(), 1);
@@ -381,6 +434,485 @@ try {
     assert.equal(await page.evaluate(() => document.querySelector('.yontrols-speed-button')), null);
   });
 
+  // ---- Further player checks. Each starts from the default settings. ----
+  const resetSettings = async () => {
+    await setSettings((s) => {
+      for (const k of Object.keys(s)) delete s[k];
+    });
+    await sleep(500);
+  };
+  const changeSettings = async (mutate, arg) => {
+    await setSettings(mutate, arg);
+    await sleep(500);
+  };
+  const hotkey = (key, mods = {}) => ({ key, ctrl: false, alt: false, shift: false, meta: false, ...mods });
+  const video = (fn, p = page) => p.evaluate(`(${fn})(document.querySelector('#movie_player video'))`);
+  const paused = () => video((v) => v.paused);
+  const play = () => video((v) => v.play().catch(() => {}));
+  const buttonLabel = () => page.evaluate(() => document.querySelector('.yontrols-speed-button')?.getAttribute('aria-label'));
+  /** Sets the speed with the wheel over the button (needs the default step and click mode). */
+  const speedTo = async (target) => {
+    const current = await rate();
+    // Off the 0.1 grid (e.g. 1.25): a click goes back to 1× first.
+    if (Math.abs(current * 10 - Math.round(current * 10)) > 1e-6) await clickButton();
+    await wheelSteps('.yontrols-speed-button', Math.round((target - (await rate())) * 10));
+    assert.equal(await rate(), target);
+  };
+  const center = (sel, fy = 0.5, p = page) =>
+    p.evaluate(
+      (s, f) => {
+        const r = document.querySelector(s).getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height * f };
+      },
+      sel,
+      fy,
+    );
+  /** Real (pixel based, like a trackpad) wheel events with the mouse at `pos`. */
+  const realWheel = async (pos, deltaY, keys = []) => {
+    await page.mouse.move(pos.x, pos.y);
+    for (const k of keys) await page.keyboard.down(k);
+    await page.mouse.wheel({ deltaY });
+    for (const k of keys.toReversed()) await page.keyboard.up(k);
+    await sleep(400); // longer than the trackpad idle reset
+  };
+  /** Dispatches a synthetic wheel event; returns false if it was cancelled. */
+  const wheelEvent = (sel, init) =>
+    page.evaluate(
+      (s, i) =>
+        document
+          .querySelector(s)
+          .dispatchEvent(new WheelEvent('wheel', { deltaY: -3, deltaMode: 1, bubbles: true, cancelable: true, ...i })),
+      sel,
+      init,
+    );
+  const clickWith = async (pos, keys) => {
+    for (const k of keys) await page.keyboard.down(k);
+    await page.mouse.click(pos.x, pos.y);
+    for (const k of keys.toReversed()) await page.keyboard.up(k);
+    await sleep(300);
+  };
+  const showControls = async () => {
+    const c = await center('#movie_player video');
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.move(c.x + 5, c.y + 5);
+    await sleep(300);
+  };
+  const toastState = () =>
+    page.evaluate(() => {
+      const player = document.querySelector('#movie_player');
+      const t = player.querySelector(':scope > .yontrols-toast');
+      const rect = (el) => el && JSON.parse(JSON.stringify(el.getBoundingClientRect()));
+      return {
+        visible: !!t && !t.hidden && t.getClientRects().length > 0,
+        center: !!t?.classList.contains('yontrols-toast--center'),
+        text: t?.querySelector('.ytp-tooltip-text').textContent,
+        toast: rect(t),
+        button: rect(player.querySelector('.yontrols-speed-button')),
+        player: rect(player),
+      };
+    });
+  const blur = () => page.evaluate(() => document.activeElement?.blur());
+  const nextVideo = async (p = page) => {
+    const from = await p.evaluate(() => new URLSearchParams(location.search).get('v'));
+    await p.evaluate(() => document.activeElement?.blur());
+    await p.keyboard.down('Shift');
+    await p.keyboard.press('N');
+    await p.keyboard.up('Shift');
+    await p.waitForFunction(
+      (f) => new URLSearchParams(location.search).get('v') !== f && document.querySelector('#movie_player video')?.readyState >= 1,
+      { timeout: 30000 },
+      from,
+    );
+    await sleep(1500);
+  };
+
+  await step('reduce motion: on stops shake and needle animation, off animates', async () => {
+    const motion = () =>
+      page.evaluate(() => {
+        const b = document.querySelector('.yontrols-speed-button');
+        return {
+          shake: getComputedStyle(b.querySelector('svg')).animationName,
+          needle: getComputedStyle(b.querySelector('.yontrols-needle')).transitionDuration,
+        };
+      });
+    await resetSettings();
+    await speedTo(4);
+    await changeSettings((s) => {
+      s.ui = { reducedMotion: 'on' };
+    });
+    assert.deepEqual(await motion(), { shake: 'none', needle: '0s' });
+    await changeSettings((s) => {
+      s.ui = { reducedMotion: 'off' };
+    });
+    assert.deepEqual(await motion(), { shake: 'yontrols-shake', needle: '0.15s' });
+    await changeSettings((s) => {
+      s.ui = { reducedMotion: 'system' };
+    });
+    const reduce = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+    assert.equal(reduce, false, 'this browser does not ask for reduced motion');
+    assert.deepEqual(await motion(), { shake: 'yontrols-shake', needle: '0.15s' }, 'system follows the browser');
+    await resetSettings();
+    await press('r');
+  });
+
+  await step('real wheel over the button changes speed and does not scroll the page', async () => {
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForFunction(
+      () => document.documentElement.scrollHeight > innerHeight + 300 && getComputedStyle(document.body).overflowY !== 'hidden',
+      { timeout: 20000 },
+    );
+    await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
+    const before = await rate();
+    // Pixel based like a trackpad with natural scrolling: positive delta = faster.
+    await realWheel(await center('.yontrols-speed-button'), 100);
+    assert.equal(await rate(), Math.round((before + 0.1) * 100) / 100);
+    assert.equal(await page.evaluate(() => scrollY), 0, 'page did not scroll');
+  });
+
+  await step('real wheel without a modifier scrolls the page normally', async () => {
+    const before = await rate();
+    await realWheel(await center('#movie_player video'), 300);
+    await sleep(300);
+    assert.ok((await page.evaluate(() => scrollY)) > 0, 'page scrolled');
+    assert.equal(await rate(), before);
+    await page.evaluate(() => scrollTo(0, 0));
+    await sleep(300);
+  });
+
+  await step('real Ctrl, Shift and Alt + wheel change speed instead of zooming or scrolling', async () => {
+    const pos = await center('#movie_player video');
+    let expected = await rate();
+    const check = async (keys) => {
+      await realWheel(pos, 100, keys);
+      expected = Math.round((expected + 0.1) * 100) / 100;
+      assert.equal(await rate(), expected, keys.join('+'));
+      assert.deepEqual(await page.evaluate(() => [devicePixelRatio, scrollX, scrollY]), [1, 0, 0], `${keys.join('+')}: no zoom or scroll`);
+    };
+    await check(['Control']);
+    await changeSettings((s) => {
+      s.speed = { wheelModifiers: ['shift'] };
+    });
+    await check(['Shift']);
+    await changeSettings((s) => {
+      s.speed = { wheelModifiers: ['alt'] };
+    });
+    await check(['Alt']);
+    await changeSettings((s) => {
+      s.speed = { wheelModifiers: ['ctrl', 'shift'] };
+    });
+    await check(['Control', 'Shift']);
+    // Only some of the configured modifiers: left alone (synthetic, a real Ctrl + wheel would zoom).
+    assert.equal(await wheelEvent('#movie_player video', { ctrlKey: true }), true, 'Ctrl alone not used');
+    assert.equal(await wheelEvent('#movie_player video', { shiftKey: true }), true, 'Shift alone not used');
+    assert.equal(await rate(), expected);
+    await changeSettings((s) => {
+      s.speed = { wheelModifiers: ['alt', 'rightButton'] };
+    });
+    assert.equal(await wheelEvent('#movie_player video', { altKey: true, buttons: 2 }), false, 'Alt + right button used');
+    await sleep(200);
+    assert.equal(await rate(), Math.round((expected + 0.1) * 100) / 100);
+    await resetSettings();
+  });
+
+  await step('Ctrl + click on player buttons works normally', async () => {
+    const before = await rate();
+    await play();
+    await showControls();
+    await clickWith(await center('.ytp-play-button'), ['Control']);
+    assert.equal(await paused(), true, 'Ctrl + click on play pauses');
+    await clickWith(await center('.ytp-play-button'), ['Control']);
+    assert.equal(await paused(), false, 'and plays again');
+    await clickWith(await center('.ytp-settings-button'), ['Control']);
+    const menuOpen = () => page.evaluate(() => document.querySelector('.ytp-settings-menu')?.getClientRects().length > 0);
+    assert.equal(await menuOpen(), true, 'settings menu opens');
+    await closeMenu();
+    await showControls();
+    const bar = await page.evaluate(() => {
+      const r = document.querySelector('.ytp-progress-bar').getBoundingClientRect();
+      return { x: r.x + r.width * 0.75, y: r.y + r.height / 2 };
+    });
+    await clickWith(bar, ['Control']);
+    const pos = await video((v) => v.currentTime / v.duration);
+    assert.ok(Math.abs(pos - 0.75) < 0.15, `seeked to 75 %, got ${pos}`);
+    assert.equal(await rate(), before);
+  });
+
+  await step('second right click with the YouTube menu open is left to Firefox', async () => {
+    await page.evaluate(() => {
+      window.__menuEvents = [];
+      window.addEventListener('contextmenu', (e) => window.__menuEvents.push(e.defaultPrevented));
+    });
+    const c = await videoCenter();
+    await page.mouse.click(c.x, c.y, { button: 'right' });
+    await sleep(300);
+    assert.equal(await ytMenuOpen(), true, 'YouTube menu after the first click');
+    await page.evaluate(() => (window.__menuEvents = []));
+    await page.mouse.move(c.x + 30, c.y + 30);
+    await page.mouse.down({ button: 'right' });
+    await sleep(200);
+    assert.deepEqual(await page.evaluate(() => window.__menuEvents), [false], 'browser menu not suppressed');
+    await page.mouse.up({ button: 'right' });
+    await closeMenu();
+    await closeMenu();
+  });
+
+  await step('"open player menu on release" off: menu opens on press', async () => {
+    await changeSettings((s) => {
+      s.input = { contextMenuOnRelease: false };
+    });
+    const c = await videoCenter();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down({ button: 'right' });
+    await sleep(300);
+    assert.equal(await ytMenuOpen(), true, 'open on press');
+    await page.mouse.up({ button: 'right' });
+    await closeMenu();
+    await resetSettings();
+  });
+
+  await step('wheel in YouTube\'s settings menu is left alone', async () => {
+    await showControls();
+    await page.evaluate(() => document.querySelector('.ytp-settings-button').click());
+    await sleep(400);
+    const before = await rate();
+    assert.equal(await wheelEvent('.ytp-settings-menu', { ctrlKey: true }), true, 'Ctrl + wheel not cancelled');
+    assert.equal(await wheelEvent('.ytp-settings-menu', {}), true, 'plain wheel not cancelled');
+    assert.equal(await rate(), before);
+    await closeMenu();
+  });
+
+  await step('toast above the button, centered while the controls are hidden', async () => {
+    await play();
+    await showControls();
+    await press('d');
+    let t = await toastState();
+    assert.ok(t.visible && !t.center, 'shown at the button');
+    assert.ok(t.toast.bottom <= t.button.top, 'above the button');
+    assert.ok(t.toast.left < t.button.right && t.toast.right > t.button.left, 'over the button');
+    await shot('toast-button');
+    await page.mouse.move(700, 20); // leave the player: YouTube hides the controls
+    await page.waitForFunction(() => document.querySelector('#movie_player').classList.contains('ytp-autohide'), { timeout: 5000 });
+    await press('s');
+    t = await toastState();
+    assert.ok(t.visible && t.center, 'centered');
+    assert.ok(Math.abs(t.toast.left + t.toast.width / 2 - (t.player.left + t.player.width / 2)) < 2, 'horizontally centered');
+    assert.ok(t.toast.top - t.player.top < t.player.height * 0.2, 'near the top');
+    await shot('toast-center');
+  });
+
+  block('hotkeys, navigation, player modes');
+  await step('hotkeys are ignored while typing in a contenteditable (like comments)', async () => {
+    const before = await rate();
+    await page.evaluate(() => {
+      const div = document.createElement('div');
+      div.id = 'yontrols-test-editable';
+      div.contentEditable = 'true';
+      div.style.cssText = 'position:fixed;top:0;left:0;width:200px;height:40px;z-index:99999;background:#fff';
+      document.body.append(div);
+      div.focus();
+    });
+    await page.keyboard.type('dsr');
+    assert.equal(await rate(), before);
+    assert.equal(await page.evaluate(() => document.getElementById('yontrols-test-editable').textContent), 'dsr');
+    await page.evaluate(() => document.getElementById('yontrols-test-editable').remove());
+  });
+
+  await step('hotkeys do nothing on pages without a video', async () => {
+    await page.goto('https://www.youtube.com/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('ytd-app', { timeout: 30000 });
+    await sleep(3000);
+    assert.equal(
+      await page.evaluate(() => [...document.querySelectorAll('.html5-video-player')].some((p) => p.getClientRects().length && p.querySelector('video'))),
+      false,
+      'no visible player',
+    );
+    await page.evaluate(() => {
+      window.__keys = [];
+      document.addEventListener('keydown', (e) => window.__keys.push([e.key, e.defaultPrevented]), true);
+    });
+    await page.mouse.click(5, 500);
+    for (const k of ['d', 's', 'r']) await press(k);
+    assert.deepEqual(await page.evaluate(() => window.__keys), [['d', false], ['s', false], ['r', false]]);
+    await openYouTube();
+  });
+
+  await step('a hotkey on a YouTube key wins (K)', async () => {
+    await changeSettings((s, h) => (s.hotkeys = h), [{ action: 'speed.toggle', hotkey: hotkey('k') }]);
+    await speedTo(1.5);
+    await play();
+    await sleep(300);
+    await blur();
+    await press('k');
+    assert.equal(await rate(), 1);
+    assert.equal(await paused(), false, 'YouTube did not pause');
+    await press('k');
+    assert.equal(await rate(), 1.5);
+    assert.equal(await paused(), false);
+    await resetSettings();
+  });
+
+  await step('new video starts with the default speed', async () => {
+    await changeSettings((s) => {
+      s.speed = { defaultSpeed: 1.5 };
+    });
+    await speedTo(2);
+    await nextVideo();
+    assert.equal(await rate(), 1.5);
+    await resetSettings();
+    await openYouTube();
+  });
+
+  await step('reset on resume: play after pause resets, a new video does not', async () => {
+    await changeSettings((s) => {
+      s.speed = { resetOnPlay: true, onNewVideo: 'tab' };
+    });
+    await speedTo(2);
+    await blur();
+    await press('k');
+    assert.equal(await paused(), true);
+    assert.ok((await video((v) => v.currentTime)) > 0.5);
+    await press('k');
+    await sleep(300);
+    assert.equal(await rate(), 1, 'resumed at the default speed');
+    await speedTo(2);
+    await nextVideo();
+    assert.equal(await rate(), 2, 'a new video keeps the speed (tab mode)');
+    await resetSettings();
+    await openYouTube();
+  });
+
+  await step('speed changes with YouTube\'s own > key and menu are kept', async () => {
+    await speedTo(1);
+    await blur();
+    // YouTube only reacts to > with Shift actually held.
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('.');
+    await page.keyboard.up('Shift');
+    await sleep(1500);
+    assert.equal(await rate(), 1.25, '> (YouTube)');
+    assert.match(await buttonLabel(), /1\.25×$/, 'our button shows it');
+    await showControls();
+    await page.evaluate(() => document.querySelector('.ytp-settings-button').click());
+    await sleep(400);
+    /** Real click (YouTube's own menus are recognized by the pointer press) on a menu entry. */
+    const clickMenuItem = async (match) => {
+      const pos = await page.evaluate((m) => {
+        const re = new RegExp(m, 'i');
+        const item = [...document.querySelectorAll('.ytp-settings-menu :is(.ytp-menuitem, [role^="menuitem"], button)')]
+          .reverse()
+          .find((i) => i.getClientRects().length && (re.test(i.textContent.trim()) || re.test(i.getAttribute('aria-label') ?? '')));
+        if (!item) return null;
+        const r = item.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }, match);
+      assert.ok(pos, `menu entry ${match}`);
+      await page.mouse.click(pos.x, pos.y);
+      await sleep(400);
+    };
+    await clickMenuItem('^playback speed');
+    await clickMenuItem('^1\\.5$'); // preset chip (or menu entry in older layouts)
+    await sleep(1500);
+    assert.equal(await rate(), 1.5, 'YouTube menu');
+    assert.match(await buttonLabel(), /1\.5×$/);
+    if (await page.evaluate(() => !!document.querySelector('.ytp-variable-speed-panel-increment-button'))) {
+      await clickMenuItem('^increase playback speed');
+      await sleep(1500);
+      assert.equal(await rate(), 1.55, 'YouTube menu + button');
+    }
+    await closeMenu();
+  });
+
+  await step('custom hide delay: paused or hovering the controls keeps them', async () => {
+    await changeSettings((s) => {
+      s.player = { customHideDelay: true, hideDelay: 800 };
+    });
+    await blur();
+    await press('k');
+    assert.equal(await paused(), true);
+    await restMouseOnVideo();
+    await video((v) => v.pause());
+    await sleep(1500);
+    assert.equal(await controlsHidden(), false, 'paused');
+    await play();
+    const bottom = await center('.ytp-chrome-bottom', 0.8);
+    await page.mouse.move(bottom.x, bottom.y);
+    await page.mouse.move(bottom.x + 3, bottom.y);
+    await sleep(1500);
+    assert.equal(await controlsHidden(), false, 'mouse over the bottom bar');
+    await page.evaluate(() => document.querySelector('.ytp-settings-button').click());
+    await restMouseOnVideo();
+    await sleep(1500);
+    assert.equal(await controlsHidden(), false, 'settings menu open');
+    await closeMenu();
+  });
+
+  await step('fullscreen: the mouse pointer hides with the controls', async () => {
+    await blur();
+    await press('f');
+    await page.waitForFunction(() => !!document.fullscreenElement, { timeout: 5000 });
+    await sleep(800);
+    await restMouseOnVideo();
+    await sleep(1500);
+    assert.equal(await controlsHidden(), true);
+    const c = await videoCenter();
+    const cursor = await page.evaluate((p) => getComputedStyle(document.elementFromPoint(p.x, p.y)).cursor, c);
+    assert.equal(cursor, 'none');
+    await press('f');
+    await page.waitForFunction(() => !document.fullscreenElement, { timeout: 5000 });
+    await resetSettings();
+  });
+
+  await step('theater mode and fullscreen: button and toast', async () => {
+    await blur();
+    await press('t');
+    await page.waitForFunction(() => document.querySelector('ytd-watch-flexy')?.hasAttribute('theater'), { timeout: 5000 });
+    await sleep(500);
+    await hoverButton();
+    let t = await toastState();
+    assert.ok(t.visible && !t.center && t.toast.bottom <= t.button.top, 'theater: tooltip above the button');
+    await shot('theater');
+    await blur();
+    await press('t');
+    await press('f');
+    await page.waitForFunction(() => !!document.fullscreenElement, { timeout: 5000 });
+    await sleep(800);
+    await hoverButton();
+    t = await toastState();
+    assert.ok(t.button.width > 0, 'button in fullscreen');
+    assert.ok(t.visible && !t.center && t.toast.bottom <= t.button.top, 'fullscreen: tooltip above the button');
+    await shot('fullscreen');
+    await blur();
+    await press('f');
+    await page.waitForFunction(() => !document.fullscreenElement, { timeout: 5000 });
+  });
+
+  await step('miniplayer: wheel, hotkeys and toast', async () => {
+    await resetSettings();
+    await blur();
+    await press('i');
+    await page.waitForFunction(() => document.querySelector('#movie_player')?.classList.contains('ytp-player-minimized'), {
+      timeout: 10000,
+    });
+    await sleep(800);
+    const c = await center('#movie_player video');
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.move(c.x + 5, c.y + 5);
+    // YouTube hides the whole control bar in its miniplayer, its own buttons as well.
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.ytp-chrome-bottom')).display), 'none');
+    const before = await rate();
+    await blur();
+    await press('d');
+    assert.equal(await rate(), Math.round((before + 0.1) * 100) / 100, 'hotkey');
+    const t = await toastState();
+    assert.ok(t.visible && t.center, 'toast centered in the miniplayer');
+    assert.ok(t.toast.left >= t.player.left && t.toast.right <= t.player.right, 'inside the miniplayer');
+    await shot('miniplayer');
+    await wheelSteps('#movie_player video', 1, { ctrlKey: true });
+    assert.equal(await rate(), Math.round((before + 0.2) * 100) / 100, 'Ctrl + wheel');
+    await openYouTube();
+  });
+
+  block('settings page and popup');
   await step('settings page renders both pages', async () => {
     const p = await extPage('options.html', { width: 900, height: 1900 });
     await p.waitForSelector('#speed-step option');
@@ -422,8 +954,352 @@ try {
     await p.waitForSelector('#features input');
     await p.screenshot({ path: path.join(SHOTS, 'popup.png') });
   });
+  // ---- Settings page, popup ----
+  /** Raw stored settings (only what differs from a reset is guaranteed to be there). */
+  const stored = () => settingsTab.evaluate(`browser.storage.sync.get('yontrols.settings').then((d) => d['yontrols.settings'] ?? {})`);
+  const waitFor = async (fn, what, timeout = 5000) => {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      if (await fn()) return;
+      await sleep(200);
+    }
+    throw new Error(`timed out waiting for ${what}`);
+  };
+  let opts;
+  /**
+   * Opens a new settings tab and closes the previous one. Extension tabs can't be brought to the
+   * front over WebDriver BiDi, and clicks in a background tab stall, so every step starts a new one.
+   */
+  const freshOptions = async (hash = '') => {
+    await opts?.close().catch(() => {});
+    opts = await extPage(`options.html${hash}`, { width: 900, height: 1900 });
+    await opts.waitForSelector('#speed-step option');
+  };
+
+  await step('settings page header: favicon, large logo, name with ™, disclaimer at the bottom', async () => {
+    await resetSettings();
+    await freshOptions();
+    const info = await opts.evaluate(async () => {
+      const icon = document.querySelector('link[rel="icon"]');
+      const svg = await fetch(icon.href).then((r) => (r.ok ? r.text() : ''));
+      const h1 = document.querySelector('.page-header h1');
+      const footer = document.querySelector('.page-footer');
+      return {
+        icon: svg.includes('<svg'),
+        logo: document.querySelector('.page-header img').getBoundingClientRect().width,
+        h1: h1.textContent,
+        h1Size: parseFloat(getComputedStyle(h1).fontSize),
+        h2Size: parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize),
+        footer: footer.textContent.trim(),
+        footerLast: footer.getBoundingClientRect().top >= document.querySelector('main').getBoundingClientRect().bottom,
+        title: document.title,
+      };
+    });
+    assert.ok(info.icon, 'favicon loads');
+    assert.ok(info.logo >= 150, `large logo (${info.logo}px)`);
+    assert.equal(info.h1, 'Controls Plus for YouTube™');
+    assert.ok(info.h1Size > info.h2Size * 1.5, 'heading larger than the card titles');
+    assert.match(info.footer, /^Not affiliated with or endorsed by YouTube or Google/);
+    assert.ok(info.footerLast, 'notice below everything else');
+    assert.match(info.title, /^Controls Plus for YouTube™/);
+    await opts.screenshot({ path: path.join(SHOTS, 'settings-header.png'), clip: { x: 0, y: 0, width: 900, height: 300 } });
+  });
+
+  await step('"reduce motion" shows "System default"', async () => {
+    assert.equal(await opts.evaluate(() => document.querySelector('#reduced-motion').selectedOptions[0].textContent), 'System default');
+  });
+
+  await step('changes in the settings form apply live in the YouTube tab', async () => {
+    await freshOptions('');
+    await opts.click('input[data-setting="speed.wheelModifiers"][value="ctrl"]');
+    await opts.click('input[data-setting="speed.wheelModifiers"][value="shift"]');
+    await opts.select('#reduced-motion', 'on');
+    await opts.focus('#toast-duration');
+    await opts.keyboard.down('Control');
+    await opts.keyboard.press('a');
+    await opts.keyboard.up('Control');
+    await opts.keyboard.type('3000');
+    await opts.keyboard.press('Tab');
+    await sleep(500);
+    await page.bringToFront();
+    const before = await rate();
+    assert.equal(await wheelEvent('#movie_player video', { ctrlKey: true }), true, 'Ctrl no longer used');
+    assert.equal(await wheelEvent('#movie_player video', { shiftKey: true }), false, 'Shift used');
+    await sleep(200);
+    assert.equal(await rate(), Math.round((before + 0.1) * 100) / 100);
+    assert.ok(await page.evaluate(() => document.querySelector('.yontrols-speed-button').classList.contains('yontrols-reduced-motion')));
+    // Toast duration of 3 s.
+    await page.mouse.move(5, 300);
+    await blur();
+    await press('d');
+    await sleep(2300);
+    assert.equal((await toastState()).visible, true, 'toast still visible after 2.5 s');
+    await sleep(1000);
+    assert.equal((await toastState()).visible, false, 'toast gone after 3.5 s');
+    await resetSettings();
+    await press('d');
+    await sleep(1500);
+    assert.equal((await toastState()).visible, false, 'default: gone after 1.2 s');
+  });
+
+  await step('a key used twice shows "Also used by"', async () => {
+    await freshOptions('#hotkeys');
+    await changeSettings((s, h) => (s.hotkeys = h), [
+      { action: 'speed.increase', hotkey: hotkey('d') },
+      { action: 'speed.decrease', hotkey: hotkey('d') },
+    ]);
+    await sleep(300);
+    const warnings = await opts.evaluate(() => [...document.querySelectorAll('.hotkey-row')].map((r) => r.querySelector('.warning')?.textContent));
+    assert.deepEqual(warnings, ['Also used by: Decrease speed', 'Also used by: Increase speed']);
+    await opts.screenshot({ path: path.join(SHOTS, 'hotkeys-duplicate.png'), clip: { x: 0, y: 0, width: 900, height: 600 } });
+    await resetSettings();
+  });
+
+  await step('change the action, set a new key, Escape cancels, add a hotkey', async () => {
+    await freshOptions('#hotkeys');
+    const row = '.hotkey-row:first-child';
+    const keyLabel = () => opts.evaluate((r) => document.querySelector(`${r} .hotkey-key`).textContent, row);
+    await opts.select(`${row} select`, 'speed.default');
+    await sleep(300);
+    assert.equal((await stored()).hotkeys[0].action, 'speed.default');
+    await opts.click(`${row} .hotkey-key`);
+    assert.equal(await keyLabel(), 'Press a key…');
+    await opts.keyboard.press('q');
+    await sleep(300);
+    assert.equal(await keyLabel(), 'Q');
+    assert.equal((await stored()).hotkeys[0].hotkey.key, 'q');
+    await opts.click(`${row} .hotkey-key`);
+    await opts.keyboard.press('Escape');
+    await sleep(300);
+    assert.equal(await keyLabel(), 'Q', 'Escape keeps the key');
+    assert.equal((await stored()).hotkeys[0].hotkey.key, 'q');
+    await opts.click('#hotkey-add');
+    await opts.select('.hotkey-row:last-child select', 'speed.toggle');
+    await opts.click('.hotkey-row:last-child .hotkey-key');
+    await opts.keyboard.down('Alt');
+    await opts.keyboard.press('w');
+    await opts.keyboard.up('Alt');
+    await sleep(300);
+    const added = (await stored()).hotkeys.at(-1);
+    assert.deepEqual(added, { action: 'speed.toggle', hotkey: hotkey('w', { alt: true }) });
+    // Works in the YouTube tab right away.
+    await page.bringToFront();
+    await speedTo(1.5);
+    await blur();
+    await page.keyboard.down('Alt');
+    await page.keyboard.press('w');
+    await page.keyboard.up('Alt');
+    await sleep(200);
+    assert.equal(await rate(), 1, 'Alt+W toggles');
+  });
+
+  await step('export downloads a JSON file', async () => {
+    await freshOptions('');
+    await opts.click('#backup-export');
+    let file;
+    await waitFor(() => (file = fs.readdirSync(DOWNLOADS).find((f) => /^yontrols-settings-.*\.json$/.test(f))), 'download');
+    await sleep(300);
+    const data = JSON.parse(fs.readFileSync(path.join(DOWNLOADS, file), 'utf8'));
+    assert.equal(data.format, 'yontrols-settings');
+    assert.equal(data.settings.hotkeys[0].hotkey.key, 'q', 'current settings');
+  });
+
+  await step('import applies settings; a broken file shows an error', async () => {
+    await freshOptions('');
+    const status = () => opts.evaluate(() => document.querySelector('#backup-status').textContent);
+    // Choosing a file: WebDriver BiDi can't set files on extension pages, so hand the input a File directly.
+    const choose = (content) =>
+      opts.evaluate((c) => {
+        const input = document.querySelector('#backup-file');
+        const dt = new DataTransfer();
+        dt.items.add(new File([c], 'settings.json', { type: 'application/json' }));
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change'));
+      }, content);
+    await choose(JSON.stringify({ format: 'yontrols-settings', version: 1, settings: { speed: { step: 0.5 } } }));
+    await sleep(500);
+    assert.equal(await status(), 'Settings imported.');
+    assert.equal((await stored()).speed.step, 0.5);
+    assert.equal(await opts.evaluate(() => document.querySelector('#speed-step').value), '0.5', 'form updated');
+    await choose('{ "format": "yontrols-settings", broken');
+    await sleep(500);
+    assert.equal(await status(), 'This file is not a valid settings export.');
+    assert.equal((await stored()).speed.step, 0.5, 'unchanged');
+  });
+
+  await step('"reset all settings" asks first', async () => {
+    await freshOptions('');
+    // The confirm dialog can't be answered over WebDriver BiDi on extension pages: answer it in the page.
+    const answer = (yes) =>
+      opts.evaluate((y) => {
+        window.__asked = 0;
+        window.confirm = () => (window.__asked++, y);
+      }, yes);
+    await answer(false);
+    await opts.click('#backup-reset');
+    await sleep(500);
+    assert.equal(await opts.evaluate(() => window.__asked), 1, 'asked');
+    assert.equal((await stored()).speed.step, 0.5, 'cancelled: unchanged');
+    await answer(true);
+    await opts.click('#backup-reset');
+    await sleep(500);
+    const s = await stored();
+    assert.equal(s.speed.step, 0.1, 'reset');
+    assert.equal(s.hotkeys.length, 3);
+    assert.equal(await opts.evaluate(() => document.querySelector('#speed-step').value), '0.1', 'form updated');
+  });
+
+  await step('popup switch turns the feature off and on, live', async () => {
+    const pop = await extPage('popup.html', { width: 300, height: 220 });
+    await pop.waitForSelector('#features input');
+    const sw = '#features input';
+    assert.equal(await pop.evaluate((s) => document.querySelector(s).checked, sw), true);
+    await pop.click(sw);
+    await sleep(500);
+    assert.equal((await stored()).speed.enabled, false);
+    assert.equal(await page.evaluate(() => document.querySelector('.yontrols-speed-button')), null, 'button gone');
+    await pop.click(sw);
+    await sleep(500);
+    assert.equal((await stored()).speed.enabled, true);
+    // Buttons are added on the next animation frame; the popup here is a tab, so YouTube is in the background.
+    await page.bringToFront();
+    await page.waitForSelector('.yontrols-speed-button', { timeout: 3000 });
+  });
+
+  await step('"Open settings" in the popup opens the settings page', async () => {
+    const pop = await extPage('popup.html', { width: 300, height: 220 });
+    await pop.waitForSelector('#open-settings');
+    // Firefox opens a new tab or switches to an open settings tab. (Extension tabs report
+    // about:blank as their URL over WebDriver BiDi, so ask the page itself.)
+    const visibleOptions = async () => {
+      for (const x of await browser.pages()) {
+        const state = await x.evaluate(() => [location.pathname, document.visibilityState]).catch(() => []);
+        if (state[0] === '/options.html' && state[1] === 'visible') return true;
+      }
+      return false;
+    };
+    assert.equal(await visibleOptions(), false);
+    await pop.click('#open-settings');
+    await waitFor(visibleOptions, 'settings tab');
+    await page.bringToFront();
+  });
+
+  block('other pages, browser preferences');
+  /** Opens a YouTube page that is not a normal watch page in a new tab and checks wheel + hotkeys there. */
+  const checkOtherPlayer = async (url, name) => {
+    await resetSettings();
+    const p = await browser.newPage();
+    try {
+      await p.goto(url, { waitUntil: 'domcontentloaded' });
+      const sel = '.html5-video-player video';
+      await p.waitForFunction(
+        (s) => [...document.querySelectorAll(s)].some((v) => v.readyState >= 1 && v.getClientRects().length),
+        { timeout: 30000 },
+        sel,
+      );
+      await sleep(2000);
+      const r = () => p.evaluate((s) => [...document.querySelectorAll(s)].find((v) => v.getClientRects().length).playbackRate, sel);
+      const before = await r();
+      const cancelled = await p.evaluate((s) => {
+        const v = [...document.querySelectorAll(s)].find((x) => x.getClientRects().length);
+        return !v.dispatchEvent(new WheelEvent('wheel', { deltaY: -3, deltaMode: 1, ctrlKey: true, bubbles: true, cancelable: true }));
+      }, sel);
+      await sleep(200);
+      assert.ok(cancelled, 'Ctrl + wheel taken');
+      assert.equal(await r(), Math.round((before + 0.1) * 100) / 100, 'Ctrl + wheel');
+      await p.evaluate(() => document.activeElement?.blur());
+      await p.keyboard.press('d');
+      await sleep(200);
+      assert.equal(await r(), Math.round((before + 0.2) * 100) / 100, 'hotkey D');
+      await p.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+      await p.keyboard.press('r');
+      await sleep(200);
+      assert.equal(await r(), 1, 'hotkey R');
+    } finally {
+      await p.close();
+      await page.bringToFront();
+    }
+  };
+
+  // Only without uBlock Origin; YouTube does not show an ad every time.
+  await step('ads: the speed is right after the ad', async () => {
+    if (!ublockDisabled()) return console.log('     skipped: needs NO_UBLOCK=1');
+    await changeSettings((s) => (s.speed = { defaultSpeed: 1.5 }));
+    const p = await browser.newPage();
+    try {
+      // A popular music video gets ads more often than the default test video.
+      await p.goto('https://www.youtube.com/watch?v=dQw4w9WgXcQ', { waitUntil: 'domcontentloaded' });
+      await p.waitForSelector('#movie_player', { timeout: 30000 });
+      const ad = () => p.evaluate(() => document.querySelector('#movie_player').classList.contains('ad-showing'));
+      const end = Date.now() + 8000;
+      while (!(await ad()) && Date.now() < end) await sleep(300);
+      if (!(await ad())) return console.log('     skipped: YouTube showed no ad this time');
+      await p.screenshot({ path: path.join(SHOTS, 'ad.png') });
+      const adEnd = Date.now() + 90000;
+      while ((await ad()) && Date.now() < adEnd) {
+        await p.evaluate(() => document.querySelector('.ytp-skip-ad-button, .ytp-ad-skip-button-modern')?.click());
+        await sleep(500);
+      }
+      assert.equal(await ad(), false, 'ad over');
+      await sleep(2000);
+      assert.equal(await video((v) => v.playbackRate, p), 1.5, 'default speed after the ad');
+      assert.equal(await p.evaluate(() => !!document.querySelector('.yontrols-speed-button')), true, 'button there');
+    } finally {
+      await p.close();
+      await page.bringToFront();
+      await resetSettings();
+    }
+  });
+
+  await step('Shorts: wheel with modifier and hotkeys', async () => {
+    await checkOtherPlayer('https://www.youtube.com/shorts/', 'shorts');
+  });
+
+  await step('follows the browser: dark mode and reduced motion', async () => {
+    const b2 = await launch({
+      'ui.systemUsesDarkTheme': 1,
+      'layout.css.prefers-color-scheme.content-override': 0,
+      'ui.prefersReducedMotion': 1,
+    });
+    try {
+      if (!ublockDisabled()) await b2.installExtension(await ensureUblock());
+      await b2.installExtension(EXT);
+      const p = await b2.newPage();
+      await p.setViewport({ width: 900, height: 1900 });
+      await p.goto(BASE + 'options.html', { timeout: 3000 }).catch(() => {});
+      await p.waitForSelector('#speed-step option');
+      const look = await p.evaluate(() => ({
+        dark: matchMedia('(prefers-color-scheme: dark)').matches,
+        background: getComputedStyle(document.body).backgroundColor,
+        reduce: document.documentElement.classList.contains('reduce-motion'),
+      }));
+      assert.deepEqual(look, { dark: true, background: 'rgb(15, 15, 15)', reduce: true });
+      await p.screenshot({ path: path.join(SHOTS, 'settings-dark.png') });
+      await p.evaluate(() => (location.hash = 'hotkeys'));
+      await sleep(300);
+      await p.screenshot({ path: path.join(SHOTS, 'hotkeys-dark.png'), clip: { x: 0, y: 0, width: 900, height: 1200 } });
+      const pop = await b2.newPage();
+      await pop.setViewport({ width: 300, height: 220 });
+      await pop.goto(BASE + 'popup.html', { timeout: 3000 }).catch(() => {});
+      await pop.waitForSelector('#features input');
+      await pop.screenshot({ path: path.join(SHOTS, 'popup-dark.png') });
+      // Player: "System default" follows the browser's reduced motion.
+      await p.evaluate(`browser.storage.sync.set({ 'yontrols.settings': { speed: { defaultSpeed: 4 } } })`);
+      const yt = await b2.newPage();
+      await yt.goto('https://www.youtube.com/robots.txt');
+      if (!ublockDisabled()) await sleep(5000);
+      await yt.setCookie({ name: 'SOCS', value: 'CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg', domain: '.youtube.com' });
+      await yt.goto(VIDEO, { waitUntil: 'domcontentloaded' });
+      await yt.waitForSelector('.yontrols-speed-button', { timeout: 30000 });
+      await yt.waitForFunction(() => document.querySelector('#movie_player video')?.playbackRate === 4, { timeout: 30000 });
+      const cls = await yt.evaluate(() => [...document.querySelector('.yontrols-speed-button').classList]);
+      assert.ok(cls.includes('yontrols-reduced-motion') && !cls.includes('yontrols-shake'), cls.join(' '));
+    } finally {
+      await b2.close();
+    }
+  });
 } finally {
-  await browser.close();
+  await browser?.close();
 }
 
 console.log(failures ? `\n${failures} step(s) failed` : '\nall steps passed');
