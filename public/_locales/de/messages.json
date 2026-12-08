@@ -180,7 +180,7 @@
     "message": "Diese Datei ist kein gültiger Einstellungs-Export."
   },
   "backupSyncHint": {
-    "message": "Einstellungen werden per Firefox Sync zwischen Geräten synchronisiert."
+    "message": "Einstellungen werden per Firefox Sync zwischen Geräten synchronisiert, außer deinem eigenen CSS."
   },
   "ytPlayPause": {
     "message": "Abspielen / Pause"
@@ -311,7 +311,7 @@
   "playerHideDelay": {
     "message": "Player-Steuerung ausblenden nach (ms)"
   },
-  "hotkeyRemoveConfirm": {
+  "removeConfirm": {
     "message": "Wirklich entfernen?"
   },
   "inspiredBy": {
@@ -448,5 +448,98 @@
   },
   "modifiersAlsoUsedBy": {
     "message": "Auch belegt von „$1“ (diese Einstellung hat Vorrang)."
+  },
+  "navTheme": {
+    "message": "Theme"
+  },
+  "themePresetMidnight": {
+    "message": "Mitternacht"
+  },
+  "themePresetBlack": {
+    "message": "Schwarz"
+  },
+  "themePresetForest": {
+    "message": "Wald"
+  },
+  "themePresetPlum": {
+    "message": "Pflaume"
+  },
+  "themePresetPaper": {
+    "message": "Papier"
+  },
+  "themeColorBackground": {
+    "message": "Hintergrund"
+  },
+  "themeColorSurface": {
+    "message": "Menüs und Karten"
+  },
+  "themeColorText": {
+    "message": "Text"
+  },
+  "themeColorTextSecondary": {
+    "message": "Nebentext"
+  },
+  "themeColorAccent": {
+    "message": "Akzent (ersetzt YouTubes Rot)"
+  },
+  "themeColorLink": {
+    "message": "Links und blaue Buttons"
+  },
+  "themeContrastWarning": {
+    "message": "Auf dem Hintergrund schwer lesbar: $1"
+  },
+  "themeSystemAccentUnavailable": {
+    "message": "Dein Browser stellt keine Akzentfarbe bereit."
+  },
+  "themeSystemAccentInUse": {
+    "message": "Verwendete Akzentfarbe: $1"
+  },
+  "sectionTheme": {
+    "message": "Theme"
+  },
+  "themeModeOff": {
+    "message": "Aus: YouTubes eigene Farben"
+  },
+  "themeModeAccent": {
+    "message": "Akzentfarbe des Systems"
+  },
+  "themeModeAccentHint": {
+    "message": "Ersetzt YouTubes Rot auf YouTube und in dieser Erweiterung. Zu helle oder zu dunkle Farben werden für ausreichend Kontrast angepasst."
+  },
+  "themeModeCustom": {
+    "message": "Eigenes Theme"
+  },
+  "themeModeCustomHint": {
+    "message": "Färbt YouTube mit einem mitgelieferten oder einem eigenen Theme um. Der Videoplayer behält seine eigenen Farben."
+  },
+  "themeModeCss": {
+    "message": "Eigenes CSS"
+  },
+  "themeModeCssHint": {
+    "message": "Fügt dein eigenes CSS in jede YouTube-Seite ein."
+  },
+  "themeList": {
+    "message": "Themes"
+  },
+  "themeAdd": {
+    "message": "Neues Theme aus dem ausgewählten"
+  },
+  "themeNewName": {
+    "message": "Mein Theme $1"
+  },
+  "themeUnnamed": {
+    "message": "Ohne Namen"
+  },
+  "themeBuiltinHint": {
+    "message": "Mitgelieferte Themes lassen sich nicht ändern. Mit + erstellst du eine eigene Kopie."
+  },
+  "themeName": {
+    "message": "Name"
+  },
+  "themeDelete": {
+    "message": "Theme löschen"
+  },
+  "themeCssHint": {
+    "message": "Alles, was du hier eingibst, wird schon beim Tippen unverändert in YouTube eingefügt. Nutze !important, wo YouTubes eigene Regeln gewinnen. Dein CSS wird nur auf diesem Gerät gespeichert und nicht über Firefox Sync synchronisiert; Export und Import nehmen es mit."
   }
 }

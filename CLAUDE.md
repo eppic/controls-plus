@@ -5,7 +5,6 @@ Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage na
 
 ## Stack
 - WXT + TypeScript, Manifest V3, Firefox (min. version 128). No UI framework.
-- Keep Android support possible (no desktop-only APIs without a fallback).
 - Every new feature comes with unit tests (Vitest, `tests/*.test.ts`) and steps in the browser test (`tests/browser.mjs`).
 
 ## Testing

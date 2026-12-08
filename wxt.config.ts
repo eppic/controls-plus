@@ -33,7 +33,7 @@ export default defineConfig({
     icons: { 48: 'icon.svg', 96: 'icon.svg', 128: 'icon.svg' },
     action: { default_icon: 'icon.svg', default_title: '__MSG_extName__' },
     permissions: ['storage'],
-    host_permissions: ['*://www.youtube.com/*', '*://m.youtube.com/*'],
+    host_permissions: ['*://www.youtube.com/*'],
     browser_specific_settings: {
       gecko: {
         // Fixed once released: changing the ID or update_url breaks updates for installed copies.

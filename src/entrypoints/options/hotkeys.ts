@@ -2,6 +2,7 @@ import { ALL_ACTIONS } from '@/features/catalog';
 import { formatHotkey, hotkeyFromEvent, sameHotkey } from '@/shared/hotkeys/hotkey';
 import { YOUTUBE_SHORTCUTS } from '@/shared/hotkeys/youtube-shortcuts';
 import { t } from '@/shared/i18n';
+import { onConfirmedClick } from '@/shared/ui/confirmed-click';
 import type { Hotkey, HotkeyBinding, Settings } from '@/shared/settings/schema';
 
 const actionLabel = (id: string) => t(ALL_ACTIONS.find((a) => a.id === id)?.labelKey ?? id);
@@ -36,27 +37,6 @@ function captureHotkey(button: HTMLButtonElement, done: (h: Hotkey | null) => vo
   button.addEventListener('blur', onBlur);
 }
 
-/** Requires a second click within a few seconds; the first one asks for confirmation. */
-function onConfirmedClick(button: HTMLButtonElement, action: () => void): void {
-  const label = button.textContent;
-  let timer = 0;
-  const reset = () => {
-    clearTimeout(timer);
-    button.textContent = label;
-    button.classList.remove('danger');
-  };
-  button.addEventListener('click', () => {
-    if (button.classList.contains('danger')) {
-      reset();
-      action();
-      return;
-    }
-    button.textContent = t('hotkeyRemoveConfirm');
-    button.classList.add('danger');
-    timer = window.setTimeout(reset, 4000);
-  });
-  button.addEventListener('blur', reset);
-}
 
 function actionSelect(value: string): HTMLSelectElement {
   const select = document.createElement('select');

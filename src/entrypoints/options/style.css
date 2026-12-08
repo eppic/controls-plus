@@ -89,11 +89,13 @@ fieldset:disabled { opacity: 0.5; }
 .card-header h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 700; }
 .card-header .card-icon { width: 28px; height: 28px; }
 /* Hint right under a header gets breathing room from the divider. */
-.card-header + .hint { margin-top: 10px; }
+.card-header + .hint,
+.card-header + fieldset > .hint:first-child { margin: 10px 0 8px; }
 .card.disabled .card-header > :not(.switch) { opacity: 0.5; }
 
 .card-header + .row,
 .card-header + p + .row,
+.card-header + fieldset > .hint:first-child + .row,
 .card-header + fieldset > .row:first-child { border-top: 0; }
 
 .row--stack {
@@ -177,3 +179,74 @@ fieldset:disabled { opacity: 0.5; }
 .credits a:hover { color: var(--text); }
 .link-icon { display: inline-flex; width: 20px; height: 20px; }
 .link-icon svg { width: 100%; height: 100%; }
+
+/* Notice above a page's cards. */
+[data-page] > .caution { margin: 0 0 16px; }
+
+.row-end { display: flex; flex: none; align-items: center; gap: 12px; }
+
+/* A color shown as a dot, e.g. the system accent color in use. */
+.color-swatch {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+input[type="color"] {
+  width: 56px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+/* Theme presets, like YouTube's chips, with a preview dot of the preset's colors. */
+.theme-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 8px;
+}
+.theme-preset[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.theme-preset-preview {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.theme-preset-preview::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--preset-accent);
+}
+
+/* Theme mode choice: each option with its explanation below. */
+.theme-modes .choice-hint { margin: -4px 0 6px 29px; }
+.theme-modes .color-swatch { width: 16px; height: 16px; }
+.theme-add { min-width: 36px; padding: 4px 12px; font-size: 18px; line-height: 1; }
+.theme-add:disabled { opacity: 0.5; cursor: default; }
+
+input[type="text"],
+textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+textarea.code {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  resize: vertical;
+}

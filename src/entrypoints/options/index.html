@@ -18,6 +18,7 @@
 
     <nav class="tabs" aria-label="Pages">
       <a href="#settings" data-page-link="settings" data-i18n="navSettings"></a>
+      <a href="#theme" data-page-link="theme" data-i18n="navTheme"></a>
       <a href="#hotkeys" data-page-link="hotkeys" data-i18n="navHotkeys"></a>
     </nav>
 
@@ -241,6 +242,85 @@
             <input type="file" id="backup-file" accept="application/json,.json" hidden />
           </div>
           <p id="backup-status" class="hint" role="status"></p>
+        </section>
+      </div>
+
+      <div data-page="theme" hidden>
+        <section class="card">
+          <header class="card-header"><span class="card-icon" data-icon="palette"></span><h2 data-i18n="sectionTheme"></h2></header>
+          <div class="row row--stack theme-modes">
+          <label class="choice">
+            <input type="radio" name="theme-mode" value="off" data-setting="theme.mode" />
+            <span data-i18n="themeModeOff"></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="theme-mode" value="accent" data-setting="theme.mode" />
+            <span data-i18n="themeModeAccent"></span><span class="color-swatch" id="system-accent-swatch" role="img" hidden></span>
+          </label>
+            <p class="hint choice-hint" data-i18n="themeModeAccentHint"></p>
+            <p class="hint choice-hint" id="system-accent-unavailable" data-i18n="themeSystemAccentUnavailable" hidden></p>
+          <label class="choice">
+            <input type="radio" name="theme-mode" value="custom" data-setting="theme.mode" />
+            <span data-i18n="themeModeCustom"></span>
+          </label>
+            <p class="hint choice-hint" data-i18n="themeModeCustomHint"></p>
+          <label class="choice">
+            <input type="radio" name="theme-mode" value="css" data-setting="theme.mode" />
+            <span data-i18n="themeModeCss"></span>
+          </label>
+            <p class="hint choice-hint" data-i18n="themeModeCssHint"></p>
+          </div>
+        </section>
+
+        <section class="card" data-shows="theme.mode=custom">
+          <header class="card-header"><span class="card-icon" data-icon="brush"></span><h2 data-i18n="themeModeCustom"></h2></header>
+          <div class="row row--stack">
+            <span data-i18n="themeList"></span>
+            <div class="theme-presets" id="theme-list"></div>
+          </div>
+          <fieldset id="theme-colors">
+            <div class="row">
+              <label for="theme-color-background" data-i18n="themeColorBackground"></label>
+              <input id="theme-color-background" type="color" data-theme-color="background" />
+            </div>
+            <div class="row">
+              <label for="theme-color-surface" data-i18n="themeColorSurface"></label>
+              <input id="theme-color-surface" type="color" data-theme-color="surface" />
+            </div>
+            <div class="row">
+              <label for="theme-color-text" data-i18n="themeColorText"></label>
+              <input id="theme-color-text" type="color" data-theme-color="text" />
+            </div>
+            <div class="row">
+              <label for="theme-color-textSecondary" data-i18n="themeColorTextSecondary"></label>
+              <input id="theme-color-textSecondary" type="color" data-theme-color="textSecondary" />
+            </div>
+            <div class="row">
+              <label for="theme-color-accent" data-i18n="themeColorAccent"></label>
+              <input id="theme-color-accent" type="color" data-theme-color="accent" />
+            </div>
+            <div class="row">
+              <label for="theme-color-link" data-i18n="themeColorLink"></label>
+              <input id="theme-color-link" type="color" data-theme-color="link" />
+            </div>
+          </fieldset>
+          <p class="caution" id="theme-contrast" role="status" hidden><span class="caution-icon" data-icon="warning"></span><span class="caution-text"></span></p>
+          <div class="row" id="theme-builtin-hint">
+            <p class="hint" data-i18n="themeBuiltinHint"></p>
+          </div>
+          <div class="row" id="theme-own">
+            <label for="theme-name" data-i18n="themeName"></label>
+            <span class="row-end">
+              <input id="theme-name" type="text" maxlength="40" />
+              <button type="button" id="theme-delete" data-i18n="themeDelete"></button>
+            </span>
+          </div>
+        </section>
+
+        <section class="card" data-shows="theme.mode=css">
+          <header class="card-header"><span class="card-icon" data-icon="code"></span><h2 data-i18n="themeModeCss"></h2></header>
+          <p class="hint" data-i18n="themeCssHint"></p>
+          <textarea id="theme-css" class="code" data-setting="theme.css" rows="16" spellcheck="false" data-i18n-aria-label="themeModeCss"></textarea>
         </section>
       </div>
 

@@ -1,4 +1,6 @@
+import { isHexColor } from '../color';
 import type { ClickMode } from '../toggle';
+import { THEME_PRESETS } from './theme-presets';
 
 export type WheelModifier = 'ctrl' | 'shift' | 'alt' | 'rightButton';
 export type ReducedMotion = 'system' | 'on' | 'off';
@@ -19,6 +21,33 @@ export interface HotkeyBinding {
   action: string;
   hotkey: Hotkey;
 }
+
+/** Colors of a custom YouTube theme, as `#rrggbb`. */
+export interface ThemeColors {
+  background: string;
+  /** Raised surfaces: menus, dialogs, cards. */
+  surface: string;
+  text: string;
+  textSecondary: string;
+  /** Replaces YouTube's red (progress bar, logo, badges). */
+  accent: string;
+  link: string;
+}
+
+/** A theme the user made: a copy of another theme, with its own name and colors. */
+export interface UserTheme {
+  id: string;
+  name: string;
+  colors: ThemeColors;
+}
+
+/**
+ * - `off`: YouTube's own colors.
+ * - `accent`: the system's accent color replaces YouTube's red, on YouTube and in our pages.
+ * - `custom`: a built-in or own theme recolors YouTube.
+ * - `css`: the user's own CSS is added to YouTube.
+ */
+export type ThemeMode = 'off' | 'accent' | 'custom' | 'css';
 
 export interface Settings {
   ui: {
@@ -81,6 +110,14 @@ export interface Settings {
     /** Right click on YouTube's speaker icon switches between mono and stereo. */
     monoOnRightClick: boolean;
   };
+  theme: {
+    mode: ThemeMode;
+    /** Id of the theme in use: a built-in one (`THEME_PRESETS`) or one of `themes`. */
+    selected: string;
+    themes: UserTheme[];
+    /** Stored on this device only (storage.local), not synced; see store.ts. */
+    css: string;
+  };
 }
 
 const key = (k: string, mods: Partial<Omit<Hotkey, 'key'>> = {}): Hotkey => ({
@@ -140,6 +177,12 @@ export const DEFAULT_SETTINGS: Settings = {
     boostMax: 300,
     monoOnRightClick: true,
   },
+  theme: {
+    mode: 'off',
+    selected: 'midnight',
+    themes: [],
+    css: '',
+  },
 };
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
@@ -173,6 +216,34 @@ export const VOLUME_STEPS: readonly number[] = [1, 2, 5, 10, 20, 25];
 export const BOOST_MAX_MIN = 110;
 export const BOOST_MAX_MAX = 600;
 
+export const MAX_USER_THEMES = 20;
+export const THEME_NAME_MAX_LENGTH = 40;
+
+const THEME_COLOR_KEYS: readonly (keyof ThemeColors)[] = ['background', 'surface', 'text', 'textSecondary', 'accent', 'link'];
+
+/** The colors of the theme with this id (built-in or own), if it exists. */
+export function findTheme(s: Settings, id: string): ThemeColors | undefined {
+  return THEME_PRESETS.find((p) => p.id === id)?.colors ?? s.theme.themes.find((t) => t.id === id)?.colors;
+}
+
+function normalizeUserThemes(list: unknown[]): UserTheme[] {
+  const ids = new Set(THEME_PRESETS.map((p) => p.id));
+  const out: UserTheme[] = [];
+  for (const raw of list) {
+    if (!isPlainObject(raw) || typeof raw.id !== 'string' || !raw.id || ids.has(raw.id) || !isPlainObject(raw.colors)) continue;
+    const colors = raw.colors;
+    if (!THEME_COLOR_KEYS.every((k) => isHexColor(colors[k]))) continue;
+    ids.add(raw.id);
+    out.push({
+      id: raw.id,
+      name: typeof raw.name === 'string' ? raw.name.slice(0, THEME_NAME_MAX_LENGTH) : '',
+      colors: Object.fromEntries(THEME_COLOR_KEYS.map((k) => [k, (colors[k] as string).toLowerCase()])) as unknown as ThemeColors,
+    });
+    if (out.length === MAX_USER_THEMES) break;
+  }
+  return out;
+}
+
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const uniqueModifiers = (list: WheelModifier[]) => [...new Set(list)].filter((m) => WHEEL_MODIFIERS.includes(m));
 const isClickMode = (m: string) => ['toggle', 'fixed'].includes(m);
@@ -198,6 +269,9 @@ export function normalizeSettings(raw: unknown): Settings {
   s.volume.clickVolume = Math.round(clamp(s.volume.clickVolume, 0, 100));
   s.volume.boostMax = Math.round(clamp(s.volume.boostMax, BOOST_MAX_MIN, BOOST_MAX_MAX));
   s.player.hideDelay = clamp(s.player.hideDelay, HIDE_DELAY_MIN, HIDE_DELAY_MAX);
+  if (!['off', 'accent', 'custom', 'css'].includes(s.theme.mode)) s.theme.mode = DEFAULT_SETTINGS.theme.mode;
+  s.theme.themes = normalizeUserThemes(s.theme.themes);
+  if (!findTheme(s, s.theme.selected)) s.theme.selected = DEFAULT_SETTINGS.theme.selected;
   return s;
 }
 
