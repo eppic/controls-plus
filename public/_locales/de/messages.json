@@ -2,6 +2,15 @@
   "extName": {
     "message": "Controls Plus for YouTube™"
   },
+  "extNameMain": {
+    "message": "Controls"
+  },
+  "extNamePlus": {
+    "message": "Plus"
+  },
+  "extNameSuffix": {
+    "message": "for YouTube™"
+  },
   "extDescription": {
     "message": "Erweiterte Steuerung für den YouTube-Player: Geschwindigkeit per Mausrad, Tastenkürzel und mehr."
   },

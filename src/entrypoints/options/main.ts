@@ -10,12 +10,14 @@ import {
 } from '@/shared/settings/store';
 import { bindSettings } from '@/shared/ui/bind-settings';
 import { renderFeatureSections } from '@/shared/ui/feature-sections';
-import { renderIcons } from '@/shared/ui/icons';
+import { renderIcons, svgElement } from '@/shared/ui/icons';
 import { applyMotionClass, onSystemMotionChange } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
+import controlGuySvg from '@@/assets/control-guy.svg?raw';
 import { setupHotkeys } from './hotkeys';
 import './style.css';
 
+document.querySelector('.page-logo')!.replaceChildren(svgElement(controlGuySvg));
 renderFeatureSections();
 renderIcons();
 localizeDocument();

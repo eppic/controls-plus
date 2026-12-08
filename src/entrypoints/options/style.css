@@ -15,6 +15,27 @@ main,
   margin-bottom: 24px;
 }
 
+/* Mascot line art; follows the text color so it works in light and dark mode. */
+.page-logo {
+  flex: none;
+  width: 160px;
+  height: 160px;
+  color: var(--text);
+}
+.page-logo svg { display: block; width: 100%; height: 100%; }
+
+/* "Controls Plus" large with a red "Plus", "for YouTube™" on its own line below. */
+.page-title { line-height: 1.1; }
+.page-title-main { display: block; font-size: 64px; font-weight: 800; letter-spacing: -0.02em; }
+.page-title-plus { color: var(--accent); }
+.page-title-suffix { display: block; }
+
+@media (max-width: 560px) {
+  .page-logo { width: 96px; height: 96px; }
+  .page-title-main { font-size: 40px; }
+  .page-title-suffix { font-size: 20px; }
+}
+
 /* Page tabs, like YouTube's chips. */
 .tabs {
   display: flex;

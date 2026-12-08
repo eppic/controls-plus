@@ -977,7 +977,7 @@ try {
     await opts.waitForSelector('#speed-step option');
   };
 
-  await step('settings page header: favicon, large logo, name with ™; links and disclaimer at the bottom', async () => {
+  await step('settings page header: favicon, large control guy logo, large name with red Plus, "for YouTube™" below; links and disclaimer at the bottom', async () => {
     await resetSettings();
     await freshOptions();
     const info = await opts.evaluate(async () => {
@@ -987,9 +987,18 @@ try {
       const footer = document.querySelector('.page-footer');
       return {
         icon: svg.includes('<svg'),
-        logo: document.querySelector('.page-header img').getBoundingClientRect().width,
+        logo: document.querySelector('.page-header .page-logo svg')?.getBoundingClientRect().width ?? 0,
+        logoColor: getComputedStyle(document.querySelector('.page-header .page-logo svg path') ?? document.body).fill,
+        textColor: getComputedStyle(document.body).color,
         h1: h1.textContent,
         h1Size: parseFloat(getComputedStyle(h1).fontSize),
+        mainSize: parseFloat(getComputedStyle(h1.querySelector('.page-title-main')).fontSize),
+        suffixSize: parseFloat(getComputedStyle(h1.querySelector('.page-title-suffix')).fontSize),
+        suffixBelow:
+          h1.querySelector('.page-title-suffix').getBoundingClientRect().top >=
+          h1.querySelector('.page-title-main').getBoundingClientRect().bottom - 1,
+        plusColor: getComputedStyle(h1.querySelector('.page-title-plus')).color,
+        controlsColor: getComputedStyle(h1.querySelector('.page-title-main')).color,
         h2Size: parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize),
         footer: footer.querySelector('.hint').textContent.trim(),
         links: [...footer.querySelectorAll('.footer-links a')].map((a) => ({
@@ -1004,8 +1013,14 @@ try {
     });
     assert.ok(info.icon, 'favicon loads');
     assert.ok(info.logo >= 150, `large logo (${info.logo}px)`);
+    assert.equal(info.logoColor, info.textColor, 'logo follows the text color (light and dark mode)');
     assert.equal(info.h1, 'Controls Plus for YouTube™');
     assert.ok(info.h1Size > info.h2Size * 1.5, 'heading larger than the card titles');
+    assert.ok(info.mainSize >= info.suffixSize * 2, `"Controls Plus" much larger (${info.mainSize}px vs ${info.suffixSize}px)`);
+    assert.equal(info.suffixSize, info.h1Size, '"for YouTube™" keeps the heading size');
+    assert.ok(info.suffixBelow, '"for YouTube™" on its own line below');
+    assert.equal(info.plusColor, 'rgb(255, 0, 51)', '"Plus" in the accent red');
+    assert.notEqual(info.controlsColor, info.plusColor, '"Controls" in the text color');
     assert.match(info.footer, /^Not affiliated with or endorsed by YouTube or Google/);
     assert.ok(info.footerLast, 'notice below everything else');
     assert.deepEqual(info.links, [
