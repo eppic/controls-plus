@@ -8,6 +8,11 @@ Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage na
 - Keep Android support possible (no desktop-only APIs without a fallback).
 - Every new feature comes with unit tests (Vitest, `tests/*.test.ts`) and steps in the browser test (`tests/browser.mjs`).
 
+## Testing
+- During normal work run only `pnpm test` and `pnpm exec tsc --noEmit`.
+- Run the browser test (`pnpm test:browser`, several minutes) only when asked, or once a feature is finished (before commit, push or merge).
+- Even then run only the relevant steps: `ONLY='<regex on step names>' pnpm test:browser`. The full suite only when explicitly asked.
+
 ## Design
 - Player controls look and behave like native YouTube controls (reuse YouTube's classes, sizes, tooltips where possible). No own visual style.
 - Settings page and popup look like YouTube: red accents, light and dark mode. Plain, no decoration.
