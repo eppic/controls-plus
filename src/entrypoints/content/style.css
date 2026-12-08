@@ -102,15 +102,27 @@
   transition: none;
 }
 
-/* Toast: built from YouTube's tooltip classes, so YouTube styles it. We only position it. */
+/* Toast: built from YouTube's classes, so YouTube styles it. We only position it. */
 .yontrols-toast {
   position: absolute;
   pointer-events: none;
+}
+
+/* Above a control: YouTube's tooltip. It slides between positions; ours jumps. */
+.yontrols-toast--tooltip {
   max-width: 300px;
+  transition: none !important;
+}
+
+/* Centered near the top: YouTube's message for the arrow keys, a bit lower (below the title).
+   Without YouTube's 1 s fade-out: the toast duration setting decides. */
+.html5-video-player > .yontrols-toast--center {
+  top: 15%;
+  animation: none !important;
 }
 
 /* YouTube's own tooltip (e.g. of a hovered button) would sit in the same spot: ours wins while shown. */
-.html5-video-player:has(> .yontrols-toast:not([hidden])) .ytp-tooltip:not(.yontrols-toast) {
+.html5-video-player:has(> .yontrols-toast--tooltip:not([hidden])) .ytp-tooltip:not(.yontrols-toast) {
   visibility: hidden !important;
 }
 

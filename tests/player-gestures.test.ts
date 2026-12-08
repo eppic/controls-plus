@@ -73,6 +73,20 @@ describe('onPlayerWheel', () => {
     expect(steps).toEqual([]);
   });
 
+  it('tells whether the wheel was over the control or elsewhere on the player', () => {
+    const where: boolean[] = [];
+    onPlayerWheel(ac.signal, {
+      hotSelector: () => '.hot',
+      modifiers: () => ['ctrl'],
+      input: () => DEFAULT_SETTINGS.input,
+      onStep: (_dir, _p, onControl) => where.push(onControl),
+    });
+    wheel(hot);
+    wheel(hot, { ctrlKey: true });
+    wheel(video, { ctrlKey: true });
+    expect(where).toEqual([true, true, false]);
+  });
+
   it('the first handler wins when two use the same modifiers', () => {
     const first = setup();
     const second = setup();

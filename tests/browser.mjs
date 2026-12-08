@@ -197,7 +197,7 @@ try {
   await step('hover shows a native-style tooltip with speed and shortcut', async () => {
     await hoverButton();
     const tip = await page.evaluate(() => {
-      const t = document.querySelector('.yontrols-toast');
+      const t = document.querySelector('.yontrols-toast--tooltip');
       const bottom = t.querySelector('.ytp-tooltip-bottom-text');
       return {
         hidden: t.hidden,
@@ -501,13 +501,18 @@ try {
   const toastState = () =>
     page.evaluate(() => {
       const player = document.querySelector('#movie_player');
-      const t = player.querySelector(':scope > .yontrols-toast');
+      // The visible one: tooltip at a control, or the message centered near the top.
+      const t = [...player.querySelectorAll(':scope > .yontrols-toast')].find((x) => !x.hidden) ?? null;
       const rect = (el) => el && JSON.parse(JSON.stringify(el.getBoundingClientRect()));
       return {
         visible: !!t && !t.hidden && t.getClientRects().length > 0,
         center: !!t?.classList.contains('yontrols-toast--center'),
-        text: t?.querySelector('.ytp-tooltip-text').textContent,
-        toast: rect(t),
+        text: t?.querySelector('.yontrols-toast-text').textContent,
+        style: t && (() => {
+          const box = getComputedStyle(t.querySelector('.ytp-bezel-text, .ytp-tooltip-text-wrapper'));
+          return { font: parseFloat(box.fontSize), animation: getComputedStyle(t).animationName };
+        })(),
+        toast: rect(t?.querySelector('.ytp-bezel-text') ?? t),
         button: rect(player.querySelector('.yontrols-speed-button')),
         player: rect(player),
       };
@@ -682,23 +687,78 @@ try {
     await closeMenu();
   });
 
-  await step('toast above the button, centered while the controls are hidden', async () => {
+  await step('toast: hotkeys show it centered near the top, also while the controls show; at the button only with the mouse on it', async () => {
     await play();
     await showControls();
+    assert.equal(await controlsHidden(), false, 'controls shown');
+    await blur();
     await press('d');
     let t = await toastState();
-    assert.ok(t.visible && !t.center, 'shown at the button');
+    assert.ok(t.visible && t.center, 'centered while the controls show');
+    assert.ok(Math.abs(t.toast.left + t.toast.width / 2 - (t.player.left + t.player.width / 2)) < 2, 'horizontally centered');
+    const top = (t.toast.top - t.player.top) / t.player.height;
+    assert.ok(top > 0.12 && top < 0.2, `a bit below the top (${top.toFixed(3)})`);
+    await shot('toast-center');
+    await hoverButton();
+    await blur();
+    await press('s');
+    t = await toastState();
+    assert.ok(t.visible && !t.center, 'with the mouse on the button: at the button');
     assert.ok(t.toast.bottom <= t.button.top, 'above the button');
     assert.ok(t.toast.left < t.button.right && t.toast.right > t.button.left, 'over the button');
     await shot('toast-button');
     await page.mouse.move(700, 20); // leave the player: YouTube hides the controls
     await page.waitForFunction(() => document.querySelector('#movie_player').classList.contains('ytp-autohide'), { timeout: 5000 });
-    await press('s');
+    await press('d');
     t = await toastState();
-    assert.ok(t.visible && t.center, 'centered');
-    assert.ok(Math.abs(t.toast.left + t.toast.width / 2 - (t.player.left + t.player.width / 2)) < 2, 'horizontally centered');
-    assert.ok(t.toast.top - t.player.top < t.player.height * 0.2, 'near the top');
-    await shot('toast-center');
+    assert.ok(t.visible && t.center, 'centered while the controls are hidden');
+  });
+
+  await step('toast: the centered message looks like YouTube\'s own for the arrow keys, which replaces it', async () => {
+    await play();
+    const look = (sel) =>
+      page.evaluate((x) => {
+        const cs = getComputedStyle(document.querySelector(x));
+        return ['fontSize', 'fontFamily', 'color', 'backgroundColor', 'padding', 'borderRadius'].map((k) => cs[k]).join(' | ');
+      }, sel);
+    await page.evaluate(() => document.querySelector('#movie_player').focus());
+    await press('ArrowDown');
+    const youtube = await look('#movie_player .ytp-bezel-text-wrapper:not(.yontrols-toast) .ytp-bezel-text');
+    await blur();
+    await press('d');
+    let t = await toastState();
+    assert.ok(t.visible && t.center);
+    assert.equal(await look('#movie_player .yontrols-toast--center .ytp-bezel-text'), youtube, 'same look');
+    assert.equal(t.style.animation, 'none', 'no fade-out of its own: the toast duration decides');
+    await page.evaluate(() => document.querySelector('#movie_player').focus());
+    await press('ArrowUp');
+    t = await toastState();
+    assert.ok(!t.visible, 'YouTube\'s message replaces ours');
+    await blur();
+  });
+
+  await step('toast: wheel over the button at the button, Ctrl + wheel on the video centered, also after moving the mouse', async () => {
+    await play();
+    await showControls();
+    await wheelSteps('.yontrols-speed-button', 1);
+    let t = await toastState();
+    assert.ok(t.visible && !t.center && t.toast.bottom <= t.button.top, 'at the button');
+    await showControls();
+    assert.equal(await controlsHidden(), false, 'controls shown');
+    await wheelSteps('#movie_player video', 1, { ctrlKey: true });
+    t = await toastState();
+    assert.ok(t.visible && t.center, 'centered while the controls show');
+    const top = (t.toast.top - t.player.top) / t.player.height;
+    assert.ok(top > 0.12 && top < 0.2, `a bit below the top (${top.toFixed(3)})`);
+    await showControls();
+    await wheelSteps('#movie_player video', -1, { ctrlKey: true });
+    t = await toastState();
+    assert.ok(t.visible && t.center, 'still centered after moving the mouse');
+    await wheelSteps('.yontrols-speed-button', 1);
+    assert.equal((await toastState()).center, false, 'at the button again');
+    const transition = await page.evaluate(() => getComputedStyle(document.querySelector('.yontrols-toast--tooltip')).transitionDuration);
+    assert.ok(transition.split(',').every((d) => parseFloat(d) === 0), `jumps between positions, no slide (${transition})`);
+    await shot('toast-wheel-center');
   });
 
   block('hotkeys, navigation, player modes');
