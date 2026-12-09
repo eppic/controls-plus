@@ -1,14 +1,14 @@
-import { activeBindings } from '@/shared/hotkeys/bindings';
-import { formatHotkey } from '@/shared/hotkeys/hotkey';
+import { shortcutLabel } from '@/shared/hotkeys/bindings';
 import { formatNumber, t } from '@/shared/i18n';
 import { svg } from '@/shared/dom';
 import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gestures';
-import { ValueMemory } from '@/shared/memory';
+import { ValueMemory, numberIn } from '@/shared/memory';
 import { addPlayerButton, createPlayerButton } from '@/shared/player/buttons';
 import {
   currentPlaylistId,
   currentVideoKey,
   getActivePlayer,
+  getActiveVideo,
   isMainVideo,
   videoOf,
 } from '@/shared/player/player';
@@ -17,7 +17,16 @@ import { hideToast, showToast } from '@/shared/ui/toast';
 import type { Feature, FeatureContext } from '../types';
 import gaugeSvg from './gauge.svg?raw';
 import { speedInfo } from './info';
-import { GAUGE_MAX_SPEED, clampSpeed, clickTarget, needleAngle, speedForNewVideo, stepSpeed } from './logic';
+import {
+  GAUGE_MAX_SPEED,
+  MAX_SPEED,
+  MIN_SPEED,
+  clampSpeed,
+  clickTarget,
+  needleAngle,
+  speedForNewVideo,
+  stepSpeed,
+} from './logic';
 
 const BUTTON_CLASS = 'yontrols-speed-button';
 /** A rate change this soon after using YouTube's own controls is accepted as the user's choice. */
@@ -35,7 +44,6 @@ export const speedFeature: Feature = {
 };
 
 const formatSpeed = (s: number) => `${formatNumber(s)}×`;
-const validSpeed = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);
 
 class SpeedController {
   private desired: number;
@@ -45,7 +53,7 @@ class SpeedController {
   private reapplyTimes: number[] = [];
   private lastYouTubeInput = -Infinity;
   private removeButton: (() => void) | null = null;
-  private readonly memory = new ValueMemory('yontrols.speed', 'yontrols.speed.global', validSpeed);
+  private readonly memory = new ValueMemory('yontrols.speed', 'yontrols.speed.global', numberIn(MIN_SPEED, MAX_SPEED));
   /** False until the remembered global speed is loaded. */
   private ready = false;
 
@@ -86,22 +94,19 @@ class SpeedController {
     window.addEventListener('keydown', (e) => (e.key === '<' || e.key === '>') && this.markYouTubeInput(), capture);
 
     const step = (dir: number) => () => this.setSpeed(stepSpeed(this.desired, dir, this.ctx.settings.speed.step));
-    const unregister = [
-      hotkeys.register('speed.increase', step(1)),
-      hotkeys.register('speed.decrease', step(-1)),
-      hotkeys.register('speed.toggle', () => this.toggle()),
-      hotkeys.register('speed.default', () => this.setSpeed(this.ctx.settings.speed.defaultSpeed)),
-    ];
+    hotkeys.registerAll(signal, {
+      'speed.increase': step(1),
+      'speed.decrease': step(-1),
+      'speed.toggle': () => this.toggle(),
+      'speed.default': () => this.setSpeed(this.ctx.settings.speed.defaultSpeed),
+    });
 
     this.ctx.onSettingsChange(() => {
       this.syncButton();
       this.updateButtons();
     });
     onSystemMotionChange(() => this.updateButtons(), signal);
-    signal.addEventListener('abort', () => {
-      unregister.forEach((u) => u());
-      this.removeButton?.();
-    });
+    signal.addEventListener('abort', () => this.removeButton?.());
 
     this.syncButton();
     void this.memory.init(signal).then(() => {
@@ -116,7 +121,7 @@ class SpeedController {
   }
 
   /** Applies the new-video rules when the shown video changed, then enforces the speed. */
-  private checkVideo(video = this.activeVideo()): void {
+  private checkVideo(video = getActiveVideo()): void {
     if (!video || !this.ready) return;
     const key = currentVideoKey();
     if (key !== this.videoKey) {
@@ -154,11 +159,6 @@ class SpeedController {
     this.setSpeed(this.ctx.settings.speed.defaultSpeed);
   }
 
-  private clickShortcut(): string | null {
-    const binding = activeBindings(this.ctx.settings).find((b) => b.action === CLICK_ACTION);
-    return binding ? formatHotkey(binding.hotkey) : null;
-  }
-
   /**
    * At the button for input on it (wheel, click, hover) as "Speed: 1.5×" with the shortcut,
    * otherwise centered near the top of the player as just "1.5×".
@@ -169,7 +169,7 @@ class SpeedController {
       anchor: atButton ? player.querySelector<HTMLElement>(`.${BUTTON_CLASS}`) : null,
       anchorText: t('speedTooltip', speed),
       persistent,
-      shortcut: this.clickShortcut(),
+      shortcut: shortcutLabel(this.ctx.settings, CLICK_ACTION),
     });
   }
 
@@ -195,12 +195,7 @@ class SpeedController {
     }
   }
 
-  private activeVideo(): HTMLVideoElement | null {
-    const player = getActivePlayer();
-    return player ? videoOf(player) : null;
-  }
-
-  private apply(video: HTMLVideoElement | null = this.activeVideo()): void {
+  private apply(video: HTMLVideoElement | null = getActiveVideo()): void {
     if (!video || Math.abs(video.playbackRate - this.desired) < 0.001) return;
     try {
       video.playbackRate = this.desired;

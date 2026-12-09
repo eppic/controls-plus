@@ -27,6 +27,12 @@ export class HotkeyDispatcher {
     };
   }
 
+  /** Registers several actions at once; they are removed again when `signal` aborts. */
+  registerAll(signal: AbortSignal, handlers: Record<string, ActionHandler>): void {
+    const unregister = Object.entries(handlers).map(([action, handler]) => this.register(action, handler));
+    signal.addEventListener('abort', () => unregister.forEach((u) => u()));
+  }
+
   start(signal: AbortSignal): void {
     window.addEventListener('keydown', (e) => this.onKeydown(e), { capture: true, signal });
   }

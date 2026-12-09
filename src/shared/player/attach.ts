@@ -1,4 +1,5 @@
 import { PLAYER_SELECTOR } from './player';
+import { onPlayersChanged } from './watch';
 
 export interface PlayerElementSpec {
   /** Unique id; the element gets `data-yontrols-attached="<id>"`. */
@@ -14,28 +15,16 @@ export interface PlayerElementSpec {
  */
 export function attachToPlayers(spec: PlayerElementSpec): () => void {
   const selector = `[data-yontrols-attached="${spec.id}"]`;
-  let scheduled = false;
-
-  const ensure = () => {
-    scheduled = false;
+  const stop = onPlayersChanged(() => {
     for (const player of document.querySelectorAll<HTMLElement>(PLAYER_SELECTOR)) {
       if (player.querySelector(selector)) continue;
       const el = spec.create(player);
       el.dataset.yontrolsAttached = spec.id;
       spec.place(player, el);
     }
-  };
-  const schedule = () => {
-    if (scheduled) return;
-    scheduled = true;
-    requestAnimationFrame(ensure);
-  };
-
-  const observer = new MutationObserver(schedule);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
-  schedule();
+  });
   return () => {
-    observer.disconnect();
+    stop();
     for (const el of document.querySelectorAll(selector)) el.remove();
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeBindings, blockedKeys, CONTROLS_PLUS_HOTKEYS, hotkeyEntries } from '@/shared/hotkeys/bindings';
+import { activeBindings, blockedKeys, CONTROLS_PLUS_HOTKEYS, hotkeyEntries, shortcutLabel } from '@/shared/hotkeys/bindings';
 import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
 import { formatHotkey, hotkeyFromEvent, plainKey, sameHotkey } from '@/shared/hotkeys/hotkey';
 import { YOUTUBE_SHORTCUTS } from '@/shared/hotkeys/youtube-shortcuts';
@@ -101,6 +101,15 @@ describe('priority', () => {
   });
 });
 
+describe('shortcutLabel', () => {
+  it('shows the key in effect for an action, the own one first', () => {
+    expect(shortcutLabel(settings(), 'speed.toggle')).toBe('R');
+    expect(shortcutLabel(settings([{ action: 'speed.toggle', hotkey: h('t', { ctrl: true }) }]), 'speed.toggle')).toBe('Ctrl+T');
+    expect(shortcutLabel(settings([], ['speed.toggle']), 'speed.toggle')).toBeNull();
+    expect(shortcutLabel(settings(), 'volume.toggle')).toBeNull();
+  });
+});
+
 describe('HotkeyDispatcher', () => {
   const bindings: HotkeyBinding[] = [{ action: 'test', hotkey: h('d') }];
 
@@ -113,6 +122,17 @@ describe('HotkeyDispatcher', () => {
     expect(d.onKeydown(e)).toBe(true);
     expect(ran).toBe(1);
     expect(e.defaultPrevented).toBe(true);
+  });
+  it('registers several actions until the signal aborts', () => {
+    const ran: string[] = [];
+    const d = new HotkeyDispatcher(() => [...bindings, { action: 'other', hotkey: h('x') }], () => true);
+    const ac = new AbortController();
+    d.registerAll(ac.signal, { test: () => ran.push('test'), other: () => ran.push('other') });
+    expect(d.onKeydown(kev('d'))).toBe(true);
+    expect(d.onKeydown(kev('x'))).toBe(true);
+    ac.abort();
+    expect(d.onKeydown(kev('d'))).toBe(false);
+    expect(ran).toEqual(['test', 'other']);
   });
   it('does nothing while typing in an input', () => {
     let ran = 0;
