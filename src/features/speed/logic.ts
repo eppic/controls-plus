@@ -1,8 +1,7 @@
-import type { Settings } from '@/shared/settings/schema';
+import { NUMBER_RANGES, type Settings } from '@/shared/settings/schema';
 import { toggleTarget } from '@/shared/toggle';
 
-export const MIN_SPEED = 0.1;
-export const MAX_SPEED = 16;
+export const { min: MIN_SPEED, max: MAX_SPEED } = NUMBER_RANGES['speed.defaultSpeed'];
 /** Speed at which the gauge needle is fully right and the shake starts. */
 export const GAUGE_MAX_SPEED = 4;
 const NEEDLE_MAX_ANGLE = 85;

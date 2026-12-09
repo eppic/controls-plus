@@ -72,7 +72,7 @@
           </div>
           <div class="row">
             <label for="speed-default" data-i18n="speedDefault"></label>
-            <input id="speed-default" type="number" min="0.1" max="16" step="0.05" data-setting="speed.defaultSpeed" />
+            <input id="speed-default" type="number" data-setting="speed.defaultSpeed" />
           </div>
           <div class="row">
             <div>
@@ -105,7 +105,7 @@
             <label class="choice">
               <input type="radio" name="click-mode" value="fixed" data-setting="speed.clickMode" />
               <span data-i18n="speedClickFixed"></span>
-              <input type="number" min="0.1" max="16" step="0.05" data-setting="speed.clickSpeed" data-i18n-aria-label="speedClickFixed" />
+              <input type="number" data-setting="speed.clickSpeed" data-i18n-aria-label="speedClickFixed" />
             </label>
             <p class="hint" data-i18n="speedClickFixedHint"></p>
           </div>
@@ -141,7 +141,7 @@
           <fieldset data-requires="volume.customDefault">
             <div class="row">
               <label for="volume-default" data-i18n="volumeDefault"></label>
-              <input id="volume-default" type="number" min="0" max="100" step="1" data-setting="volume.defaultVolume" />
+              <input id="volume-default" type="number" data-setting="volume.defaultVolume" />
             </div>
           </fieldset>
           <div class="row">
@@ -165,7 +165,7 @@
             <label class="choice">
               <input type="radio" name="volume-click-mode" value="fixed" data-setting="volume.clickMode" />
               <span data-i18n="volumeClickFixed"></span>
-              <input type="number" min="0" max="100" step="1" data-setting="volume.clickVolume" data-i18n-aria-label="volumeClickFixed" />
+              <input type="number" data-setting="volume.clickVolume" data-i18n-aria-label="volumeClickFixed" />
             </label>
             <p class="hint" data-i18n="volumeClickFixedHint"></p>
           </div>
@@ -194,7 +194,7 @@
           <fieldset data-requires="volume.boost">
             <div class="row">
               <label for="volume-boost-max" data-i18n="volumeBoostMax"></label>
-              <input id="volume-boost-max" type="number" min="110" max="600" step="10" data-setting="volume.boostMax" />
+              <input id="volume-boost-max" type="number" data-setting="volume.boostMax" />
             </div>
           </fieldset>
           <label class="row">
@@ -228,14 +228,14 @@
               <label for="toast-duration" data-i18n="uiToastDuration"></label>
               <p class="hint" data-i18n="uiToastDurationHint"></p>
             </div>
-            <input id="toast-duration" type="number" min="300" max="10000" step="100" data-setting="ui.toastDuration" />
+            <input id="toast-duration" type="number" data-setting="ui.toastDuration" />
           </div>
           <div class="row">
             <div>
               <label for="trackpad-threshold" data-i18n="inputTrackpadThreshold"></label>
               <p class="hint" data-i18n="inputTrackpadHint"></p>
             </div>
-            <input id="trackpad-threshold" type="number" min="5" max="500" step="5" data-setting="input.trackpadThreshold" />
+            <input id="trackpad-threshold" type="number" data-setting="input.trackpadThreshold" />
           </div>
           <label class="row">
             <div>
@@ -247,7 +247,7 @@
           <fieldset data-requires="player.customHideDelay">
             <div class="row">
               <label for="hide-delay" data-i18n="playerHideDelay"></label>
-              <input id="hide-delay" type="number" min="100" max="10000" step="100" data-setting="player.hideDelay" />
+              <input id="hide-delay" type="number" data-setting="player.hideDelay" />
             </div>
           </fieldset>
         </section>

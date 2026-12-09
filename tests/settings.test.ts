@@ -1,5 +1,14 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, getPath, MAX_CUSTOM_HOTKEYS, normalizeSettings, setPath } from '@/shared/settings/schema';
+import {
+  clampToRange,
+  DEFAULT_SETTINGS,
+  getPath,
+  MAX_CUSTOM_HOTKEYS,
+  normalizeSettings,
+  NUMBER_RANGES,
+  setPath,
+} from '@/shared/settings/schema';
 import { exportSettings, loadSettings, parseSettingsExport, saveSettings } from '@/shared/settings/store';
 
 describe('normalizeSettings', () => {
@@ -41,6 +50,38 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ player: { hideDelay: 5 } }).player.hideDelay).toBe(100);
     expect(normalizeSettings({ player: { hideDelay: 99999 } }).player.hideDelay).toBe(10000);
     expect(normalizeSettings({ player: { hideDelay: 700 } }).player.hideDelay).toBe(700);
+  });
+  it('clamps every numeric setting on import, also those only limited by the page before', () => {
+    const s = normalizeSettings({
+      ui: { toastDuration: 0 },
+      input: { trackpadThreshold: -3 },
+      speed: { defaultSpeed: 99, clickSpeed: 0 },
+    });
+    expect(s.ui.toastDuration).toBe(300);
+    expect(s.input.trackpadThreshold).toBe(5);
+    expect(s.speed.defaultSpeed).toBe(16);
+    expect(s.speed.clickSpeed).toBe(0.1);
+  });
+  it('keeps every default within its range', () => {
+    for (const [path, range] of Object.entries(NUMBER_RANGES)) {
+      const value = getPath(DEFAULT_SETTINGS, path);
+      expect(clampToRange(value as number, range), path).toBe(value);
+    }
+  });
+  it('rounds to the decimals of the step', () => {
+    expect(clampToRange(1.234, { min: 0.1, max: 16, step: 0.05 })).toBe(1.23);
+    expect(clampToRange(42.6, { min: 0, max: 100, step: 1 })).toBe(43);
+  });
+  it('has a range for every number field of the settings page', () => {
+    const html = readFileSync('src/entrypoints/options/index.html', 'utf8');
+    const paths = [...html.matchAll(/<input[^>]*type="number"[^>]*data-setting="([^"]+)"/g)].map((m) => m[1]);
+    expect(paths.length).toBeGreaterThan(0);
+    for (const path of paths) expect(Object.keys(NUMBER_RANGES)).toContain(path);
+  });
+  it('rejects unknown theme modes and button positions', () => {
+    expect(normalizeSettings({ theme: { mode: 'neon' } }).theme.mode).toBe('off');
+    expect(normalizeSettings({ player: { buttonPosition: 'left' } }).player.buttonPosition).toBe('first');
+    expect(normalizeSettings({ speed: { onNewVideo: 'youtube' } }).speed.onNewVideo).toBe('default');
   });
   it('migrates the old "keep" option to per-tab', () => {
     expect(normalizeSettings({ speed: { onNewVideo: 'keep' } }).speed.onNewVideo).toBe('tab');

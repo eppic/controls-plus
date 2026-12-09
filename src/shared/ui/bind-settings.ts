@@ -1,11 +1,11 @@
-import { getPath, setPath, type Settings } from '../settings/schema';
+import { getPath, NUMBER_RANGES, setPath, type NumberRange, type Settings } from '../settings/schema';
 
 /**
  * Two-way binds form controls marked with `data-setting="<path>"` to the settings.
  *
  * - checkbox without `value`: boolean
  * - checkbox with `value`: membership in an array
- * - number input: number (clamped to min/max)
+ * - number input: number, clamped to its range in `NUMBER_RANGES` (which also sets min/max/step)
  * - select / radio / text / textarea: string, or number if the stored value is a number
  *
  * Elements with `data-requires="<condition>"` are disabled while the condition is false,
@@ -28,6 +28,14 @@ export function bindSettings(
   save: (s: Settings) => void,
 ): (s: Settings) => void {
   const controls = [...root.querySelectorAll<Control>('[data-setting]')];
+  const ranges: Record<string, NumberRange | undefined> = NUMBER_RANGES;
+  for (const el of controls) {
+    const range = ranges[el.dataset.setting!];
+    if (!(el instanceof HTMLInputElement) || el.type !== 'number' || !range) continue;
+    el.min = String(range.min);
+    el.max = String(range.max);
+    el.step = String(range.step);
+  }
 
   const read = (el: Control, current: unknown): unknown => {
     if (el instanceof HTMLInputElement && el.type === 'checkbox') {

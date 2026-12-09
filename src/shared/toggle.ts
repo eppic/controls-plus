@@ -1,4 +1,5 @@
-export type ClickMode = 'toggle' | 'fixed';
+export const CLICK_MODES = ['toggle', 'fixed'] as const;
+export type ClickMode = (typeof CLICK_MODES)[number];
 
 /**
  * Target of a "toggle" action (button click, modifier click, hotkey), or null to do nothing.

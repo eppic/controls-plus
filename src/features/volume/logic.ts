@@ -1,4 +1,4 @@
-import type { Settings } from '@/shared/settings/schema';
+import { NUMBER_RANGES, type Settings } from '@/shared/settings/schema';
 import { toggleTarget } from '@/shared/toggle';
 
 /** YouTube's own maximum; above it the booster amplifies. */
@@ -6,7 +6,7 @@ export const FULL_VOLUME = 100;
 /** Below this volume, fine steps change by 1. */
 export const FINE_BELOW = 10;
 /** Highest volume ever stored (the boost maximum's upper limit). */
-export const MAX_STORED_VOLUME = 600;
+export const MAX_STORED_VOLUME = NUMBER_RANGES['volume.boostMax'].max;
 
 /** Highest volume the settings allow: 100 %, or the boost maximum while the booster is on. */
 export const maxVolume = (s: Settings['volume']) => (s.boost ? s.boostMax : FULL_VOLUME);
