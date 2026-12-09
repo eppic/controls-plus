@@ -26,6 +26,18 @@
   "playerSettingsInContextMenu": {
     "message": "Show “Controls Plus Settings” in the player's right-click menu"
   },
+  "playerButtonPosition": {
+    "message": "Position of the player buttons"
+  },
+  "playerButtonPositionHint": {
+    "message": "Relative to buttons of other extensions, like SponsorBlock"
+  },
+  "playerButtonPositionFirst": {
+    "message": "Left of other extensions"
+  },
+  "playerButtonPositionYoutube": {
+    "message": "Next to YouTube’s buttons"
+  },
   "openSettings": {
     "message": "Open settings"
   },

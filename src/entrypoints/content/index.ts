@@ -5,6 +5,7 @@ import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
 import { installContextMenuGuard } from '@/shared/input/context-menu';
 import { OPEN_SETTINGS_ACTION, openSettings } from '@/shared/open-settings';
 import { installControlsAutohide } from '@/shared/player/autohide';
+import { setPlayerButtonPosition } from '@/shared/player/buttons';
 import { getActivePlayer } from '@/shared/player/player';
 import { installSettingsMenuItem } from '@/shared/player/settings-menu-item';
 import type { Settings } from '@/shared/settings/schema';
@@ -64,9 +65,11 @@ export default defineContentScript({
       }
     };
 
+    setPlayerButtonPosition(settings.player.buttonPosition);
     syncFeatures();
     const unwatch = watchSettings((s) => {
       settings = s;
+      setPlayerButtonPosition(s.player.buttonPosition);
       syncFeatures();
       for (const listener of settingsListeners) listener(s);
     });

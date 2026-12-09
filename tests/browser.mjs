@@ -746,6 +746,34 @@ try {
     await resetSettings();
   });
 
+  await step('player buttons: left of other extensions\' buttons by default, next to YouTube\'s as an option', async () => {
+    // Like SponsorBlock and Enhancer for YouTube: a button at the start of the right controls.
+    await page.evaluate(() => {
+      const right = document.querySelector('#movie_player .ytp-right-controls');
+      const other = Object.assign(document.createElement('button'), { id: 'other-extension', className: 'ytp-button' });
+      right.insertBefore(other, right.firstChild);
+    });
+    await sleep(300);
+    const layout = () =>
+      page.evaluate(() => {
+        const x = (sel) => document.querySelector(`#movie_player ${sel}`).getBoundingClientRect().x;
+        return { ours: x('.yontrols-speed-button'), other: x('#other-extension'), youtube: x('.ytp-settings-button') };
+      });
+    let l = await layout();
+    assert.ok(l.ours < l.other && l.other < l.youtube, `first: ${JSON.stringify(l)}`);
+    await shot('button-position-first');
+    await changeSettings((s) => {
+      s.player = { buttonPosition: 'youtube' };
+    });
+    l = await layout();
+    assert.ok(l.other < l.ours && l.ours < l.youtube, `youtube: ${JSON.stringify(l)}`);
+    await shot('button-position-youtube');
+    await resetSettings();
+    l = await layout();
+    assert.ok(l.ours < l.other, `back to first: ${JSON.stringify(l)}`);
+    await page.evaluate(() => document.getElementById('other-extension').remove());
+  });
+
   await step('"open player menu on release" off: menu opens on press', async () => {
     await changeSettings((s) => {
       s.input = { contextMenuOnRelease: false };
