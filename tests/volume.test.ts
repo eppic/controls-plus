@@ -23,6 +23,10 @@ describe('toggleTarget', () => {
     expect(toggleTarget(70, 100, 40, 'fixed', 30)).toBe(30);
     expect(toggleTarget(30, 100, 40, 'fixed', 30)).toBe(100);
   });
+  it('fixed-stay mode jumps to the fixed value and stays there', () => {
+    expect(toggleTarget(70, 100, 40, 'fixedStay', 30)).toBe(30);
+    expect(toggleTarget(30, 100, 40, 'fixedStay', 30)).toBe(30);
+  });
 });
 
 describe('stepVolume', () => {

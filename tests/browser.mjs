@@ -327,7 +327,7 @@ try {
     await sleep(500);
   });
 
-  await step('settings changes apply live (step size, fixed click speed)', async () => {
+  await step('settings changes apply live (step size, fixed click speed, fixed and stay)', async () => {
     await setSettings((s) => {
       s.speed = { ...s.speed, step: 0.25, clickMode: 'fixed', clickSpeed: 2 };
     });
@@ -336,6 +336,20 @@ try {
     assert.equal(await rate(), 1.15);
     await clickButton();
     assert.equal(await rate(), 2);
+    await clickButton();
+    assert.equal(await rate(), 1);
+    await setSettings((s) => {
+      s.speed = { ...s.speed, clickMode: 'fixedStay' };
+    });
+    await sleep(500);
+    await clickButton();
+    assert.equal(await rate(), 2);
+    await clickButton();
+    assert.equal(await rate(), 2, 'second click stays at the fixed speed');
+    await setSettings((s) => {
+      s.speed = { ...s.speed, clickMode: 'fixed' };
+    });
+    await sleep(500);
     await clickButton();
     assert.equal(await rate(), 1);
   });
@@ -791,9 +805,9 @@ try {
     await page.evaluate(() => document.getElementById('other-extension').remove());
   });
 
-  await step('"open player menu on release" off: menu opens on press', async () => {
+  await step('no right-button modifier anywhere: menu opens on press', async () => {
     await changeSettings((s) => {
-      s.input = { contextMenuOnRelease: false };
+      s.volume = { wheelModifiers: ['shift'] };
     });
     const c = await videoCenter();
     await page.mouse.move(c.x, c.y);
@@ -1618,7 +1632,7 @@ try {
     await resetSettings();
   });
 
-  await step('volume card: default and booster maximum greyed out until switched on; same modifiers as speed warn', async () => {
+  await step('volume card: default, booster maximum and fixed click values greyed out until chosen; same modifiers as speed warn', async () => {
     await resetSettings();
     await freshOptions();
     const steps = await opts.evaluate(() => [...document.querySelectorAll('#volume-step option')].map((o) => [o.value, o.textContent]));
@@ -1627,6 +1641,12 @@ try {
     assert.equal(await disabled('#volume-default'), true);
     assert.equal(await disabled('#volume-boost-max'), true);
     assert.equal(await disabled('#speed-default'), true, 'speed: same pattern');
+    assert.equal(await disabled('#speed-click-value'), true, 'fixed speed greyed out while toggling');
+    assert.equal(await disabled('#volume-click-value'), true, 'fixed volume greyed out while toggling');
+    await opts.click('input[data-setting="speed.clickMode"][value="fixedStay"]');
+    await opts.click('input[data-setting="volume.clickMode"][value="fixed"]');
+    assert.equal(await disabled('#speed-click-value'), false);
+    assert.equal(await disabled('#volume-click-value'), false);
     await opts.click('input[data-setting="volume.customDefault"]');
     await opts.click('input[data-setting="volume.boost"]');
     await opts.click('input[data-setting="speed.customDefault"]');
@@ -1666,6 +1686,8 @@ try {
     assert.equal(s.volume.customDefault, true);
     assert.equal(s.volume.boost, true);
     assert.equal(s.speed.customDefault, true);
+    assert.equal(s.speed.clickMode, 'fixedStay');
+    assert.equal(s.volume.clickMode, 'fixed');
     await resetSettings();
   });
 
@@ -1888,7 +1910,7 @@ try {
     await freshOptions('');
     await opts.click('#backup-export');
     let file;
-    await waitFor(() => (file = fs.readdirSync(DOWNLOADS).find((f) => /^yontrols-settings-.*\.json$/.test(f))), 'download');
+    await waitFor(() => (file = fs.readdirSync(DOWNLOADS).find((f) => /^controls-plus-settings-.*\.json$/.test(f))), 'download');
     await sleep(300);
     const data = JSON.parse(fs.readFileSync(path.join(DOWNLOADS, file), 'utf8'));
     assert.equal(data.format, 'yontrols-settings');

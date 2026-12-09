@@ -41,6 +41,11 @@ describe('clickTarget', () => {
     expect(clickTarget(3, null, fixed)).toBe(2.5);
     expect(clickTarget(2.5, 2.5, fixed)).toBe(1);
   });
+  it('fixed-stay mode jumps to the fixed speed and stays there', () => {
+    const stay = speed({ clickMode: 'fixedStay', clickSpeed: 2.5 });
+    expect(clickTarget(1, 1.5, stay)).toBe(2.5);
+    expect(clickTarget(2.5, 2.5, stay)).toBe(2.5);
+  });
 });
 
 describe('defaultSpeed', () => {

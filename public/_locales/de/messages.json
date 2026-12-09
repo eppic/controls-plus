@@ -129,7 +129,13 @@
     "message": "Zwischen 1× und der letzten Geschwindigkeit wechseln"
   },
   "speedClickFixed": {
-    "message": "Immer springen auf"
+    "message": "Auf eine feste Geschwindigkeit springen, erneuter Klick geht zurück auf 1×"
+  },
+  "speedClickFixedStay": {
+    "message": "Auf eine feste Geschwindigkeit springen und dort bleiben"
+  },
+  "speedClickValue": {
+    "message": "Feste Geschwindigkeit"
   },
   "speedWheelModifiers": {
     "message": "Geschwindigkeit überall im Player per Mausrad ändern, während gedrückt ist"
@@ -350,9 +356,6 @@
   "speedResetOnPlay": {
     "message": "Beim Fortsetzen eines pausierten Videos auf Standardgeschwindigkeit zurücksetzen"
   },
-  "speedClickFixedHint": {
-    "message": "Erneuter Klick geht zurück auf 1×."
-  },
   "speedOnNewVideoTab": {
     "message": "Geschwindigkeit pro Tab behalten"
   },
@@ -361,12 +364,6 @@
   },
   "speedOnNewVideoHint": {
     "message": "„Pro Tab“ übersteht auch ein Neuladen des Tabs. „Global“ nimmt die zuletzt genutzte Geschwindigkeit aus irgendeinem Tab."
-  },
-  "inputContextMenuOnRelease": {
-    "message": "Player-Menü erst beim Loslassen der rechten Maustaste öffnen"
-  },
-  "inputContextMenuOnReleaseHint": {
-    "message": "Damit rechte Maustaste + Mausrad das Menü nicht kurz aufblitzen lässt."
   },
   "inputWheelOverControls": {
     "message": "Mausrad über dem Geschwindigkeits-Button und YouTubes Lautstärkeregler funktioniert ohne Taste"
@@ -447,10 +444,13 @@
     "message": "Zwischen 100 % und der letzten Lautstärke wechseln"
   },
   "volumeClickFixed": {
-    "message": "Immer springen auf"
+    "message": "Auf eine feste Lautstärke springen, erneuter Klick geht zurück auf 100 %"
   },
-  "volumeClickFixedHint": {
-    "message": "Erneuter Klick geht zurück auf 100 %."
+  "volumeClickFixedStay": {
+    "message": "Auf eine feste Lautstärke springen und dort bleiben"
+  },
+  "volumeClickValue": {
+    "message": "Feste Lautstärke"
   },
   "volumeWheelModifiers": {
     "message": "Lautstärke überall im Player per Mausrad ändern, während gedrückt ist"

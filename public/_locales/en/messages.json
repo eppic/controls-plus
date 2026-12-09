@@ -129,7 +129,13 @@
     "message": "Toggle between 1× and the last speed"
   },
   "speedClickFixed": {
-    "message": "Always jump to"
+    "message": "Jump to a fixed speed, clicking again goes back to 1×"
+  },
+  "speedClickFixedStay": {
+    "message": "Jump to a fixed speed and stay there"
+  },
+  "speedClickValue": {
+    "message": "Fixed speed"
   },
   "speedWheelModifiers": {
     "message": "Change speed with the wheel anywhere on the player while holding"
@@ -350,9 +356,6 @@
   "speedResetOnPlay": {
     "message": "Reset to default speed when resuming a paused video"
   },
-  "speedClickFixedHint": {
-    "message": "Clicking again goes back to 1×."
-  },
   "speedOnNewVideoTab": {
     "message": "Keep speed per tab"
   },
@@ -361,12 +364,6 @@
   },
   "speedOnNewVideoHint": {
     "message": "Per tab also survives reloading the tab. Globally uses the last speed from any tab."
-  },
-  "inputContextMenuOnRelease": {
-    "message": "Open the player menu on releasing the right mouse button"
-  },
-  "inputContextMenuOnReleaseHint": {
-    "message": "So right button + wheel never flashes the menu."
   },
   "inputWheelOverControls": {
     "message": "The wheel over the speed button and YouTube's volume control works without a modifier"
@@ -447,10 +444,13 @@
     "message": "Switch between 100% and the last volume"
   },
   "volumeClickFixed": {
-    "message": "Always jump to"
+    "message": "Jump to a fixed volume, clicking again goes back to 100%"
   },
-  "volumeClickFixedHint": {
-    "message": "Clicking again goes back to 100%."
+  "volumeClickFixedStay": {
+    "message": "Jump to a fixed volume and stay there"
+  },
+  "volumeClickValue": {
+    "message": "Fixed volume"
   },
   "volumeWheelModifiers": {
     "message": "Change volume with the wheel anywhere on the player while holding"

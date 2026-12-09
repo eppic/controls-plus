@@ -87,8 +87,6 @@ export interface Settings {
     invertTrackpad: boolean;
     /** Accumulated pixels per step for pixel-based wheel events. */
     trackpadThreshold: number;
-    /** Open the player's context menu on release of the right button instead of on press. */
-    contextMenuOnRelease: boolean;
     /** The wheel over our controls (speed button, YouTube's volume control) works without a modifier. */
     wheelOverControls: boolean;
   };
@@ -159,7 +157,6 @@ export const DEFAULT_SETTINGS: Settings = {
     invertMouseWheel: false,
     invertTrackpad: true,
     trackpadThreshold: 40,
-    contextMenuOnRelease: true,
     wheelOverControls: true,
   },
   player: {

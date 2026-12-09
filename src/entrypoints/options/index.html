@@ -58,13 +58,6 @@
             </div>
             <input type="checkbox" class="switch" data-setting="input.wheelOverControls" />
           </label>
-          <label class="row">
-            <div>
-              <span data-i18n="inputContextMenuOnRelease"></span>
-              <p class="hint" data-i18n="inputContextMenuOnReleaseHint"></p>
-            </div>
-            <input type="checkbox" class="switch" data-setting="input.contextMenuOnRelease" />
-          </label>
         </section>
 
         <section class="card">
@@ -149,10 +142,18 @@
             <label class="choice">
               <input type="radio" name="click-mode" value="fixed" data-setting="speed.clickMode" />
               <span data-i18n="speedClickFixed"></span>
-              <input type="number" data-setting="speed.clickSpeed" data-i18n-aria-label="speedClickFixed" />
             </label>
-            <p class="hint" data-i18n="speedClickFixedHint"></p>
+            <label class="choice">
+              <input type="radio" name="click-mode" value="fixedStay" data-setting="speed.clickMode" />
+              <span data-i18n="speedClickFixedStay"></span>
+            </label>
           </div>
+          <fieldset data-requires="speed.clickMode!=toggle">
+            <div class="row">
+              <label for="speed-click-value" data-i18n="speedClickValue"></label>
+              <input id="speed-click-value" type="number" data-setting="speed.clickSpeed" />
+            </div>
+          </fieldset>
           <div class="row row--stack">
             <span data-i18n="speedWheelModifiers"></span>
             <div class="choices">
@@ -213,10 +214,18 @@
             <label class="choice">
               <input type="radio" name="volume-click-mode" value="fixed" data-setting="volume.clickMode" />
               <span data-i18n="volumeClickFixed"></span>
-              <input type="number" data-setting="volume.clickVolume" data-i18n-aria-label="volumeClickFixed" />
             </label>
-            <p class="hint" data-i18n="volumeClickFixedHint"></p>
+            <label class="choice">
+              <input type="radio" name="volume-click-mode" value="fixedStay" data-setting="volume.clickMode" />
+              <span data-i18n="volumeClickFixedStay"></span>
+            </label>
           </div>
+          <fieldset data-requires="volume.clickMode!=toggle">
+            <div class="row">
+              <label for="volume-click-value" data-i18n="volumeClickValue"></label>
+              <input id="volume-click-value" type="number" data-setting="volume.clickVolume" />
+            </div>
+          </fieldset>
           <div class="row row--stack">
             <span data-i18n="volumeWheelModifiers"></span>
             <div class="choices">

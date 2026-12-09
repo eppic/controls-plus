@@ -86,7 +86,7 @@ document.getElementById('backup-export')!.addEventListener('click', () => {
   const blob = new Blob([exportSettings(state.get())], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `yontrols-settings-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `controls-plus-settings-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });

@@ -94,6 +94,11 @@ describe('normalizeSettings', () => {
     expect(s.volume).not.toHaveProperty('wheelOverSlider');
     expect(s.input.wheelOverControls).toBe(true);
   });
+  it('drops the old "open the menu on release" option and keeps the fixed-stay click mode', () => {
+    const s = normalizeSettings({ input: { contextMenuOnRelease: false }, speed: { clickMode: 'fixedStay' } });
+    expect(s.input).not.toHaveProperty('contextMenuOnRelease');
+    expect(s.speed.clickMode).toBe('fixedStay');
+  });
   it('migrates the old "keep" option to per-tab', () => {
     expect(normalizeSettings({ speed: { onNewVideo: 'keep' } }).speed.onNewVideo).toBe('tab');
   });

@@ -1,4 +1,5 @@
 import { playerFromNode } from '../player/player';
+import type { Settings } from '../settings/schema';
 
 /**
  * Context menu handling for the right mouse button as a wheel modifier.
@@ -8,6 +9,15 @@ import { playerFromNode } from '../player/player';
  *   instead of when it is pressed (Linux and macOS open it on press). The menu
  *   event is held back on press and dispatched again on release.
  */
+
+/** The menu opens on release while an enabled feature uses the right button as a modifier. */
+export function openMenuOnRelease(s: Settings): boolean {
+  return (
+    (s.speed.enabled && s.speed.wheelModifiers.includes('rightButton')) ||
+    (s.volume.enabled && s.volume.wheelModifiers.includes('rightButton'))
+  );
+}
+
 let rightDown = false;
 let usedDuringPress = false;
 let deferred: { target: EventTarget; init: MouseEventInit } | null = null;

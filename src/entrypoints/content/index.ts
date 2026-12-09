@@ -4,7 +4,7 @@ import type { FeatureContext } from '@/features/types';
 import { activeBindings, blockedKeys } from '@/shared/hotkeys/bindings';
 import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
 import { setLanguage } from '@/shared/i18n';
-import { installContextMenuGuard } from '@/shared/input/context-menu';
+import { installContextMenuGuard, openMenuOnRelease } from '@/shared/input/context-menu';
 import { OPEN_SETTINGS_ACTION, openSettings } from '@/shared/open-settings';
 import { installControlsAutohide } from '@/shared/player/autohide';
 import { setPlayerButtonPosition } from '@/shared/player/buttons';
@@ -31,7 +31,7 @@ export default defineContentScript({
     );
     hotkeys.start(root.signal);
     hotkeys.register(OPEN_SETTINGS_ACTION, openSettings);
-    installContextMenuGuard(root.signal, () => settings.input.contextMenuOnRelease);
+    installContextMenuGuard(root.signal, () => openMenuOnRelease(settings));
     installControlsAutohide(root.signal, () => ({
       enabled: settings.player.customHideDelay,
       delay: settings.player.hideDelay,
