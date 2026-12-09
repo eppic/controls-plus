@@ -10,9 +10,9 @@ export default defineConfig({
   srcDir: 'src',
   imports: false,
   vite: () => ({
-    // Only scan our own pages; local folders like reference/ are not part of the build.
+    // Only scan our own pages; local folders are not part of the build.
     optimizeDeps: { entries: ['src/**/*.html'] },
-    server: { watch: { ignored: ['**/reference/**', '**/web-ext-artifacts/**', '**/.cache/**'] } },
+    server: { watch: { ignored: ['**/web-ext-artifacts/**', '**/.cache/**'] } },
   }),
   webExt: {
     startUrls: ['https://www.youtube.com/watch?v=FZrLLqBEsoM'],
@@ -29,7 +29,7 @@ export default defineConfig({
     },
   },
   zip: {
-    excludeSources: ['.cache/**', 'reference/**', 'PLAN.md', 'assets/icons-original/**', 'web-ext-artifacts/**', '.amo-upload-uuid'],
+    excludeSources: ['.cache/**', 'PLAN.md', 'TESTEN.md', 'assets/icons-original/**', 'web-ext-artifacts/**', '.amo-upload-uuid'],
   },
   manifestVersion: 3,
   manifest: {
