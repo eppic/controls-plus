@@ -11,6 +11,9 @@ const isLetter = (k: string) => k.length === 1 && /\p{L}/u.test(k);
  */
 const shiftMatters = (key: string) => key.length > 1 || isLetter(key);
 
+/** A hotkey without modifiers (Shift only where it matters, see `shiftMatters`). */
+export const plainKey = (key: string, shift = false): Hotkey => ({ key, ctrl: false, alt: false, shift, meta: false });
+
 export function normalizeKey(key: string): string {
   if (key === ' ') return 'Space';
   return key.length === 1 ? key.toLowerCase() : key;

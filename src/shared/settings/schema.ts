@@ -1,4 +1,5 @@
 import { isHexColor } from '../color';
+import { sameHotkey } from '../hotkeys/hotkey';
 import type { ClickMode } from '../toggle';
 import { THEME_PRESETS } from './theme-presets';
 
@@ -25,6 +26,17 @@ export interface Hotkey {
 export interface HotkeyBinding {
   action: string;
   hotkey: Hotkey;
+}
+
+/**
+ * Hotkeys come from three sources, in this order of priority: the user's own ones,
+ * ours (`ActionInfo.defaultHotkey`) and YouTube's (`YOUTUBE_SHORTCUTS`). See `hotkeys/bindings.ts`.
+ */
+export interface HotkeySettings {
+  /** The user's own hotkeys, in the order they were added. No key is used twice. */
+  custom: HotkeyBinding[];
+  /** Ids of built-in hotkeys the user switched off: our action ids and YouTube's shortcut ids. */
+  disabled: string[];
 }
 
 /** Colors of a custom YouTube theme, as `#rrggbb`. */
@@ -81,7 +93,7 @@ export interface Settings {
     /** Where our player buttons go relative to other extensions' buttons. */
     buttonPosition: PlayerButtonPosition;
   };
-  hotkeys: HotkeyBinding[];
+  hotkeys: HotkeySettings;
   speed: {
     enabled: boolean;
     showButton: boolean;
@@ -128,15 +140,6 @@ export interface Settings {
   };
 }
 
-const key = (k: string, mods: Partial<Omit<Hotkey, 'key'>> = {}): Hotkey => ({
-  key: k,
-  ctrl: false,
-  alt: false,
-  shift: false,
-  meta: false,
-  ...mods,
-});
-
 export const DEFAULT_SETTINGS: Settings = {
   ui: {
     toastDuration: 1200,
@@ -155,11 +158,10 @@ export const DEFAULT_SETTINGS: Settings = {
     settingsInContextMenu: true,
     buttonPosition: 'first',
   },
-  hotkeys: [
-    { action: 'speed.increase', hotkey: key('d') },
-    { action: 'speed.decrease', hotkey: key('s') },
-    { action: 'speed.toggle', hotkey: key('r') },
-  ],
+  hotkeys: {
+    custom: [],
+    disabled: [],
+  },
   speed: {
     enabled: true,
     showButton: true,
@@ -217,6 +219,22 @@ const isHotkey = (h: unknown): h is Hotkey =>
   h.key.length > 0 &&
   ['ctrl', 'alt', 'shift', 'meta'].every((m) => typeof h[m] === 'boolean');
 
+/** Upper limit for own hotkeys, so the settings stay within the sync storage quota. */
+export const MAX_CUSTOM_HOTKEYS = 50;
+
+function normalizeHotkeys(h: HotkeySettings): HotkeySettings {
+  const custom: HotkeyBinding[] = [];
+  for (const b of h.custom) {
+    if (!isPlainObject(b) || typeof b.action !== 'string' || !b.action || !isHotkey(b.hotkey)) continue;
+    if (custom.some((c) => sameHotkey(c.hotkey, b.hotkey))) continue;
+    const { key: k, ctrl, alt, shift, meta } = b.hotkey;
+    custom.push({ action: b.action, hotkey: { key: k, ctrl, alt, shift, meta } });
+    if (custom.length === MAX_CUSTOM_HOTKEYS) break;
+  }
+  const disabled = [...new Set(h.disabled.filter((id): id is string => typeof id === 'string' && id.length > 0))];
+  return { custom, disabled };
+}
+
 const WHEEL_MODIFIERS: readonly WheelModifier[] = ['ctrl', 'shift', 'alt', 'rightButton'];
 export const HIDE_DELAY_MIN = 100;
 export const HIDE_DELAY_MAX = 10000;
@@ -263,9 +281,7 @@ export function normalizeSettings(raw: unknown): Settings {
   const s = mergeTyped(DEFAULT_SETTINGS, raw);
   // Renamed in 0.1: 'keep' kept the speed within the tab.
   if ((s.speed.onNewVideo as string) === 'keep') s.speed.onNewVideo = 'tab';
-  s.hotkeys = s.hotkeys
-    .filter((b): b is HotkeyBinding => isPlainObject(b) && typeof b.action === 'string' && isHotkey(b.hotkey))
-    .map((b) => ({ action: b.action, hotkey: { ...b.hotkey } }));
+  s.hotkeys = normalizeHotkeys(s.hotkeys);
   s.speed.wheelModifiers = uniqueModifiers(s.speed.wheelModifiers);
   s.volume.wheelModifiers = uniqueModifiers(s.volume.wheelModifiers);
   if (!['system', 'on', 'off'].includes(s.ui.reducedMotion)) s.ui.reducedMotion = DEFAULT_SETTINGS.ui.reducedMotion;

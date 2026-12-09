@@ -1,6 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { FEATURE_IMPLEMENTATIONS } from '@/features';
 import type { FeatureContext } from '@/features/types';
+import { activeBindings, blockedKeys } from '@/shared/hotkeys/bindings';
 import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
 import { setLanguage } from '@/shared/i18n';
 import { installContextMenuGuard } from '@/shared/input/context-menu';
@@ -24,8 +25,9 @@ export default defineContentScript({
     ctx.onInvalidated(() => root.abort());
 
     const hotkeys = new HotkeyDispatcher(
-      () => settings.hotkeys,
+      () => activeBindings(settings),
       () => getActivePlayer() !== null,
+      () => blockedKeys(settings),
     );
     hotkeys.start(root.signal);
     hotkeys.register(OPEN_SETTINGS_ACTION, openSettings);

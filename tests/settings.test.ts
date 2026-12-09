@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SETTINGS, getPath, normalizeSettings, setPath } from '@/shared/settings/schema';
+import { DEFAULT_SETTINGS, getPath, MAX_CUSTOM_HOTKEYS, normalizeSettings, setPath } from '@/shared/settings/schema';
 import { exportSettings, loadSettings, parseSettingsExport, saveSettings } from '@/shared/settings/store';
 
 describe('normalizeSettings', () => {
@@ -14,12 +14,21 @@ describe('normalizeSettings', () => {
     expect(s).not.toHaveProperty('extra');
   });
   it('filters invalid hotkeys and wheel modifiers', () => {
+    const x = { key: 'x', ctrl: false, alt: false, shift: false, meta: false };
     const s = normalizeSettings({
-      hotkeys: [{ action: 'a', hotkey: { key: 'x', ctrl: false, alt: false, shift: false, meta: false } }, { action: 'b' }],
+      hotkeys: { custom: [{ action: 'a', hotkey: x }, { action: 'b' }, { action: 'c', hotkey: { ...x, extra: 1 } }], disabled: ['youtube.k', 'youtube.k', 3] },
       speed: { wheelModifiers: ['ctrl', 'ctrl', 'nope'] },
     });
-    expect(s.hotkeys).toHaveLength(1);
+    expect(s.hotkeys.custom).toEqual([{ action: 'a', hotkey: x }]);
+    expect(s.hotkeys.disabled).toEqual(['youtube.k']);
     expect(s.speed.wheelModifiers).toEqual(['ctrl']);
+  });
+  it('never keeps a key twice in the own hotkeys, and limits their number', () => {
+    const k = (key: string) => ({ key, ctrl: false, alt: false, shift: false, meta: false });
+    const s = normalizeSettings({ hotkeys: { custom: [{ action: 'a', hotkey: k('x') }, { action: 'b', hotkey: k('x') }], disabled: [] } });
+    expect(s.hotkeys.custom).toEqual([{ action: 'a', hotkey: k('x') }]);
+    const many = Array.from({ length: 80 }, (_, i) => ({ action: 'a', hotkey: { ...k('x'), key: `F${i}` } }));
+    expect(normalizeSettings({ hotkeys: { custom: many, disabled: [] } }).hotkeys.custom).toHaveLength(MAX_CUSTOM_HOTKEYS);
   });
   it('rejects unknown enum values and step sizes', () => {
     expect(normalizeSettings({ ui: { reducedMotion: 'maybe' } }).ui.reducedMotion).toBe('system');

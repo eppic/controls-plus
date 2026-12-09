@@ -721,7 +721,7 @@ try {
     await press('o');
     assert.equal(await visibleOptions(), false, 'no key by default');
     await changeSettings((s, k) => {
-      s.hotkeys = [{ action: 'settings.open', hotkey: k }];
+      s.hotkeys = { custom: [{ action: 'settings.open', hotkey: k }] };
     }, hotkey('o', { shift: true }));
     await blur();
     await page.keyboard.down('Shift');
@@ -912,7 +912,7 @@ try {
   });
 
   await step('a hotkey on a YouTube key wins (K)', async () => {
-    await changeSettings((s, h) => (s.hotkeys = h), [{ action: 'speed.toggle', hotkey: hotkey('k') }]);
+    await changeSettings((s, h) => (s.hotkeys = { custom: h }), [{ action: 'speed.toggle', hotkey: hotkey('k') }]);
     await speedTo(1.5);
     await play();
     await sleep(300);
@@ -1189,7 +1189,7 @@ try {
   await step('volume hotkeys: up, down, 100%, default', async () => {
     await changeSettings(
       (s, h) => {
-        s.hotkeys = h;
+        s.hotkeys = { custom: h };
         s.volume = { customDefault: true, defaultVolume: 30 };
       },
       [
@@ -1396,7 +1396,7 @@ try {
   await step('mono hotkey; badges follow "reduce motion"', async () => {
     await changeSettings(
       (s, h) => {
-        s.hotkeys = h;
+        s.hotkeys = { custom: h };
         s.ui = { reducedMotion: 'on' };
       },
       [{ action: 'volume.mono', hotkey: hotkey('u') }],
@@ -1440,25 +1440,6 @@ try {
     await p.screenshot({ path: path.join(SHOTS, 'hotkeys.png') });
   });
 
-  await step('removing a hotkey needs a second click', async () => {
-    const p = (await browser.pages()).find((x) => x.url().includes('options.html#hotkeys'));
-    const rows = () => p.evaluate(() => document.querySelectorAll('.hotkey-row').length);
-    const removeButton = () =>
-      p.evaluate(() => {
-        const b = document.querySelector('.hotkey-row button:last-of-type');
-        b.focus();
-        b.click();
-        return b.textContent;
-      });
-    const before = await rows();
-    const label = await removeButton();
-    assert.equal(await rows(), before, 'first click only asks');
-    assert.notEqual(label, 'Remove');
-    await removeButton();
-    await sleep(300);
-    assert.equal(await rows(), before - 1);
-  });
-
   await step('popup renders', async () => {
     const p = await extPage('popup.html', { width: 300, height: 220 });
     await p.waitForSelector('#features input');
@@ -1473,9 +1454,9 @@ try {
    * Opens a new settings tab and closes the previous one. Extension tabs can't be brought to the
    * front over WebDriver BiDi, and clicks in a background tab stall, so every step starts a new one.
    */
-  const freshOptions = async (hash = '') => {
+  const freshOptions = async (hash = '', viewport = { width: 900, height: 1900 }) => {
     await opts?.close().catch(() => {});
-    opts = await extPage(`options.html${hash}`, { width: 900, height: 1900 });
+    opts = await extPage(`options.html${hash}`, viewport);
     await opts.waitForSelector('#speed-step option');
   };
 
@@ -1692,55 +1673,185 @@ try {
     assert.equal((await toastState()).visible, false, 'default: gone after 1.2 s');
   });
 
-  await step('a key used twice shows "Also used by"', async () => {
-    await freshOptions('#hotkeys');
-    await changeSettings((s, h) => (s.hotkeys = h), [
-      { action: 'speed.increase', hotkey: hotkey('d') },
-      { action: 'speed.decrease', hotkey: hotkey('d') },
-    ]);
-    await sleep(300);
-    const warnings = await opts.evaluate(() => [...document.querySelectorAll('.hotkey-row')].map((r) => r.querySelector('.warning')?.textContent));
-    assert.deepEqual(warnings, ['Also used by: Decrease speed', 'Also used by: Increase speed']);
-    await opts.screenshot({ path: path.join(SHOTS, 'hotkeys-duplicate.png'), clip: { x: 0, y: 0, width: 900, height: 600 } });
+  // ---- Hotkeys page ----
+  const row = (id) => `.hotkey-row[data-hotkey-id="${id}"]`;
+  const pressAltW = async (p) => {
+    await p.keyboard.down('Alt');
+    await p.keyboard.press('w');
+    await p.keyboard.up('Alt');
+  };
+
+  await step('hotkeys page: one list in three groups, own hotkeys empty, built-in ones with power buttons', async () => {
     await resetSettings();
+    await freshOptions('#hotkeys');
+    const info = await opts.evaluate(() => ({
+      custom: document.querySelectorAll('#hotkeys-custom .hotkey-row').length,
+      empty: !document.querySelector('#hotkeys-custom-empty').hidden,
+      ours: [...document.querySelectorAll('#hotkeys-controls-plus kbd')].map((k) => k.textContent),
+      youtube: document.querySelectorAll('#hotkeys-youtube .hotkey-row').length,
+      rows: document.querySelectorAll('.hotkey-row').length,
+      on: document.querySelectorAll('.hotkey-row .power[aria-pressed="true"]').length,
+    }));
+    assert.equal(info.custom, 0);
+    assert.ok(info.empty, 'hint while empty');
+    assert.deepEqual(info.ours, ['D', 'S', 'R']);
+    assert.ok(info.youtube > 20);
+    assert.equal(info.on, info.rows, 'all built-in hotkeys are on');
+    await opts.screenshot({ path: path.join(SHOTS, 'hotkeys-page.png') });
   });
 
-  await step('change the action, set a new key, Escape cancels, add a hotkey', async () => {
+  await step('adding a hotkey: no action preselected, saved once complete, works right away; a key already used is refused', async () => {
+    await resetSettings();
     await freshOptions('#hotkeys');
-    const row = '.hotkey-row:first-child';
-    const keyLabel = () => opts.evaluate((r) => document.querySelector(`${r} .hotkey-key`).textContent, row);
-    await opts.select(`${row} select`, 'speed.default');
-    await sleep(300);
-    assert.equal((await stored()).hotkeys[0].action, 'speed.default');
-    await opts.click(`${row} .hotkey-key`);
-    assert.equal(await keyLabel(), 'Press a key…');
-    await opts.keyboard.press('q');
-    await sleep(300);
-    assert.equal(await keyLabel(), 'Q');
-    assert.equal((await stored()).hotkeys[0].hotkey.key, 'q');
-    await opts.click(`${row} .hotkey-key`);
-    await opts.keyboard.press('Escape');
-    await sleep(300);
-    assert.equal(await keyLabel(), 'Q', 'Escape keeps the key');
-    assert.equal((await stored()).hotkeys[0].hotkey.key, 'q');
+    const draft = row('draft');
     await opts.click('#hotkey-add');
-    await opts.select('.hotkey-row:last-child select', 'speed.toggle');
-    await opts.click('.hotkey-row:last-child .hotkey-key');
-    await opts.keyboard.down('Alt');
-    await opts.keyboard.press('w');
-    await opts.keyboard.up('Alt');
+    assert.equal(await opts.evaluate((r) => document.querySelector(`${r} select`).value, draft), '', 'no action chosen');
+    const keyLabel = () => opts.evaluate((r) => document.querySelector(`${r} .hotkey-key`).textContent, draft);
+    await opts.click(`${draft} .hotkey-key`);
+    assert.equal(await keyLabel(), 'Press a key…');
+    await opts.keyboard.press('Escape');
+    assert.equal(await keyLabel(), 'Set key', 'Escape cancels');
+    await opts.click(`${draft} .hotkey-key`);
+    await pressAltW(opts);
     await sleep(300);
-    const added = (await stored()).hotkeys.at(-1);
-    assert.deepEqual(added, { action: 'speed.toggle', hotkey: hotkey('w', { alt: true }) });
+    assert.equal(await keyLabel(), 'Alt+W');
+    assert.deepEqual((await stored()).hotkeys?.custom ?? [], [], 'not saved without an action');
+    await opts.select(`${draft} select`, 'speed.toggle');
+    await sleep(300);
+    assert.deepEqual((await stored()).hotkeys.custom, [{ action: 'speed.toggle', hotkey: hotkey('w', { alt: true }) }]);
+    assert.equal(await opts.evaluate((r) => document.querySelector(r), draft), null, 'the new row is a normal one now');
+
+    // The same key again is refused.
+    await opts.click('#hotkey-add');
+    await opts.select(`${draft} select`, 'volume.mono');
+    await opts.click(`${draft} .hotkey-key`);
+    await pressAltW(opts);
+    await sleep(300);
+    const error = await opts.evaluate((r) => document.querySelector(`${r} .hotkey-note.error`)?.textContent, draft);
+    assert.match(error ?? '', /^Alt\+W is already used by your hotkey: Toggle normal speed/);
+    assert.equal((await stored()).hotkeys.custom.length, 1);
+    await opts.screenshot({ path: path.join(SHOTS, 'hotkeys-taken.png'), clip: { x: 0, y: 0, width: 900, height: 900 } });
+
     // Works in the YouTube tab right away.
     await page.bringToFront();
     await speedTo(1.5);
     await blur();
-    await page.keyboard.down('Alt');
-    await page.keyboard.press('w');
-    await page.keyboard.up('Alt');
+    await pressAltW(page);
     await sleep(200);
     assert.equal(await rate(), 1, 'Alt+W toggles');
+  });
+
+  await step('own hotkey on K: yellow notice, YouTube\'s K struck through; clicking one jumps to the other and highlights it', async () => {
+    await resetSettings();
+    await changeSettings((s, h) => (s.hotkeys = { custom: h }), [{ action: 'speed.toggle', hotkey: hotkey('k') }]);
+    await freshOptions('#hotkeys', { width: 900, height: 600 });
+    const state = await opts.evaluate((own, yt) => {
+      const ytRow = document.querySelector(yt);
+      return {
+        overridden: ytRow.classList.contains('overridden'),
+        line: getComputedStyle(ytRow.querySelector('.hotkey-label')).textDecorationLine,
+        ytNote: ytRow.querySelector('.hotkey-note')?.textContent,
+        ownNote: document.querySelector(`${own} .hotkey-note`)?.textContent,
+      };
+    }, row('custom:0'), row('youtube.k'));
+    assert.ok(state.overridden);
+    assert.match(state.line, /line-through/);
+    assert.equal(state.ownNote, 'Overrides YouTube: Play / pause');
+    assert.match(state.ytNote ?? '', /^Overridden by your hotkey: Toggle normal speed/);
+
+    const inView = (r) =>
+      opts.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        const box = el.getBoundingClientRect();
+        return { visible: box.top >= 0 && box.bottom <= innerHeight, flash: el.classList.contains('flash') };
+      }, r);
+    assert.equal((await inView(row('youtube.k'))).visible, false, 'YouTube\'s K starts out of view');
+    await opts.click(`${row('custom:0')} .hotkey-note`);
+    await sleep(800);
+    assert.deepEqual(await inView(row('youtube.k')), { visible: true, flash: true });
+    await opts.screenshot({ path: path.join(SHOTS, 'hotkeys-override.png') });
+    await opts.click(`${row('youtube.k')} .hotkey-note`);
+    await sleep(800);
+    assert.deepEqual(await inView(row('custom:0')), { visible: true, flash: true });
+    await sleep(1500);
+    assert.equal((await inView(row('custom:0'))).flash, false, 'the highlight goes away');
+    await resetSettings();
+  });
+
+  await step('YouTube\'s K switched off: K does nothing; an own hotkey on K still wins', async () => {
+    await resetSettings();
+    await page.bringToFront();
+    await play();
+    await sleep(300);
+    await blur();
+    await press('k');
+    assert.equal(await paused(), true, 'switched on: YouTube pauses');
+    await play();
+
+    await freshOptions('#hotkeys');
+    await opts.click(`${row('youtube.k')} .power`);
+    await sleep(300);
+    assert.deepEqual((await stored()).hotkeys.disabled, ['youtube.k']);
+    assert.ok(await opts.evaluate((r) => document.querySelector(r).classList.contains('off'), row('youtube.k')));
+    assert.equal(await opts.evaluate((r) => document.querySelector(`${r} .power`).getAttribute('aria-pressed'), row('youtube.k')), 'false');
+
+    await page.bringToFront();
+    await sleep(300);
+    await blur();
+    await press('k');
+    assert.equal(await paused(), false, 'switched off: YouTube ignores K');
+
+    await changeSettings((s, h) => (s.hotkeys.custom = h), [{ action: 'speed.toggle', hotkey: hotkey('k') }]);
+    await speedTo(1.5);
+    await blur();
+    await press('k');
+    assert.equal(await rate(), 1, 'own K toggles the speed');
+    assert.equal(await paused(), false);
+    await resetSettings();
+  });
+
+  await step('Controls Plus hotkey D switched off does nothing; switched back on it works', async () => {
+    await resetSettings();
+    await freshOptions('#hotkeys');
+    await opts.click(`${row('speed.increase')} .power`);
+    await sleep(300);
+    assert.deepEqual((await stored()).hotkeys.disabled, ['speed.increase']);
+    await page.bringToFront();
+    await speedTo(1);
+    await blur();
+    await press('d');
+    assert.equal(await rate(), 1, 'switched off');
+
+    await freshOptions('#hotkeys');
+    await opts.click(`${row('speed.increase')} .power`);
+    await sleep(300);
+    assert.deepEqual((await stored()).hotkeys.disabled, []);
+    await page.bringToFront();
+    await blur();
+    await press('d');
+    assert.equal(await rate(), 1.1, 'switched on again');
+    await resetSettings();
+  });
+
+  await step('deleting an own hotkey needs a second click on the trash icon', async () => {
+    await resetSettings();
+    await changeSettings((s, h) => (s.hotkeys = { custom: h }), [{ action: 'volume.mono', hotkey: hotkey('q') }]);
+    await freshOptions('#hotkeys');
+    const rows = () => opts.evaluate(() => document.querySelectorAll('#hotkeys-custom .hotkey-row').length);
+    const clickDelete = () =>
+      opts.evaluate((r) => {
+        const b = document.querySelector(`${r} .delete`);
+        b.focus();
+        b.click();
+        return { title: b.title, danger: b.classList.contains('danger') };
+      }, row('custom:0'));
+    assert.equal(await rows(), 1);
+    assert.deepEqual(await clickDelete(), { title: 'Really remove?', danger: true }, 'first click only asks');
+    assert.equal(await rows(), 1);
+    await clickDelete();
+    await sleep(300);
+    assert.equal(await rows(), 0);
+    assert.deepEqual((await stored()).hotkeys.custom, []);
   });
 
   await step('export downloads a JSON file', async () => {
@@ -1751,7 +1862,7 @@ try {
     await sleep(300);
     const data = JSON.parse(fs.readFileSync(path.join(DOWNLOADS, file), 'utf8'));
     assert.equal(data.format, 'yontrols-settings');
-    assert.equal(data.settings.hotkeys[0].hotkey.key, 'q', 'current settings');
+    assert.deepEqual(data.settings.hotkeys, (await stored()).hotkeys ?? { custom: [], disabled: [] }, 'current settings');
   });
 
   await step('import applies settings; a broken file shows an error', async () => {
@@ -1795,7 +1906,7 @@ try {
     await sleep(500);
     const s = await stored();
     assert.equal(s.speed.step, 0.1, 'reset');
-    assert.equal(s.hotkeys.length, 3);
+    assert.deepEqual(s.hotkeys, { custom: [], disabled: [] });
     assert.equal(await opts.evaluate(() => document.querySelector('#speed-step').value), '0.1', 'form updated');
   });
 

@@ -1,10 +1,12 @@
 import type { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
-import type { Settings } from '@/shared/settings/schema';
+import type { Hotkey, Settings } from '@/shared/settings/schema';
 
 /** Static description of a hotkey action, shared by the content script and the settings page. */
 export interface ActionInfo {
   id: string;
   labelKey: string;
+  /** Built-in key: listed under "Controls Plus" on the hotkeys page, where it can be switched off. */
+  defaultHotkey?: Hotkey;
 }
 
 /** Static description of a feature, safe to import from any extension page. */

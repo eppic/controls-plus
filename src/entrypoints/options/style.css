@@ -123,50 +123,104 @@ fieldset:disabled { opacity: 0.5; }
 .choice { display: flex; align-items: center; gap: 8px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
-/* Hotkeys */
-.hotkey-list { margin: 12px 0; }
+/* Hotkeys: one list in three groups (own, Controls Plus, YouTube). */
+.hotkey-group + .hotkey-group { margin-top: 24px; }
+.hotkey-group h3 { margin: 16px 0 0; font-size: 15px; }
+.hotkey-list { margin: 8px 0 12px; }
 
+/* Key | action | button, with notices below. Same columns in every group. */
 .hotkey-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  padding: 8px 0;
+  gap: 4px 12px;
+  margin: 0 -8px;
+  padding: 6px 8px;
   border-top: 1px solid var(--border);
+  border-radius: 8px;
+  transition: background-color 0.6s;
 }
+.hotkey-row > .hotkey-note,
+.hotkey-row > .hotkey-hint { grid-column: 2 / -1; justify-self: start; margin: 0; }
 .hotkey-row select { min-width: 0; }
-.hotkey-row .warning { grid-column: 1 / -1; margin: 0; }
+/* Highlight after jumping to a row. */
+.hotkey-row.flash { background-color: var(--caution-bg); transition: none; }
 
 .hotkey-key {
-  min-width: 110px;
+  justify-self: start;
+  min-width: 100px;
+  padding: 6px 12px;
   border-radius: 8px;
+  background: var(--bg);
   font-family: ui-monospace, monospace;
 }
 .hotkey-key.capturing { background: var(--accent-strong); color: var(--accent-text); }
+.hotkey-row.draft .hotkey-key:not(.capturing) { font-family: inherit; color: var(--text-secondary); }
 
-.yt-shortcuts {
-  list-style: none;
-  margin: 0;
+.hotkey-keys { display: flex; flex-wrap: wrap; gap: 4px; }
+.hotkey-keys kbd {
+  min-width: 26px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Taken over by another hotkey: struck through in yellow. */
+.hotkey-keys kbd.overridden,
+.hotkey-row.overridden .hotkey-label {
+  color: var(--caution-text);
+  text-decoration: line-through;
+  text-decoration-color: var(--caution-icon);
+  text-decoration-thickness: 2px;
+}
+.hotkey-keys kbd.overridden { border-color: var(--caution-icon); }
+
+/* Switched off: dimmed, the power button grey. */
+.hotkey-row.off .hotkey-keys,
+.hotkey-row.off .hotkey-label { opacity: 0.5; }
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 2px 16px;
+  border-radius: 50%;
+  background: transparent;
   color: var(--text-secondary);
 }
-.yt-shortcuts li { display: flex; gap: 8px; padding: 3px 0; }
-.yt-shortcuts kbd {
-  min-width: 52px;
-  font-family: ui-monospace, monospace;
-  opacity: 0.8;
+.icon-button svg { width: 20px; height: 20px; }
+.icon-button:hover { background: var(--surface-hover); }
+.icon-button.power[aria-pressed="true"] { color: var(--accent); }
+.icon-button.danger,
+.icon-button.danger:hover { background: var(--warning); color: #fff; }
+
+/* Notices are buttons: they jump to the other hotkey. */
+.hotkey-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
 }
-.yt-shortcuts li.overridden span,
-.yt-shortcuts li.overridden kbd { text-decoration: line-through; }
-.yt-shortcuts li.overridden { color: var(--warning); }
+.hotkey-note.caution { background: var(--caution-bg); color: var(--caution-text); }
+.hotkey-note.caution:hover { text-decoration: underline; }
+.hotkey-note.error { background: transparent; color: var(--warning); }
+.hotkey-note.error .caution-icon { color: var(--warning); }
+.hotkey-note.error:hover { text-decoration: underline; }
 
 @media (max-width: 520px) {
   .row { flex-wrap: wrap; }
-  .hotkey-row { grid-template-columns: 1fr auto; }
-  .hotkey-row select { grid-column: 1 / -1; }
+  .hotkey-row { grid-template-columns: 96px minmax(0, 1fr) auto; }
+  .hotkey-key { min-width: 0; }
 }
 
 .page-footer { margin-top: 24px; text-align: center; }

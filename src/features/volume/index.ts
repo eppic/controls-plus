@@ -1,3 +1,4 @@
+import { activeBindings } from '@/shared/hotkeys/bindings';
 import { formatHotkey } from '@/shared/hotkeys/hotkey';
 import { formatPercent, t } from '@/shared/i18n';
 import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gestures';
@@ -297,7 +298,7 @@ class VolumeController {
   }
 
   private clickShortcut(): string | null {
-    const binding = this.ctx.settings.hotkeys.find((b) => b.action === CLICK_ACTION);
+    const binding = activeBindings(this.ctx.settings).find((b) => b.action === CLICK_ACTION);
     return binding ? formatHotkey(binding.hotkey) : null;
   }
 

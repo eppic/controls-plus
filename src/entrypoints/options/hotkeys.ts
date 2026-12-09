@@ -1,9 +1,15 @@
-import { ALL_ACTIONS } from '@/features/catalog';
+import { ALL_ACTIONS, FEATURES, GENERAL_ACTIONS } from '@/features/catalog';
+import { disabledFeature, hotkeyEntries, type HotkeyEntry } from '@/shared/hotkeys/bindings';
 import { formatHotkey, hotkeyFromEvent, sameHotkey } from '@/shared/hotkeys/hotkey';
-import { YOUTUBE_SHORTCUTS } from '@/shared/hotkeys/youtube-shortcuts';
 import { t } from '@/shared/i18n';
+import type { Hotkey, Settings } from '@/shared/settings/schema';
 import { onConfirmedClick } from '@/shared/ui/confirmed-click';
-import type { Hotkey, HotkeyBinding, Settings } from '@/shared/settings/schema';
+import { materialIcon, svgElement } from '@/shared/ui/icons';
+import { reduceMotion } from '@/shared/ui/motion';
+
+/** How long a row stays highlighted after jumping to it. */
+const FLASH_MS = 1500;
+const DRAFT_ID = 'draft';
 
 const actionLabel = (id: string) => t(ALL_ACTIONS.find((a) => a.id === id)?.labelKey ?? id);
 
@@ -37,95 +43,244 @@ function captureHotkey(button: HTMLButtonElement, done: (h: Hotkey | null) => vo
   button.addEventListener('blur', onBlur);
 }
 
-
+/** Actions grouped by feature; without a value it starts on a placeholder. */
 function actionSelect(value: string): HTMLSelectElement {
   const select = document.createElement('select');
   select.setAttribute('aria-label', t('hotkeyAction'));
-  for (const action of ALL_ACTIONS) select.add(new Option(t(action.labelKey), action.id, false, action.id === value));
+  select.dataset.control = 'action';
+  const option = (text: string, id: string) => {
+    const o = document.createElement('option');
+    o.textContent = text;
+    o.value = id;
+    return o;
+  };
+  if (!value) {
+    const placeholder = option(t('hotkeyChooseAction'), '');
+    placeholder.disabled = true;
+    select.append(placeholder);
+  }
+  const actionOption = (a: { id: string; labelKey: string }) => option(t(a.labelKey), a.id);
+  for (const feature of FEATURES) {
+    const group = document.createElement('optgroup');
+    group.label = t(feature.labelKey);
+    group.append(...feature.actions.map(actionOption));
+    select.append(group);
+  }
+  select.append(...GENERAL_ACTIONS.map(actionOption));
+  select.value = value;
   return select;
 }
 
-function warnings(binding: HotkeyBinding, index: number, all: HotkeyBinding[]): string[] {
-  const out: string[] = [];
-  const yt = YOUTUBE_SHORTCUTS.filter((s) => sameHotkey(s.hotkey, binding.hotkey));
-  if (yt.length) out.push(t('hotkeyOverridesYouTube', [...new Set(yt.map((s) => t(s.labelKey)))].join(', ')));
-  const dupes = all.filter((b, i) => i !== index && sameHotkey(b.hotkey, binding.hotkey));
-  if (dupes.length) out.push(t('hotkeyDuplicate', dupes.map((b) => actionLabel(b.action)).join(', ')));
-  return out;
+function iconButton(icon: string, label: string, control: string): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `icon-button ${control}`;
+  button.dataset.control = control;
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.append(svgElement(materialIcon(icon)));
+  return button;
+}
+
+/** A notice below a row; clicking it jumps to the row it is about. */
+function note(kind: 'caution' | 'error', text: string, onClick: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `hotkey-note ${kind}`;
+  const icon = document.createElement('span');
+  icon.className = 'caution-icon';
+  icon.append(svgElement(materialIcon('warning')));
+  const label = document.createElement('span');
+  label.textContent = text;
+  button.append(icon, label);
+  button.addEventListener('click', onClick);
+  return button;
 }
 
 export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) => void): (s: Settings) => void {
-  const list = document.getElementById('hotkey-list')!;
-  const ytList = document.getElementById('youtube-shortcuts')!;
+  const lists = {
+    custom: document.getElementById('hotkeys-custom')!,
+    controlsPlus: document.getElementById('hotkeys-controls-plus')!,
+    youtube: document.getElementById('hotkeys-youtube')!,
+  };
+  const empty = document.getElementById('hotkeys-custom-empty')!;
   const addButton = document.getElementById('hotkey-add') as HTMLButtonElement;
+  /** A new own hotkey; saved once it has both an action and a key. */
+  let draft: { action: string; hotkey: Hotkey | null } | null = null;
 
-  const update = (mutate: (bindings: HotkeyBinding[]) => void) => {
+  const update = (mutate: (s: Settings) => void) => {
     const s = structuredClone(getSettings());
-    mutate(s.hotkeys);
+    mutate(s);
     save(s);
     render(s);
   };
 
-  const row = (binding: HotkeyBinding | null, index: number, all: HotkeyBinding[]) => {
-    const el = document.createElement('div');
-    el.className = 'hotkey-row';
-    const select = actionSelect(binding?.action ?? ALL_ACTIONS[0]!.id);
-    const keyButton = document.createElement('button');
-    keyButton.type = 'button';
-    keyButton.className = 'hotkey-key';
-    keyButton.textContent = binding ? formatHotkey(binding.hotkey) : t('hotkeyNone');
-    keyButton.setAttribute('aria-label', t('hotkeyKey'));
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.textContent = t('hotkeyRemove');
-    el.append(select, keyButton, remove);
+  const rowById = (id: string) => document.querySelector<HTMLElement>(`.hotkey-row[data-hotkey-id="${id}"]`);
 
-    if (binding) {
-      for (const text of warnings(binding, index, all)) {
-        const p = document.createElement('p');
-        p.className = 'warning';
-        p.textContent = text;
-        el.append(p);
-      }
-      select.addEventListener('change', () => update((b) => (b[index]!.action = select.value)));
-      keyButton.addEventListener('click', () =>
-        captureHotkey(keyButton, (h) => h && update((b) => (b[index]!.hotkey = h))),
-      );
-      onConfirmedClick(remove, () => update((b) => b.splice(index, 1)));
-    } else {
-      // Draft row: saved once a key is set.
-      remove.addEventListener('click', () => el.remove());
-      const capture = () =>
-        captureHotkey(keyButton, (h) => h && update((b) => b.push({ action: select.value, hotkey: h })));
-      keyButton.addEventListener('click', capture);
-      queueMicrotask(() => select.focus());
+  /** Scrolls to a row and highlights it briefly. */
+  const jumpTo = (id: string) => {
+    const row = rowById(id);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center', behavior: reduceMotion(getSettings().ui) ? 'auto' : 'smooth' });
+    row.classList.remove('flash');
+    void row.offsetWidth; // restarts the highlight when jumping to the same row again
+    row.classList.add('flash');
+    setTimeout(() => row.classList.remove('flash'), FLASH_MS);
+  };
+
+  /** Index of another own hotkey with this key, or -1. */
+  const takenBy = (hotkey: Hotkey, except: number) =>
+    getSettings().hotkeys.custom.findIndex((b, i) => i !== except && sameHotkey(b.hotkey, hotkey));
+
+  /** Shows that the key is taken, instead of saving it. */
+  const showTaken = (row: HTMLElement, hotkey: Hotkey, index: number) => {
+    row.querySelector('.hotkey-note.error')?.remove();
+    const other = getSettings().hotkeys.custom[index]!;
+    row.append(note('error', t('hotkeyTaken', [formatHotkey(hotkey), actionLabel(other.action)]), () => jumpTo(`custom:${index}`)));
+  };
+
+  const rowElement = (id: string, cells: HTMLElement[]) => {
+    const row = document.createElement('div');
+    row.className = 'hotkey-row';
+    row.dataset.hotkeyId = id;
+    row.append(...cells);
+    return row;
+  };
+
+  const keyButton = (text: string) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'hotkey-key';
+    button.dataset.control = 'key';
+    button.textContent = text;
+    button.setAttribute('aria-label', t('hotkeyKey'));
+    return button;
+  };
+
+  /** Notices about overrides and a switched-off feature. */
+  const notes = (s: Settings, entry: HotkeyEntry): HTMLElement[] => {
+    const out: HTMLElement[] = entry.overrides.map((o) =>
+      note('caution', t(o.source === 'youtube' ? 'hotkeyOverridesYouTube' : 'hotkeyOverridesControlsPlus', t(o.labelKey)), () => jumpTo(o.id)),
+    );
+    for (const by of new Set(entry.overriddenBy.filter((b) => b !== null))) {
+      const key = by.source === 'custom' ? 'hotkeyOverriddenByCustom' : 'hotkeyOverriddenByControlsPlus';
+      out.push(note('caution', t(key, t(by.labelKey)), () => jumpTo(by.id)));
     }
-    return el;
+    const feature = entry.action ? disabledFeature(s, entry.action) : undefined;
+    if (feature) {
+      const p = document.createElement('p');
+      p.className = 'hint hotkey-hint';
+      p.textContent = t('hotkeyFeatureOff', t(feature.labelKey));
+      out.push(p);
+    }
+    return out;
+  };
+
+  const customRow = (s: Settings, entry: HotkeyEntry, index: number) => {
+    const binding = s.hotkeys.custom[index]!;
+    const key = keyButton(formatHotkey(binding.hotkey));
+    const select = actionSelect(binding.action);
+    const remove = iconButton('delete', t('hotkeyDelete'), 'delete');
+    const row = rowElement(entry.id, [key, select, remove, ...notes(s, entry)]);
+    key.addEventListener('click', () =>
+      captureHotkey(key, (h) => {
+        if (!h) return;
+        const taken = takenBy(h, index);
+        if (taken >= 0) showTaken(row, h, taken);
+        else update((n) => (n.hotkeys.custom[index]!.hotkey = h));
+      }),
+    );
+    select.addEventListener('change', () => update((n) => (n.hotkeys.custom[index]!.action = select.value)));
+    onConfirmedClick(remove, () => update((n) => n.hotkeys.custom.splice(index, 1)));
+    return row;
+  };
+
+  const draftRow = (d: NonNullable<typeof draft>) => {
+    const key = keyButton(d.hotkey ? formatHotkey(d.hotkey) : t('hotkeySetKey'));
+    const select = actionSelect(d.action);
+    const remove = iconButton('delete', t('hotkeyDelete'), 'delete');
+    const row = rowElement(DRAFT_ID, [key, select, remove]);
+    row.classList.add('draft');
+    const commit = () => {
+      if (!d.action || !d.hotkey) return;
+      const binding = { action: d.action, hotkey: d.hotkey };
+      draft = null;
+      update((n) => n.hotkeys.custom.push(binding));
+    };
+    key.addEventListener('click', () =>
+      captureHotkey(key, (h) => {
+        if (!h) return;
+        const taken = takenBy(h, -1);
+        if (taken >= 0) return showTaken(row, h, taken);
+        row.querySelector('.hotkey-note.error')?.remove();
+        d.hotkey = h;
+        key.textContent = formatHotkey(h);
+        commit();
+      }),
+    );
+    select.addEventListener('change', () => {
+      d.action = select.value;
+      commit();
+    });
+    remove.addEventListener('click', () => {
+      draft = null;
+      render(getSettings());
+      addButton.focus();
+    });
+    return row;
+  };
+
+  const builtInRow = (s: Settings, entry: HotkeyEntry) => {
+    const keys = document.createElement('span');
+    keys.className = 'hotkey-keys';
+    entry.hotkeys.forEach((h, i) => {
+      const kbd = document.createElement('kbd');
+      kbd.textContent = formatHotkey(h);
+      kbd.classList.toggle('overridden', entry.overriddenBy[i] !== null);
+      keys.append(kbd);
+    });
+    const label = document.createElement('span');
+    label.className = 'hotkey-label';
+    label.textContent = t(entry.labelKey);
+    const power = iconButton('power', t(entry.enabled ? 'hotkeyTurnOff' : 'hotkeyTurnOn'), 'power');
+    power.setAttribute('aria-pressed', String(entry.enabled));
+    power.addEventListener('click', () =>
+      update((n) => {
+        const disabled = new Set(n.hotkeys.disabled);
+        if (entry.enabled) disabled.add(entry.id);
+        else disabled.delete(entry.id);
+        n.hotkeys.disabled = [...disabled];
+      }),
+    );
+    const row = rowElement(entry.id, [keys, label, power, ...notes(s, entry)]);
+    row.classList.toggle('off', !entry.enabled);
+    // Struck through only if every key is taken over (YouTube's digits: per key).
+    row.classList.toggle('overridden', entry.overriddenBy.every((b) => b !== null));
+    return row;
   };
 
   const render = (s: Settings) => {
-    list.replaceChildren(...s.hotkeys.map((b, i, all) => row(b, i, all)));
-    ytList.replaceChildren(
-      ...YOUTUBE_SHORTCUTS.map((shortcut) => {
-        const li = document.createElement('li');
-        const kbd = document.createElement('kbd');
-        kbd.textContent = formatHotkey(shortcut.hotkey);
-        const label = document.createElement('span');
-        label.textContent = t(shortcut.labelKey);
-        const by = s.hotkeys.find((b) => sameHotkey(b.hotkey, shortcut.hotkey));
-        if (by) {
-          li.className = 'overridden';
-          li.title = actionLabel(by.action);
-        }
-        li.append(kbd, label);
-        return li;
-      }),
-    );
+    // Re-rendering replaces the rows: keep the focus on the same control.
+    const focused = document.activeElement?.closest<HTMLElement>('.hotkey-row [data-control]');
+    const focusId = focused?.closest<HTMLElement>('.hotkey-row')?.dataset.hotkeyId;
+    const focusControl = focused?.dataset.control;
+
+    const entries = hotkeyEntries(s);
+    const of = (source: HotkeyEntry['source']) => entries.filter((e) => e.source === source);
+    lists.custom.replaceChildren(...of('custom').map((e, i) => customRow(s, e, i)), ...(draft ? [draftRow(draft)] : []));
+    lists.controlsPlus.replaceChildren(...of('controlsPlus').map((e) => builtInRow(s, e)));
+    lists.youtube.replaceChildren(...of('youtube').map((e) => builtInRow(s, e)));
+    empty.hidden = s.hotkeys.custom.length > 0 || draft !== null;
+
+    if (focusId && focusControl) rowById(focusId)?.querySelector<HTMLElement>(`[data-control="${focusControl}"]`)?.focus();
   };
 
   addButton.addEventListener('click', () => {
-    const s = getSettings();
-    list.append(row(null, s.hotkeys.length, s.hotkeys));
+    if (!draft) {
+      draft = { action: '', hotkey: null };
+      render(getSettings());
+    }
+    rowById(DRAFT_ID)?.querySelector('select')?.focus();
   });
 
   render(getSettings());
