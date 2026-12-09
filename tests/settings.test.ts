@@ -55,12 +55,11 @@ describe('normalizeSettings', () => {
     const s = normalizeSettings({
       ui: { toastDuration: 0 },
       input: { trackpadThreshold: -3 },
-      speed: { defaultSpeed: 99, clickSpeed: 0 },
+      speed: { defaultSpeed: 99 },
     });
     expect(s.ui.toastDuration).toBe(300);
     expect(s.input.trackpadThreshold).toBe(5);
     expect(s.speed.defaultSpeed).toBe(16);
-    expect(s.speed.clickSpeed).toBe(0.1);
   });
   it('keeps every default within its range', () => {
     for (const [path, range] of Object.entries(NUMBER_RANGES)) {
@@ -94,9 +93,15 @@ describe('normalizeSettings', () => {
     expect(s.volume).not.toHaveProperty('wheelOverSlider');
     expect(s.input.wheelOverControls).toBe(true);
   });
-  it('drops the old "open the menu on release" option and keeps the fixed-stay click mode', () => {
-    const s = normalizeSettings({ input: { contextMenuOnRelease: false }, speed: { clickMode: 'fixedStay' } });
+  it('drops the old "open the menu on release" option and fixed click values; keeps the fixed-stay click mode', () => {
+    const s = normalizeSettings({
+      input: { contextMenuOnRelease: false },
+      speed: { clickMode: 'fixedStay', clickSpeed: 2 },
+      volume: { clickVolume: 50 },
+    });
     expect(s.input).not.toHaveProperty('contextMenuOnRelease');
+    expect(s.speed).not.toHaveProperty('clickSpeed');
+    expect(s.volume).not.toHaveProperty('clickVolume');
     expect(s.speed.clickMode).toBe('fixedStay');
   });
   it('migrates the old "keep" option to per-tab', () => {
@@ -104,12 +109,11 @@ describe('normalizeSettings', () => {
   });
   it('validates and clamps the volume settings', () => {
     const s = normalizeSettings({
-      volume: { step: 7, clickMode: 'x', defaultVolume: 150, clickVolume: -5, boostMax: 9999, wheelModifiers: ['rightButton', 'rightButton', 'x'] },
+      volume: { step: 7, clickMode: 'x', defaultVolume: 150, boostMax: 9999, wheelModifiers: ['rightButton', 'rightButton', 'x'] },
     });
     expect(s.volume.step).toBe(DEFAULT_SETTINGS.volume.step);
     expect(s.volume.clickMode).toBe('toggle');
     expect(s.volume.defaultVolume).toBe(100);
-    expect(s.volume.clickVolume).toBe(0);
     expect(s.volume.boostMax).toBe(600);
     expect(s.volume.wheelModifiers).toEqual(['rightButton']);
     expect(normalizeSettings({ volume: { boostMax: 10 } }).volume.boostMax).toBe(110);

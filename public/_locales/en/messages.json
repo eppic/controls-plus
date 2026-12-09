@@ -108,7 +108,7 @@
     "message": "Own default speed"
   },
   "speedCustomDefaultHint": {
-    "message": "Otherwise the default is 1×. Used for new videos (see below), when resuming (if switched on) and by \"Reset to default speed\"."
+    "message": "Otherwise the default is 1×. Used for new videos and clicks (see below), when resuming (if switched on) and by \"Reset to default speed\"."
   },
   "speedOnNewVideo": {
     "message": "When a new video starts"
@@ -129,13 +129,10 @@
     "message": "Toggle between 1× and the last speed"
   },
   "speedClickFixed": {
-    "message": "Jump to a fixed speed, clicking again goes back to 1×"
+    "message": "Jump to the default speed, clicking again goes back to 1×"
   },
   "speedClickFixedStay": {
-    "message": "Jump to a fixed speed and stay there"
-  },
-  "speedClickValue": {
-    "message": "Fixed speed"
+    "message": "Jump to the default speed and stay there"
   },
   "speedWheelModifiers": {
     "message": "Change speed with the wheel anywhere on the player while holding"
@@ -432,7 +429,7 @@
     "message": "Own default volume"
   },
   "volumeCustomDefaultHint": {
-    "message": "Otherwise the default is 100%. Used for new videos (see below) and by \"Reset to default volume\"."
+    "message": "Otherwise the default is 100%. Used for new videos and clicks (see below) and by \"Reset to default volume\"."
   },
   "volumeDefault": {
     "message": "Default volume"
@@ -444,13 +441,10 @@
     "message": "Switch between 100% and the last volume"
   },
   "volumeClickFixed": {
-    "message": "Jump to a fixed volume, clicking again goes back to 100%"
+    "message": "Jump to the default volume, clicking again goes back to 100%"
   },
   "volumeClickFixedStay": {
-    "message": "Jump to a fixed volume and stay there"
-  },
-  "volumeClickValue": {
-    "message": "Fixed volume"
+    "message": "Jump to the default volume and stay there"
   },
   "volumeWheelModifiers": {
     "message": "Change volume with the wheel anywhere on the player while holding"

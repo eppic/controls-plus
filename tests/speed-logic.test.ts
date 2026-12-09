@@ -35,16 +35,21 @@ describe('clickTarget', () => {
   it('does nothing at 1x without a stored speed', () => {
     expect(clickTarget(1, null, speed())).toBeNull();
   });
-  it('fixed mode jumps to the fixed speed and back to 1x', () => {
-    const fixed = speed({ clickMode: 'fixed', clickSpeed: 2.5 });
+  it('fixed mode jumps to the default speed and back to 1x', () => {
+    const fixed = speed({ clickMode: 'fixed', customDefault: true, defaultSpeed: 2.5 });
     expect(clickTarget(1, 1.5, fixed)).toBe(2.5);
     expect(clickTarget(3, null, fixed)).toBe(2.5);
     expect(clickTarget(2.5, 2.5, fixed)).toBe(1);
   });
-  it('fixed-stay mode jumps to the fixed speed and stays there', () => {
-    const stay = speed({ clickMode: 'fixedStay', clickSpeed: 2.5 });
+  it('fixed-stay mode jumps to the default speed and stays there', () => {
+    const stay = speed({ clickMode: 'fixedStay', customDefault: true, defaultSpeed: 2.5 });
     expect(clickTarget(1, 1.5, stay)).toBe(2.5);
     expect(clickTarget(2.5, 2.5, stay)).toBe(2.5);
+  });
+  it('fixed modes go to 1x without a custom default', () => {
+    expect(clickTarget(1.5, 1.5, speed({ clickMode: 'fixed', defaultSpeed: 2.5 }))).toBe(1);
+    expect(clickTarget(1.5, 1.5, speed({ clickMode: 'fixedStay', defaultSpeed: 2.5 }))).toBe(1);
+    expect(clickTarget(1, null, speed({ clickMode: 'fixedStay' }))).toBe(1);
   });
 });
 

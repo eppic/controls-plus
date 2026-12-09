@@ -13,7 +13,7 @@ import type { SettingsState } from '../settings/state';
  *
  * Elements with `data-requires="<condition>"` are disabled while the condition is false,
  * elements with `data-shows="<condition>"` are hidden. A condition is a boolean setting's
- * path, or `<path>=<value>` / `<path>!=<value>` for other settings (e.g. `theme.mode=custom`).
+ * path, or `<path>=<value>` for other settings (e.g. `theme.mode=custom`).
  * The controls follow every change of `state`.
  */
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -22,9 +22,7 @@ type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 export function settingCondition(s: Settings, condition: string): boolean {
   const eq = condition.indexOf('=');
   if (eq === -1) return getPath(s, condition) === true;
-  const not = condition[eq - 1] === '!';
-  const value = String(getPath(s, condition.slice(0, not ? eq - 1 : eq)));
-  return (value === condition.slice(eq + 1)) !== not;
+  return String(getPath(s, condition.slice(0, eq))) === condition.slice(eq + 1);
 }
 
 export function bindSettings(root: ParentNode, state: SettingsState): void {

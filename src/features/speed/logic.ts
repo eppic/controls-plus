@@ -23,10 +23,10 @@ export function needleAngle(speed: number): number {
 /**
  * Target speed for a click on the speed button, or null to do nothing.
  * Toggle mode switches between 1x and the last speed that was not 1x.
- * Fixed mode jumps to the fixed speed, or back to 1x when already there.
+ * The fixed modes jump to the default speed (see `defaultSpeed`).
  */
 export function clickTarget(current: number, lastNonNormal: number | null, s: Settings['speed']): number | null {
-  return toggleTarget(current, 1, lastNonNormal, s.clickMode, clampSpeed(s.clickSpeed));
+  return toggleTarget(current, 1, lastNonNormal, s.clickMode, defaultSpeed(s));
 }
 
 export interface NewVideoState {

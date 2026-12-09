@@ -113,8 +113,8 @@ export interface Settings {
     playlistNormalSpeed: boolean;
     /** Reset to the default speed when a paused video is resumed. */
     resetOnPlay: boolean;
+    /** The fixed modes jump to the default speed. */
     clickMode: ClickMode;
-    clickSpeed: number;
     wheelModifiers: WheelModifier[];
   };
   volume: {
@@ -128,8 +128,8 @@ export interface Settings {
     defaultVolume: number;
     /** 'tab': last volume of this tab (survives reloads); 'global': last volume of any tab. */
     onNewVideo: NewVideoVolume;
+    /** The fixed modes jump to the default volume. */
     clickMode: ClickMode;
-    clickVolume: number;
     wheelModifiers: WheelModifier[];
     /** Allow going above 100 % (amplified with Web Audio). */
     boost: boolean;
@@ -179,7 +179,6 @@ export const DEFAULT_SETTINGS: Settings = {
     playlistNormalSpeed: true,
     resetOnPlay: false,
     clickMode: 'toggle',
-    clickSpeed: 2,
     wheelModifiers: ['ctrl'],
   },
   volume: {
@@ -190,7 +189,6 @@ export const DEFAULT_SETTINGS: Settings = {
     defaultVolume: 50,
     onNewVideo: 'youtube',
     clickMode: 'toggle',
-    clickVolume: 50,
     wheelModifiers: ['rightButton'],
     boost: false,
     boostMax: 300,
@@ -266,9 +264,7 @@ export const NUMBER_RANGES = {
   'input.trackpadThreshold': { min: 5, max: 500, step: 5, unit: 'px' },
   'player.hideDelay': { min: 100, max: 10000, step: 100, unit: 'ms' },
   'speed.defaultSpeed': SPEED_RANGE,
-  'speed.clickSpeed': SPEED_RANGE,
   'volume.defaultVolume': PERCENT_RANGE,
-  'volume.clickVolume': PERCENT_RANGE,
   /** Highest boosted volume, in percent. */
   'volume.boostMax': { min: 110, max: 600, step: 10, unit: '%' },
 } as const satisfies Record<string, NumberRange>;

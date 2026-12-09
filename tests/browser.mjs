@@ -327,9 +327,9 @@ try {
     await sleep(500);
   });
 
-  await step('settings changes apply live (step size, fixed click speed, fixed and stay)', async () => {
+  await step('settings changes apply live (step size, click to the default speed, also to stay there)', async () => {
     await setSettings((s) => {
-      s.speed = { ...s.speed, step: 0.25, clickMode: 'fixed', clickSpeed: 2 };
+      s.speed = { ...s.speed, step: 0.25, clickMode: 'fixed', customDefault: true, defaultSpeed: 2 };
     });
     await sleep(500);
     await wheelSteps('.yontrols-speed-button', 1);
@@ -345,13 +345,17 @@ try {
     await clickButton();
     assert.equal(await rate(), 2);
     await clickButton();
-    assert.equal(await rate(), 2, 'second click stays at the fixed speed');
+    assert.equal(await rate(), 2, 'second click stays at the default speed');
     await setSettings((s) => {
       s.speed = { ...s.speed, clickMode: 'fixed' };
     });
     await sleep(500);
     await clickButton();
     assert.equal(await rate(), 1);
+    await setSettings((s) => {
+      s.speed = { ...s.speed, customDefault: false };
+    });
+    await sleep(500);
   });
 
   const ytMenuOpen = () =>
@@ -1632,7 +1636,7 @@ try {
     await resetSettings();
   });
 
-  await step('volume card: default, booster maximum and fixed click values greyed out until chosen; same modifiers as speed warn', async () => {
+  await step('volume card: default and booster maximum greyed out until switched on; same modifiers as speed warn', async () => {
     await resetSettings();
     await freshOptions();
     const steps = await opts.evaluate(() => [...document.querySelectorAll('#volume-step option')].map((o) => [o.value, o.textContent]));
@@ -1641,12 +1645,8 @@ try {
     assert.equal(await disabled('#volume-default'), true);
     assert.equal(await disabled('#volume-boost-max'), true);
     assert.equal(await disabled('#speed-default'), true, 'speed: same pattern');
-    assert.equal(await disabled('#speed-click-value'), true, 'fixed speed greyed out while toggling');
-    assert.equal(await disabled('#volume-click-value'), true, 'fixed volume greyed out while toggling');
     await opts.click('input[data-setting="speed.clickMode"][value="fixedStay"]');
     await opts.click('input[data-setting="volume.clickMode"][value="fixed"]');
-    assert.equal(await disabled('#speed-click-value'), false);
-    assert.equal(await disabled('#volume-click-value'), false);
     await opts.click('input[data-setting="volume.customDefault"]');
     await opts.click('input[data-setting="volume.boost"]');
     await opts.click('input[data-setting="speed.customDefault"]');

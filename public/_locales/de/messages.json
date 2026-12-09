@@ -108,7 +108,7 @@
     "message": "Eigene Standardgeschwindigkeit"
   },
   "speedCustomDefaultHint": {
-    "message": "Sonst ist der Standard 1×. Gilt für neue Videos (siehe unten), beim Fortsetzen (falls eingeschaltet) und für „Auf Standardgeschwindigkeit zurücksetzen“."
+    "message": "Sonst ist der Standard 1×. Gilt für neue Videos und Klicks (siehe unten), beim Fortsetzen (falls eingeschaltet) und für „Auf Standardgeschwindigkeit zurücksetzen“."
   },
   "speedOnNewVideo": {
     "message": "Wenn ein neues Video startet"
@@ -129,13 +129,10 @@
     "message": "Zwischen 1× und der letzten Geschwindigkeit wechseln"
   },
   "speedClickFixed": {
-    "message": "Auf eine feste Geschwindigkeit springen, erneuter Klick geht zurück auf 1×"
+    "message": "Auf die Standardgeschwindigkeit springen, erneuter Klick geht zurück auf 1×"
   },
   "speedClickFixedStay": {
-    "message": "Auf eine feste Geschwindigkeit springen und dort bleiben"
-  },
-  "speedClickValue": {
-    "message": "Feste Geschwindigkeit"
+    "message": "Auf die Standardgeschwindigkeit springen und dort bleiben"
   },
   "speedWheelModifiers": {
     "message": "Geschwindigkeit überall im Player per Mausrad ändern, während gedrückt ist"
@@ -432,7 +429,7 @@
     "message": "Eigene Standardlautstärke"
   },
   "volumeCustomDefaultHint": {
-    "message": "Sonst ist der Standard 100 %. Gilt für neue Videos (siehe unten) und für „Auf Standardlautstärke zurücksetzen“."
+    "message": "Sonst ist der Standard 100 %. Gilt für neue Videos und Klicks (siehe unten) und für „Auf Standardlautstärke zurücksetzen“."
   },
   "volumeDefault": {
     "message": "Standardlautstärke"
@@ -444,13 +441,10 @@
     "message": "Zwischen 100 % und der letzten Lautstärke wechseln"
   },
   "volumeClickFixed": {
-    "message": "Auf eine feste Lautstärke springen, erneuter Klick geht zurück auf 100 %"
+    "message": "Auf die Standardlautstärke springen, erneuter Klick geht zurück auf 100 %"
   },
   "volumeClickFixedStay": {
-    "message": "Auf eine feste Lautstärke springen und dort bleiben"
-  },
-  "volumeClickValue": {
-    "message": "Feste Lautstärke"
+    "message": "Auf die Standardlautstärke springen und dort bleiben"
   },
   "volumeWheelModifiers": {
     "message": "Lautstärke überall im Player per Mausrad ändern, während gedrückt ist"
