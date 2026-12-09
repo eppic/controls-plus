@@ -108,10 +108,11 @@ describe('hotkeys page', () => {
 
   it('deleting an own hotkey takes a second click', () => {
     mount([{ action: 'volume.mono', hotkey: h('q') }]);
-    const remove = row('custom:0').querySelector<HTMLButtonElement>('.delete')!;
+    const remove = row('custom:0').querySelector<HTMLButtonElement>('.delete-button')!;
     remove.click();
     expect(settings.hotkeys.custom).toHaveLength(1);
-    expect(remove.classList.contains('danger')).toBe(true);
+    expect(remove.classList.contains('confirming')).toBe(true);
+    expect(remove.textContent).toBe('removeConfirm');
     remove.click();
     expect(settings.hotkeys.custom).toHaveLength(0);
     expect(document.getElementById('hotkeys-custom-empty')!.hidden).toBe(false);

@@ -3,7 +3,7 @@ import { disabledFeature, hotkeyEntries, type HotkeyEntry } from '@/shared/hotke
 import { formatHotkey, hotkeyFromEvent, sameHotkey } from '@/shared/hotkeys/hotkey';
 import { t } from '@/shared/i18n';
 import type { Hotkey, Settings } from '@/shared/settings/schema';
-import { onConfirmedClick } from '@/shared/ui/confirmed-click';
+import { deleteButton } from '@/shared/ui/confirmed-click';
 import { materialIcon, svgElement } from '@/shared/ui/icons';
 import { reduceMotion } from '@/shared/ui/motion';
 
@@ -180,7 +180,7 @@ export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) =>
     const binding = s.hotkeys.custom[index]!;
     const key = keyButton(formatHotkey(binding.hotkey));
     const select = actionSelect(binding.action);
-    const remove = iconButton('delete', t('hotkeyDelete'), 'delete');
+    const remove = deleteButton(t('hotkeyDelete'), () => update((n) => n.hotkeys.custom.splice(index, 1)));
     const row = rowElement(entry.id, [key, select, remove, ...notes(s, entry)]);
     key.addEventListener('click', () =>
       captureHotkey(key, (h) => {
@@ -191,14 +191,22 @@ export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) =>
       }),
     );
     select.addEventListener('change', () => update((n) => (n.hotkeys.custom[index]!.action = select.value)));
-    onConfirmedClick(remove, () => update((n) => n.hotkeys.custom.splice(index, 1)));
     return row;
   };
 
   const draftRow = (d: NonNullable<typeof draft>) => {
     const key = keyButton(d.hotkey ? formatHotkey(d.hotkey) : t('hotkeySetKey'));
     const select = actionSelect(d.action);
-    const remove = iconButton('delete', t('hotkeyDelete'), 'delete');
+    // Nothing is saved yet: discarding needs no confirmation.
+    const remove = deleteButton(
+      t('hotkeyDelete'),
+      () => {
+        draft = null;
+        render(getSettings());
+        addButton.focus();
+      },
+      { confirm: false },
+    );
     const row = rowElement(DRAFT_ID, [key, select, remove]);
     row.classList.add('draft');
     const commit = () => {
@@ -221,11 +229,6 @@ export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) =>
     select.addEventListener('change', () => {
       d.action = select.value;
       commit();
-    });
-    remove.addEventListener('click', () => {
-      draft = null;
-      render(getSettings());
-      addButton.focus();
     });
     return row;
   };

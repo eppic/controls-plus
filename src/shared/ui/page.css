@@ -13,6 +13,9 @@
   --accent-strong: #cc0000;
   --accent-strong-hover: #b00000;
   --warning: #c00;
+  /* Filled red behind white text (destructive confirmations): readable in both modes. */
+  --danger-strong: #cc0000;
+  --danger-strong-hover: #b00000;
   --caution-bg: #fff4ce;
   --caution-text: #5c4400;
   --caution-icon: #e8a200;
@@ -89,7 +92,10 @@ button {
 button:hover { background: var(--surface-hover); }
 button.primary { background: var(--accent-strong); color: var(--accent-text); }
 button.primary:hover { background: var(--accent-strong-hover); }
-button.danger { background: var(--warning); color: #fff; }
+/* Asking for confirmation (see confirmed-click.ts). */
+button.confirming,
+button.confirming:hover { background: var(--danger-strong); color: #fff; }
+button.confirming:hover { background: var(--danger-strong-hover); }
 
 select,
 input[type="number"] {

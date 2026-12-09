@@ -4,7 +4,7 @@ import { t } from '@/shared/i18n';
 import { findTheme, MAX_USER_THEMES, type Settings, type ThemeColors, type UserTheme } from '@/shared/settings/schema';
 import { THEME_PRESETS } from '@/shared/settings/theme-presets';
 import { applyPageAccent, onSystemAccentChange } from '@/shared/ui/accent';
-import { onConfirmedClick } from '@/shared/ui/confirmed-click';
+import { deleteButton } from '@/shared/ui/confirmed-click';
 
 const COLOR_LABELS: Record<keyof ThemeColors, string> = {
   background: 'themeColorBackground',
@@ -128,12 +128,15 @@ export function setupTheme(getSettings: () => Settings, save: (s: Settings) => v
       if (own) own.name = nameInput.value.trim();
     }),
   );
-  onConfirmedClick($<HTMLButtonElement>('theme-delete'), () =>
+  const remove = deleteButton(t('themeDelete'), () =>
     change((s) => {
       s.theme.themes = s.theme.themes.filter((x) => x.id !== s.theme.selected);
       s.theme.selected = THEME_PRESETS[0]!.id;
     }),
   );
+  remove.id = 'theme-delete';
+  remove.dataset.i18nTitle = remove.dataset.i18nAriaLabel = 'themeDelete';
+  $('theme-delete-slot').replaceWith(remove);
 
   // Own CSS: bound by `bindSettings` on "change"; also save while typing.
   const css = $<HTMLTextAreaElement>('theme-css');

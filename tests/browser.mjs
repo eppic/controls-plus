@@ -1840,13 +1840,14 @@ try {
     const rows = () => opts.evaluate(() => document.querySelectorAll('#hotkeys-custom .hotkey-row').length);
     const clickDelete = () =>
       opts.evaluate((r) => {
-        const b = document.querySelector(`${r} .delete`);
+        const b = document.querySelector(`${r} .delete-button`);
         b.focus();
         b.click();
-        return { title: b.title, danger: b.classList.contains('danger') };
+        return { text: b.textContent, confirming: b.classList.contains('confirming') };
       }, row('custom:0'));
     assert.equal(await rows(), 1);
-    assert.deepEqual(await clickDelete(), { title: 'Really remove?', danger: true }, 'first click only asks');
+    assert.deepEqual(await clickDelete(), { text: 'Delete?', confirming: true }, 'first click asks in visible text');
+    await opts.screenshot({ path: path.join(SHOTS, 'hotkey-delete-confirm.png') });
     assert.equal(await rows(), 1);
     await clickDelete();
     await sleep(300);
@@ -2037,6 +2038,8 @@ try {
       await p.click('#theme-delete');
       await sleep(200);
       assert.equal(await p.evaluate(() => document.querySelectorAll('.theme-preset[data-theme-id^="own-"]').length), 1, 'first click only asks');
+      assert.equal(await p.evaluate(() => document.getElementById('theme-delete').textContent), 'Delete?', 'asks in visible text');
+      await p.screenshot({ path: path.join(SHOTS, 'theme-delete-confirm.png') });
       await p.click('#theme-delete');
       await sleep(500);
       assert.equal(await p.evaluate(() => document.querySelectorAll('.theme-preset[data-theme-id^="own-"]').length), 0, 'deleted');
