@@ -1,7 +1,7 @@
 import { activeBindings } from '@/shared/hotkeys/bindings';
 import { formatHotkey } from '@/shared/hotkeys/hotkey';
 import { formatNumber, t } from '@/shared/i18n';
-import { svgFromString } from '@/shared/dom';
+import { svg } from '@/shared/dom';
 import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gestures';
 import { ValueMemory } from '@/shared/memory';
 import { addPlayerButton, createPlayerButton } from '@/shared/player/buttons';
@@ -223,7 +223,7 @@ class SpeedController {
     const { signal } = this.ctx;
     const button = createPlayerButton(t('speedButtonLabel'));
     button.classList.add(BUTTON_CLASS);
-    button.append(svgFromString(gaugeSvg));
+    button.append(svg(gaugeSvg));
     button.addEventListener('click', () => this.toggle(player, true), { signal });
     button.addEventListener('mouseenter', () => this.toast(player, true, true), { signal });
     button.addEventListener('mouseleave', () => hideToast(player), { signal });

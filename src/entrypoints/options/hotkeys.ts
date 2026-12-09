@@ -1,10 +1,12 @@
 import { ALL_ACTIONS, FEATURES, GENERAL_ACTIONS } from '@/features/catalog';
 import { disabledFeature, hotkeyEntries, type HotkeyEntry } from '@/shared/hotkeys/bindings';
 import { formatHotkey, hotkeyFromEvent, sameHotkey } from '@/shared/hotkeys/hotkey';
+import { el } from '@/shared/dom';
 import { t } from '@/shared/i18n';
 import type { Hotkey, Settings } from '@/shared/settings/schema';
+import type { SettingsState } from '@/shared/settings/state';
 import { deleteButton } from '@/shared/ui/confirmed-click';
-import { materialIcon, svgElement } from '@/shared/ui/icons';
+import { iconElement } from '@/shared/ui/icons';
 import { reduceMotion } from '@/shared/ui/motion';
 
 /** How long a row stays highlighted after jumping to it. */
@@ -45,59 +47,41 @@ function captureHotkey(button: HTMLButtonElement, done: (h: Hotkey | null) => vo
 
 /** Actions grouped by feature; without a value it starts on a placeholder. */
 function actionSelect(value: string): HTMLSelectElement {
-  const select = document.createElement('select');
-  select.setAttribute('aria-label', t('hotkeyAction'));
-  select.dataset.control = 'action';
-  const option = (text: string, id: string) => {
-    const o = document.createElement('option');
-    o.textContent = text;
-    o.value = id;
-    return o;
-  };
+  const option = (text: string, value: string) => el('option', { text, attrs: { value } });
+  const actionOption = (a: { id: string; labelKey: string }) => option(t(a.labelKey), a.id);
+  const select = el(
+    'select',
+    { attrs: { 'aria-label': t('hotkeyAction') }, dataset: { control: 'action' } },
+    ...FEATURES.map((f) => el('optgroup', { attrs: { label: t(f.labelKey) } }, ...f.actions.map(actionOption))),
+    ...GENERAL_ACTIONS.map(actionOption),
+  );
   if (!value) {
     const placeholder = option(t('hotkeyChooseAction'), '');
     placeholder.disabled = true;
-    select.append(placeholder);
+    select.prepend(placeholder);
   }
-  const actionOption = (a: { id: string; labelKey: string }) => option(t(a.labelKey), a.id);
-  for (const feature of FEATURES) {
-    const group = document.createElement('optgroup');
-    group.label = t(feature.labelKey);
-    group.append(...feature.actions.map(actionOption));
-    select.append(group);
-  }
-  select.append(...GENERAL_ACTIONS.map(actionOption));
   select.value = value;
   return select;
 }
 
 function iconButton(icon: string, label: string, control: string): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = `icon-button ${control}`;
-  button.dataset.control = control;
-  button.title = label;
-  button.setAttribute('aria-label', label);
-  button.append(svgElement(materialIcon(icon)));
-  return button;
+  return el(
+    'button',
+    { className: `icon-button ${control}`, attrs: { title: label, 'aria-label': label }, dataset: { control } },
+    iconElement(icon),
+  );
 }
 
 /** A notice below a row; clicking it jumps to the row it is about. */
 function note(kind: 'caution' | 'error', text: string, onClick: () => void): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = `hotkey-note ${kind}`;
-  const icon = document.createElement('span');
-  icon.className = 'caution-icon';
-  icon.append(svgElement(materialIcon('warning')));
-  const label = document.createElement('span');
-  label.textContent = text;
-  button.append(icon, label);
+  const button = el('button', `hotkey-note ${kind}`, el('span', 'caution-icon', iconElement('warning')), el('span', { text }));
   button.addEventListener('click', onClick);
   return button;
 }
 
-export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) => void): (s: Settings) => void {
+/** The hotkeys page; it follows every change of `state`. */
+export function setupHotkeys(state: SettingsState): void {
+  const getSettings = state.get;
   const lists = {
     custom: document.getElementById('hotkeys-custom')!,
     controlsPlus: document.getElementById('hotkeys-controls-plus')!,
@@ -108,12 +92,7 @@ export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) =>
   /** A new own hotkey; saved once it has both an action and a key. */
   let draft: { action: string; hotkey: Hotkey | null } | null = null;
 
-  const update = (mutate: (s: Settings) => void) => {
-    const s = structuredClone(getSettings());
-    mutate(s);
-    save(s);
-    render(s);
-  };
+  const update = state.update;
 
   const rowById = (id: string) => document.querySelector<HTMLElement>(`.hotkey-row[data-hotkey-id="${id}"]`);
 
@@ -139,23 +118,10 @@ export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) =>
     row.append(note('error', t('hotkeyTaken', [formatHotkey(hotkey), actionLabel(other.action)]), () => jumpTo(`custom:${index}`)));
   };
 
-  const rowElement = (id: string, cells: HTMLElement[]) => {
-    const row = document.createElement('div');
-    row.className = 'hotkey-row';
-    row.dataset.hotkeyId = id;
-    row.append(...cells);
-    return row;
-  };
+  const rowElement = (id: string, cells: HTMLElement[]) => el('div', { className: 'hotkey-row', dataset: { hotkeyId: id } }, ...cells);
 
-  const keyButton = (text: string) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'hotkey-key';
-    button.dataset.control = 'key';
-    button.textContent = text;
-    button.setAttribute('aria-label', t('hotkeyKey'));
-    return button;
-  };
+  const keyButton = (text: string) =>
+    el('button', { className: 'hotkey-key', text, attrs: { 'aria-label': t('hotkeyKey') }, dataset: { control: 'key' } });
 
   /** Notices about overrides and a switched-off feature. */
   const notes = (s: Settings, entry: HotkeyEntry): HTMLElement[] => {
@@ -167,12 +133,7 @@ export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) =>
       out.push(note('caution', t(key, t(by.labelKey)), () => jumpTo(by.id)));
     }
     const feature = entry.action ? disabledFeature(s, entry.action) : undefined;
-    if (feature) {
-      const p = document.createElement('p');
-      p.className = 'hint hotkey-hint';
-      p.textContent = t('hotkeyFeatureOff', t(feature.labelKey));
-      out.push(p);
-    }
+    if (feature) out.push(el('p', { className: 'hint hotkey-hint', text: t('hotkeyFeatureOff', t(feature.labelKey)) }));
     return out;
   };
 
@@ -234,17 +195,12 @@ export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) =>
   };
 
   const builtInRow = (s: Settings, entry: HotkeyEntry) => {
-    const keys = document.createElement('span');
-    keys.className = 'hotkey-keys';
-    entry.hotkeys.forEach((h, i) => {
-      const kbd = document.createElement('kbd');
-      kbd.textContent = formatHotkey(h);
-      kbd.classList.toggle('overridden', entry.overriddenBy[i] !== null);
-      keys.append(kbd);
-    });
-    const label = document.createElement('span');
-    label.className = 'hotkey-label';
-    label.textContent = t(entry.labelKey);
+    const keys = el(
+      'span',
+      'hotkey-keys',
+      ...entry.hotkeys.map((h, i) => el('kbd', { className: entry.overriddenBy[i] ? 'overridden' : '', text: formatHotkey(h) })),
+    );
+    const label = el('span', { className: 'hotkey-label', text: t(entry.labelKey) });
     const power = iconButton('power', t(entry.enabled ? 'hotkeyTurnOff' : 'hotkeyTurnOn'), 'power');
     power.setAttribute('aria-pressed', String(entry.enabled));
     power.addEventListener('click', () =>
@@ -286,6 +242,9 @@ export function setupHotkeys(getSettings: () => Settings, save: (s: Settings) =>
     rowById(DRAFT_ID)?.querySelector('select')?.focus();
   });
 
+  // Every change (also of the language) re-renders the rows, but not while a key is being captured.
+  state.subscribe((s) => {
+    if (!document.querySelector('.hotkey-key.capturing')) render(s);
+  });
   render(getSettings());
-  return render;
 }

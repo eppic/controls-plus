@@ -1,17 +1,12 @@
 import { browser } from 'wxt/browser';
+import { svg } from '@/shared/dom';
 import { formatNumber, localizeDocument, setLanguage, t } from '@/shared/i18n';
-import { SPEED_STEPS, VOLUME_STEPS, type Settings } from '@/shared/settings/schema';
-import {
-  exportSettings,
-  loadSettings,
-  parseSettingsExport,
-  resetSettings,
-  saveSettings,
-  watchSettings,
-} from '@/shared/settings/store';
+import { SPEED_STEPS, VOLUME_STEPS } from '@/shared/settings/schema';
+import { createSettingsState } from '@/shared/settings/state';
+import { exportSettings, loadSettings, parseSettingsExport, resetSettings, watchSettings } from '@/shared/settings/store';
 import { bindSettings } from '@/shared/ui/bind-settings';
 import { renderFeatureSections } from '@/shared/ui/feature-sections';
-import { renderIcons, svgElement } from '@/shared/ui/icons';
+import { renderIcons } from '@/shared/ui/icons';
 import { renderModifierConflicts } from '@/shared/ui/modifier-conflicts';
 import { applyMotionClass, onSystemMotionChange } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
@@ -20,10 +15,10 @@ import { setupHotkeys } from './hotkeys';
 import { setupTheme } from './theme';
 import './style.css';
 
-let settings: Settings = await loadSettings();
-setLanguage(settings.ui.language);
+const state = createSettingsState(await loadSettings());
+setLanguage(state.get().ui.language);
 
-document.querySelector('.page-logo')!.replaceChildren(svgElement(controlGuySvg));
+document.querySelector('.page-logo')!.replaceChildren(svg(controlGuySvg));
 renderFeatureSections();
 renderIcons();
 
@@ -56,50 +51,34 @@ const showPage = () => {
 window.addEventListener('hashchange', showPage);
 showPage();
 
-const getSettings = () => settings;
-const save = (s: Settings) => {
-  settings = s;
-  renderModifierConflicts(s);
-  void saveSettings(s);
-  applyLanguage(s);
-};
-renderModifierConflicts(settings);
-
-const refreshForm = bindSettings(document, getSettings, save);
-applyMotionClass(settings.ui);
-onSystemMotionChange(() => applyMotionClass(settings.ui));
-const refreshHotkeys = setupHotkeys(getSettings, save);
-
-const refreshTheme = setupTheme(getSettings, save);
-
-/** Switches the page to another language in place (a reload would flash). */
-let language = settings.ui.language;
-function applyLanguage(s: Settings) {
+// Every part of the page follows `state`. The language comes first, so the others render in the new one.
+let language = state.get().ui.language;
+state.subscribe((s) => {
   if (s.ui.language === language) return;
+  // Switched in place: a reload would flash.
   language = s.ui.language;
   setLanguage(language);
   localizePage();
-  renderModifierConflicts(s);
-  refreshTheme(s);
-  if (!document.querySelector('.hotkey-key.capturing')) refreshHotkeys(s);
-}
-
-watchSettings((s) => {
-  applyLanguage(s);
-  settings = s;
-  refreshForm(s);
-  renderModifierConflicts(s);
-  applyMotionClass(s.ui);
-  refreshTheme(s);
-  if (!document.querySelector('.hotkey-key.capturing')) refreshHotkeys(s);
 });
+const renderPage = () => {
+  renderModifierConflicts(state.get());
+  applyMotionClass(state.get().ui);
+};
+state.subscribe(renderPage);
+renderPage();
+onSystemMotionChange(renderPage);
+
+bindSettings(document, state);
+setupHotkeys(state);
+setupTheme(state);
+watchSettings((s) => state.replace(s));
 
 // Backup
 const status = document.getElementById('backup-status')!;
 const fileInput = document.getElementById('backup-file') as HTMLInputElement;
 
 document.getElementById('backup-export')!.addEventListener('click', () => {
-  const blob = new Blob([exportSettings(settings)], { type: 'application/json' });
+  const blob = new Blob([exportSettings(state.get())], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `yontrols-settings-${new Date().toISOString().slice(0, 10)}.json`;
@@ -113,10 +92,7 @@ fileInput.addEventListener('change', async () => {
   fileInput.value = '';
   if (!file) return;
   try {
-    save(parseSettingsExport(await file.text()));
-    refreshForm(settings);
-    refreshHotkeys(settings);
-    refreshTheme(settings);
+    state.replace(parseSettingsExport(await file.text()), { save: true });
     status.textContent = t('backupImported');
   } catch {
     status.textContent = t('backupImportFailed');

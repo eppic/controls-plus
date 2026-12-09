@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { setupHotkeys } from '@/entrypoints/options/hotkeys';
 import { DEFAULT_SETTINGS, type HotkeyBinding, type Settings } from '@/shared/settings/schema';
+import { createSettingsState } from '@/shared/settings/state';
 
 const h = (key: string) => ({ key, ctrl: false, alt: false, shift: false, meta: false });
 
@@ -17,7 +18,7 @@ function mount(custom: HotkeyBinding[] = [], disabled: string[] = []) {
     <div id="hotkeys-youtube"></div>`;
   settings = structuredClone(DEFAULT_SETTINGS);
   settings.hotkeys = { custom, disabled };
-  setupHotkeys(() => settings, (s) => (settings = s));
+  setupHotkeys(createSettingsState(settings, (s) => (settings = s)));
 }
 
 const row = (id: string) => document.querySelector<HTMLElement>(`.hotkey-row[data-hotkey-id="${id}"]`)!;
@@ -121,7 +122,7 @@ describe('hotkeys page', () => {
   it('shows when the feature of a hotkey is switched off', () => {
     mount();
     settings.speed.enabled = false;
-    setupHotkeys(() => settings, (s) => (settings = s));
+    setupHotkeys(createSettingsState(settings, (s) => (settings = s)));
     expect(row('speed.increase').querySelector('.hotkey-hint')!.textContent).toBe('hotkeyFeatureOff:featureSpeed');
   });
 });

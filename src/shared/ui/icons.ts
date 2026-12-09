@@ -1,3 +1,5 @@
+import { svg } from '../dom';
+
 /**
  * Material Icons (Apache License 2.0, https://github.com/google/material-design-icons),
  * inlined as SVG paths so no icon font is loaded.
@@ -34,12 +36,10 @@ export function materialIcon(name: string): string {
 /** Fills every `[data-icon]` element with the named Material icon. */
 export function renderIcons(root: ParentNode = document): void {
   for (const el of root.querySelectorAll<HTMLElement>('[data-icon]')) {
-    el.replaceChildren(svgElement(materialIcon(el.dataset.icon!)));
+    el.replaceChildren(iconElement(el.dataset.icon!));
     el.setAttribute('aria-hidden', 'true');
   }
 }
 
-export function svgElement(markup: string): Node {
-  if (!markup) return document.createTextNode('');
-  return new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
-}
+/** The named Material icon as an element. */
+export const iconElement = (name: string): Node => svg(materialIcon(name));

@@ -1,4 +1,5 @@
 import { getPath, NUMBER_RANGES, setPath, type NumberRange, type Settings } from '../settings/schema';
+import type { SettingsState } from '../settings/state';
 
 /**
  * Two-way binds form controls marked with `data-setting="<path>"` to the settings.
@@ -11,7 +12,7 @@ import { getPath, NUMBER_RANGES, setPath, type NumberRange, type Settings } from
  * Elements with `data-requires="<condition>"` are disabled while the condition is false,
  * elements with `data-shows="<condition>"` are hidden. A condition is a boolean setting's
  * path, or `<path>=<value>` for other settings (e.g. `theme.mode=custom`).
- * Returns a function that refreshes the controls from new settings.
+ * The controls follow every change of `state`.
  */
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -22,11 +23,7 @@ export function settingCondition(s: Settings, condition: string): boolean {
   return String(getPath(s, condition.slice(0, eq))) === condition.slice(eq + 1);
 }
 
-export function bindSettings(
-  root: ParentNode,
-  getSettings: () => Settings,
-  save: (s: Settings) => void,
-): (s: Settings) => void {
+export function bindSettings(root: ParentNode, state: SettingsState): void {
   const controls = [...root.querySelectorAll<Control>('[data-setting]')];
   const ranges: Record<string, NumberRange | undefined> = NUMBER_RANGES;
   for (const el of controls) {
@@ -81,15 +78,10 @@ export function bindSettings(
   };
 
   for (const el of controls) {
-    el.addEventListener('change', () => {
-      const s = structuredClone(getSettings());
-      const path = el.dataset.setting!;
-      setPath(s, path, read(el, getPath(s, path)));
-      save(s);
-      refresh(s);
-    });
+    const path = el.dataset.setting!;
+    el.addEventListener('change', () => state.update((s) => setPath(s, path, read(el, getPath(s, path)))));
   }
 
-  refresh(getSettings());
-  return refresh;
+  state.subscribe(refresh);
+  refresh(state.get());
 }

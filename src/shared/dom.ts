@@ -14,7 +14,37 @@ export function isTypingTarget(e: Event): boolean {
   return false;
 }
 
-export function svgFromString(markup: string): SVGSVGElement {
+/** An SVG element from its markup; empty markup gives an empty text node. */
+export function svg(markup: string): Node {
+  if (!markup) return document.createTextNode('');
   const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
-  return document.importNode(doc.documentElement, true) as unknown as SVGSVGElement;
+  return document.importNode(doc.documentElement, true);
+}
+
+export interface ElementProps {
+  className?: string;
+  text?: string;
+  /** Attributes, e.g. `title` or `aria-label`. */
+  attrs?: Record<string, string>;
+  dataset?: Record<string, string>;
+}
+
+/**
+ * Creates an element; `props` may be just a class name. Buttons get `type="button"`, so they
+ * never submit a form.
+ */
+export function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  props: ElementProps | string = {},
+  ...children: (Node | string)[]
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  const p = typeof props === 'string' ? { className: props } : props;
+  if (e instanceof HTMLButtonElement) e.type = 'button';
+  if (p.className) e.className = p.className;
+  if (p.text !== undefined) e.textContent = p.text;
+  for (const [k, v] of Object.entries(p.attrs ?? {})) e.setAttribute(k, v);
+  Object.assign(e.dataset, p.dataset);
+  e.append(...children);
+  return e;
 }

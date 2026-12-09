@@ -1,5 +1,6 @@
+import { el } from '../dom';
 import { t } from '../i18n';
-import { materialIcon, svgElement } from './icons';
+import { iconElement } from './icons';
 
 /** How long the button waits for the confirming second click. */
 const CONFIRM_TIMEOUT_MS = 4000;
@@ -58,16 +59,12 @@ export function onConfirmedClick(button: HTMLButtonElement, action: () => void, 
  * (for things not saved yet).
  */
 export function deleteButton(label: string, action: () => void, { confirm = true } = {}): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'icon-button delete-button';
-  button.dataset.control = 'delete';
-  button.title = label;
-  button.setAttribute('aria-label', label);
-  const text = document.createElement('span');
-  text.className = CONFIRM_TEXT_CLASS;
-  text.setAttribute('aria-live', 'polite');
-  button.append(svgElement(materialIcon('delete')), text);
+  const button = el(
+    'button',
+    { className: 'icon-button delete-button', attrs: { title: label, 'aria-label': label }, dataset: { control: 'delete' } },
+    iconElement('delete'),
+    el('span', { className: CONFIRM_TEXT_CLASS, attrs: { 'aria-live': 'polite' } }),
+  );
   if (confirm) onConfirmedClick(button, action);
   else button.addEventListener('click', action);
   return button;

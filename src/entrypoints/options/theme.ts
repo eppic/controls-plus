@@ -1,7 +1,9 @@
 import { contrastIssues } from '@/features/theme/palette';
 import { fitAccent, readSystemAccent, toHex } from '@/shared/color';
+import { el } from '@/shared/dom';
 import { t } from '@/shared/i18n';
 import { findTheme, MAX_USER_THEMES, type Settings, type ThemeColors, type UserTheme } from '@/shared/settings/schema';
+import type { SettingsState } from '@/shared/settings/state';
 import { THEME_PRESETS } from '@/shared/settings/theme-presets';
 import { applyPageAccent, onSystemAccentChange } from '@/shared/ui/accent';
 import { deleteButton } from '@/shared/ui/confirmed-click';
@@ -21,35 +23,23 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 
 /** A theme chip: a dot with the theme's background and accent, and its name. */
 function chip(name: string, colors: ThemeColors): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'theme-preset';
-  const preview = document.createElement('span');
-  preview.className = 'theme-preset-preview';
+  const preview = el('span', 'theme-preset-preview');
   preview.style.background = colors.background;
   preview.style.setProperty('--preset-accent', colors.accent);
-  const label = document.createElement('span');
-  label.textContent = name;
-  button.append(preview, label);
-  return button;
+  return el('button', 'chip theme-preset', preview, el('span', { text: name }));
 }
 
 /**
  * The theme page: mode choice (bound by `bindSettings`), the list of built-in and own themes
- * with their colors, and the own CSS. Returns a function that refreshes it from new settings.
+ * with their colors, and the own CSS. It follows every change of `state`.
  */
-export function setupTheme(getSettings: () => Settings, save: (s: Settings) => void): (s: Settings) => void {
+export function setupTheme(state: SettingsState): void {
   const list = $<HTMLDivElement>('theme-list');
   const colorInputs = [...document.querySelectorAll<HTMLInputElement>('[data-theme-color]')];
   const nameInput = $<HTMLInputElement>('theme-name');
 
   const ownTheme = (s: Settings): UserTheme | undefined => s.theme.themes.find((x) => x.id === s.theme.selected);
-  const change = (mutate: (s: Settings) => void) => {
-    const s = structuredClone(getSettings());
-    mutate(s);
-    save(s);
-    refresh(s);
-  };
+  const change = state.update;
 
   const renderList = (s: Settings) => {
     const entries = [
@@ -63,12 +53,7 @@ export function setupTheme(getSettings: () => Settings, save: (s: Settings) => v
       button.addEventListener('click', () => change((x) => (x.theme.selected = id)));
       return button;
     });
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'theme-preset theme-add';
-    add.textContent = '+';
-    add.title = t('themeAdd');
-    add.setAttribute('aria-label', t('themeAdd'));
+    const add = el('button', { className: 'chip theme-preset theme-add', text: '+', attrs: { title: t('themeAdd'), 'aria-label': t('themeAdd') } });
     add.disabled = s.theme.themes.length >= MAX_USER_THEMES;
     add.addEventListener('click', () => {
       change((x) => {
@@ -147,7 +132,7 @@ export function setupTheme(getSettings: () => Settings, save: (s: Settings) => v
   });
   css.addEventListener('change', () => clearTimeout(cssTimer));
 
-  onSystemAccentChange(() => refresh(getSettings()));
-  refresh(getSettings());
-  return refresh;
+  onSystemAccentChange(() => refresh(state.get()));
+  state.subscribe(refresh);
+  refresh(state.get());
 }
