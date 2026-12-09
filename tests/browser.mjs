@@ -569,12 +569,23 @@ try {
   const blur = () => page.evaluate(() => document.activeElement?.blur());
   const nextVideo = async (p = page) => {
     const from = await p.evaluate(() => new URLSearchParams(location.search).get('v'));
-    await p.evaluate(() => document.activeElement?.blur());
+    // YouTube may load the next video several times (each load resets the rate); wait for the last one's metadata.
+    await p.evaluate(() => {
+      if (!window.__playerLoads) {
+        for (const type of ['emptied', 'loadedmetadata'])
+          document.addEventListener(type, (e) => e.target.closest?.('#movie_player') && (window.__playerLoads[type] = performance.now()), true);
+      }
+      window.__playerLoads = { emptied: 0, loadedmetadata: 0 };
+      document.activeElement?.blur();
+    });
     await p.keyboard.down('Shift');
     await p.keyboard.press('N');
     await p.keyboard.up('Shift');
     await p.waitForFunction(
-      (f) => new URLSearchParams(location.search).get('v') !== f && document.querySelector('#movie_player video')?.readyState >= 1,
+      (f) =>
+        new URLSearchParams(location.search).get('v') !== f &&
+        window.__playerLoads.loadedmetadata > window.__playerLoads.emptied &&
+        document.querySelector('#movie_player video')?.readyState >= 1,
       { timeout: 30000 },
       from,
     );
