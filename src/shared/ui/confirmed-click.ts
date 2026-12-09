@@ -1,12 +1,24 @@
 import { t } from '../i18n';
 
-/** Requires a second click within a few seconds; the first one asks for confirmation. */
+/**
+ * Requires a second click within a few seconds; the first one asks for confirmation.
+ * Buttons with the `icon-button` class keep their icon and ask in their title instead.
+ */
 export function onConfirmedClick(button: HTMLButtonElement, action: () => void): void {
-  const label = button.textContent;
+  const iconOnly = button.classList.contains('icon-button');
+  const label = iconOnly ? button.title : button.textContent;
+  const setLabel = (text: string | null) => {
+    if (!iconOnly) {
+      button.textContent = text;
+      return;
+    }
+    button.title = text ?? '';
+    button.setAttribute('aria-label', text ?? '');
+  };
   let timer = 0;
   const reset = () => {
     clearTimeout(timer);
-    button.textContent = label;
+    setLabel(label);
     button.classList.remove('danger');
   };
   button.addEventListener('click', () => {
@@ -15,7 +27,7 @@ export function onConfirmedClick(button: HTMLButtonElement, action: () => void):
       action();
       return;
     }
-    button.textContent = t('removeConfirm');
+    setLabel(t('removeConfirm'));
     button.classList.add('danger');
     timer = window.setTimeout(reset, 4000);
   });

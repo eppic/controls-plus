@@ -141,13 +141,10 @@
     "message": "Right mouse button"
   },
   "hotkeysIntro": {
-    "message": "Hotkeys work while a video is on the page and you are not typing."
+    "message": "Hotkeys work while a video is on the page and you are not typing. Your own hotkeys come first, then those of Controls Plus, then YouTube's."
   },
   "hotkeyAdd": {
     "message": "Add hotkey"
-  },
-  "hotkeyRemove": {
-    "message": "Remove"
   },
   "hotkeyAction": {
     "message": "Action"
@@ -158,20 +155,56 @@
   "hotkeyPress": {
     "message": "Press a key…"
   },
-  "hotkeyNone": {
-    "message": "Not set"
+  "hotkeysCustom": {
+    "message": "Your hotkeys"
+  },
+  "hotkeysCustomEmpty": {
+    "message": "No hotkeys of your own yet. They can also take over a key of Controls Plus or YouTube."
+  },
+  "hotkeysControlsPlus": {
+    "message": "Controls Plus"
+  },
+  "hotkeysControlsPlusHint": {
+    "message": "Built into this extension. Switched off, the key does nothing."
+  },
+  "hotkeysYouTube": {
+    "message": "YouTube"
+  },
+  "hotkeysYouTubeHint": {
+    "message": "YouTube's own shortcuts. Switched off, YouTube ignores the key."
+  },
+  "hotkeyChooseAction": {
+    "message": "Choose an action…"
+  },
+  "hotkeySetKey": {
+    "message": "Set key"
+  },
+  "hotkeyOverridesControlsPlus": {
+    "message": "Overrides Controls Plus: $1"
+  },
+  "hotkeyOverriddenByCustom": {
+    "message": "Overridden by your hotkey: $1"
+  },
+  "hotkeyOverriddenByControlsPlus": {
+    "message": "Overridden by Controls Plus: $1"
+  },
+  "hotkeyTaken": {
+    "message": "$1 is already used by your hotkey: $2"
+  },
+  "hotkeyFeatureOff": {
+    "message": "Does nothing while \"$1\" is switched off."
+  },
+  "hotkeyTurnOff": {
+    "message": "Switch off"
+  },
+  "hotkeyTurnOn": {
+    "message": "Switch on"
+  },
+  "hotkeyDelete": {
+    "message": "Delete"
   },
   "hotkeyOverridesYouTube": {
     "message": "Overrides YouTube: $1"
-  },
-  "hotkeyDuplicate": {
-    "message": "Also used by: $1"
-  },
-  "youtubeShortcuts": {
-    "message": "YouTube's own shortcuts"
-  },
-  "youtubeShortcutsHint": {
-    "message": "Built into YouTube and not editable. Struck through ones are overridden by your hotkeys."
   },
   "backupExport": {
     "message": "Export settings"

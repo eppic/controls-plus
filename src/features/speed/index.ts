@@ -1,3 +1,4 @@
+import { activeBindings } from '@/shared/hotkeys/bindings';
 import { formatHotkey } from '@/shared/hotkeys/hotkey';
 import { formatNumber, t } from '@/shared/i18n';
 import { svgFromString } from '@/shared/dom';
@@ -154,7 +155,7 @@ class SpeedController {
   }
 
   private clickShortcut(): string | null {
-    const binding = this.ctx.settings.hotkeys.find((b) => b.action === CLICK_ACTION);
+    const binding = activeBindings(this.ctx.settings).find((b) => b.action === CLICK_ACTION);
     return binding ? formatHotkey(binding.hotkey) : null;
   }
 

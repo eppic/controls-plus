@@ -141,13 +141,10 @@
     "message": "Rechte Maustaste"
   },
   "hotkeysIntro": {
-    "message": "Tastenkürzel funktionieren, solange ein Video auf der Seite ist und du nicht tippst."
+    "message": "Tastenkürzel funktionieren, solange ein Video auf der Seite ist und du nicht tippst. Deine eigenen haben Vorrang vor denen von Controls Plus, diese vor denen von YouTube."
   },
   "hotkeyAdd": {
     "message": "Tastenkürzel hinzufügen"
-  },
-  "hotkeyRemove": {
-    "message": "Entfernen"
   },
   "hotkeyAction": {
     "message": "Aktion"
@@ -158,20 +155,56 @@
   "hotkeyPress": {
     "message": "Taste drücken…"
   },
-  "hotkeyNone": {
-    "message": "Nicht gesetzt"
+  "hotkeysCustom": {
+    "message": "Eigene Tastenkürzel"
+  },
+  "hotkeysCustomEmpty": {
+    "message": "Noch keine eigenen Tastenkürzel. Sie können auch eine Taste von Controls Plus oder YouTube übernehmen."
+  },
+  "hotkeysControlsPlus": {
+    "message": "Controls Plus"
+  },
+  "hotkeysControlsPlusHint": {
+    "message": "In diese Erweiterung eingebaut. Ausgeschaltet bewirkt die Taste nichts."
+  },
+  "hotkeysYouTube": {
+    "message": "YouTube"
+  },
+  "hotkeysYouTubeHint": {
+    "message": "YouTubes eigene Tastenkürzel. Ausgeschaltet ignoriert YouTube die Taste."
+  },
+  "hotkeyChooseAction": {
+    "message": "Aktion wählen…"
+  },
+  "hotkeySetKey": {
+    "message": "Taste festlegen"
+  },
+  "hotkeyOverridesControlsPlus": {
+    "message": "Überschreibt Controls Plus: $1"
+  },
+  "hotkeyOverriddenByCustom": {
+    "message": "Überschrieben von deinem Tastenkürzel: $1"
+  },
+  "hotkeyOverriddenByControlsPlus": {
+    "message": "Überschrieben von Controls Plus: $1"
+  },
+  "hotkeyTaken": {
+    "message": "$1 ist schon belegt durch dein Tastenkürzel: $2"
+  },
+  "hotkeyFeatureOff": {
+    "message": "Bewirkt nichts, solange „$1“ ausgeschaltet ist."
+  },
+  "hotkeyTurnOff": {
+    "message": "Ausschalten"
+  },
+  "hotkeyTurnOn": {
+    "message": "Einschalten"
+  },
+  "hotkeyDelete": {
+    "message": "Löschen"
   },
   "hotkeyOverridesYouTube": {
     "message": "Überschreibt YouTube: $1"
-  },
-  "hotkeyDuplicate": {
-    "message": "Auch belegt durch: $1"
-  },
-  "youtubeShortcuts": {
-    "message": "YouTubes eigene Tastenkürzel"
-  },
-  "youtubeShortcutsHint": {
-    "message": "In YouTube eingebaut und nicht änderbar. Durchgestrichene werden von deinen Tastenkürzeln überschrieben."
   },
   "backupExport": {
     "message": "Einstellungen exportieren"
