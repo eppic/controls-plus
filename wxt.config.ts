@@ -22,6 +22,12 @@ export default defineConfig({
       firefoxPref: { 'extensions.autoDisableScopes': 0, 'extensions.enabledScopes': 15 },
     }),
   },
+  hooks: {
+    // Dev browser only: pin the toolbar button instead of hiding it in the extensions menu.
+    'build:manifestGenerated': (wxt, manifest) => {
+      if (wxt.config.command === 'serve' && manifest.action) Object.assign(manifest.action, { default_area: 'navbar' });
+    },
+  },
   zip: {
     excludeSources: ['.cache/**', 'reference/**', 'PLAN.md', 'assets/icons-original/**', 'web-ext-artifacts/**', '.amo-upload-uuid'],
   },
