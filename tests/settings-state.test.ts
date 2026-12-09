@@ -34,4 +34,20 @@ describe('createSettingsState', () => {
     state.replace(next, { save: true });
     expect(save).toHaveBeenCalledWith(next);
   });
+
+  it('reports a failed save instead of losing it silently', async () => {
+    const error = new Error('QuotaExceededError');
+    const onSaveError = vi.fn();
+    const state = createSettingsState(structuredClone(DEFAULT_SETTINGS), () => Promise.reject(error), onSaveError);
+
+    state.update((s) => (s.speed.step = 0.5));
+    await vi.waitFor(() => expect(onSaveError).toHaveBeenCalledWith(error));
+
+    // A save function that throws right away is reported the same way.
+    const throwing = vi.fn();
+    createSettingsState(structuredClone(DEFAULT_SETTINGS), () => {
+      throw error;
+    }, throwing).replace(structuredClone(DEFAULT_SETTINGS), { save: true });
+    await vi.waitFor(() => expect(throwing).toHaveBeenCalledWith(error));
+  });
 });

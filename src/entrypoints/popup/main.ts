@@ -8,6 +8,7 @@ import { openSettings } from '@/shared/open-settings';
 import { featureIcon } from '@/shared/ui/feature-sections';
 import { renderIcons } from '@/shared/ui/icons';
 import { applyMotionClass } from '@/shared/ui/motion';
+import { showSaveError } from '@/shared/ui/save-error';
 import '@/shared/ui/page.css';
 import './style.css';
 
@@ -21,7 +22,13 @@ const switches = new Map<string, HTMLInputElement>();
 
 for (const feature of FEATURES) {
   const input = el('input', { className: 'switch', attrs: { type: 'checkbox' } });
-  input.addEventListener('change', () => void updateSettings((s) => setPath(s, feature.enabledPath, input.checked)));
+  input.addEventListener('change', () => {
+    // Not stored: show the switch as it was again.
+    updateSettings((s) => setPath(s, feature.enabledPath, input.checked)).catch(() => {
+      refresh(settings);
+      showSaveError();
+    });
+  });
   switches.set(feature.enabledPath, input);
   list.append(el('li', {}, el('label', {}, featureIcon(feature.id), el('span', { text: t(feature.labelKey) }), input)));
 }

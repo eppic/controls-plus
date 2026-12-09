@@ -2,6 +2,8 @@ import type { Settings } from './schema';
 import { saveSettings } from './store';
 
 type Listener = (s: Settings) => void;
+/** Stores the settings; a returned promise rejects if storage refuses them (e.g. sync storage is full). */
+type Save = (s: Settings) => unknown;
 
 /** The settings of an extension page: one place that changes, saves and announces them. */
 export interface SettingsState {
@@ -14,22 +16,37 @@ export interface SettingsState {
   subscribe(listener: Listener): void;
 }
 
-export function createSettingsState(initial: Settings, save: Listener = (s) => void saveSettings(s)): SettingsState {
+/**
+ * `onSaveError` runs when storing fails. The page should then tell the user and show the stored
+ * settings again (`replace` with them), so it never shows changes that were not saved.
+ */
+export function createSettingsState(
+  initial: Settings,
+  save: Save = saveSettings,
+  onSaveError: (error: unknown) => void = () => {},
+): SettingsState {
   let current = initial;
   const listeners: Listener[] = [];
   const notify = () => listeners.forEach((l) => l(current));
+  const store = (s: Settings) => {
+    try {
+      Promise.resolve(save(s)).catch(onSaveError);
+    } catch (error) {
+      onSaveError(error);
+    }
+  };
   return {
     get: () => current,
     update(mutate) {
       const s = structuredClone(current);
       mutate(s);
       current = s;
-      save(s);
+      store(s);
       notify();
     },
-    replace(s, { save: store = false } = {}) {
+    replace(s, { save: shouldSave = false } = {}) {
       current = s;
-      if (store) save(s);
+      if (shouldSave) store(s);
       notify();
     },
     subscribe(listener) {
