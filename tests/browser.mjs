@@ -790,6 +790,33 @@ try {
     await resetSettings();
   });
 
+  await step('opening the settings again switches to the open page, also when it shows another section', async () => {
+    const optionsPages = async () => {
+      const found = [];
+      for (const x of await browser.pages()) {
+        if ((await x.evaluate(() => location.pathname).catch(() => '')) === '/options.html') found.push(x);
+      }
+      return found;
+    };
+    await settingsTab.evaluate(() => (location.hash = 'hotkeys'));
+    await changeSettings((s, k) => {
+      s.hotkeys = { custom: [{ action: 'settings.open', hotkey: k }] };
+    }, hotkey('o', { shift: true }));
+    await page.bringToFront();
+    await waitFor(async () => !(await visibleOptions()), 'settings page in the background');
+    const before = (await optionsPages()).length;
+    await blur();
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('O');
+    await page.keyboard.up('Shift');
+    await waitFor(visibleOptions, 'settings tab');
+    assert.equal((await optionsPages()).length, before, 'no second settings tab');
+    assert.deepEqual(await settingsTab.evaluate(() => [document.visibilityState, location.hash]), ['visible', '#hotkeys']);
+    await settingsTab.evaluate(() => (location.hash = ''));
+    await page.bringToFront();
+    await resetSettings();
+  });
+
   await step('"Controls Plus Settings" in the player menu can be switched off', async () => {
     await changeSettings((s) => {
       s.player = { settingsInContextMenu: false };

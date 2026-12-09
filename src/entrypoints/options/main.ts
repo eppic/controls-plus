@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import { svg } from '@/shared/dom';
 import { formatNumber, formatPercent, localizeDocument, setLanguage, t } from '@/shared/i18n';
+import { answerSettingsLookups } from '@/shared/open-settings';
 import { SPEED_STEPS, VOLUME_STEPS } from '@/shared/settings/schema';
 import { createSettingsState } from '@/shared/settings/state';
 import { exportSettings, loadSettings, parseSettingsExport, resetSettings, watchSettings } from '@/shared/settings/store';
@@ -16,6 +17,8 @@ import { setupHotkeys } from './hotkeys';
 import { setupTheme } from './theme';
 import './style.css';
 
+// Opening the settings again (hotkey, player menu, popup) switches to this tab.
+answerSettingsLookups();
 const state = createSettingsState(await loadSettings());
 setLanguage(state.get().ui.language);
 
