@@ -1,6 +1,6 @@
-import { resolveTheme } from '@/features/theme/palette';
-import { darken, fitAccent, readSystemAccent, shadeForWhiteText, toHex } from '../color';
-import type { Settings } from '../settings/schema';
+import { darken, fitAccent, readSystemAccent, shadeForWhiteText, toHex } from '@/shared/color';
+import type { Settings } from '@/shared/settings/schema';
+import { resolveTheme } from './palette';
 
 const PROPS = ['--accent', '--accent-strong', '--accent-strong-hover'] as const;
 

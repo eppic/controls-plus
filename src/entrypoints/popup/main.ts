@@ -1,9 +1,9 @@
 import { FEATURES } from '@/features/catalog';
+import { applyPageAccent, onSystemAccentChange } from '@/features/theme/page-accent';
 import { el } from '@/shared/dom';
 import { localizeDocument, setLanguage, t } from '@/shared/i18n';
 import { getPath, setPath, type Settings } from '@/shared/settings/schema';
 import { loadSettings, updateSettings, watchSettings } from '@/shared/settings/store';
-import { applyPageAccent, onSystemAccentChange } from '@/shared/ui/accent';
 import { openSettings } from '@/shared/open-settings';
 import { featureIcon } from '@/shared/ui/feature-sections';
 import { renderIcons } from '@/shared/ui/icons';
