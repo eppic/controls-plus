@@ -5,6 +5,7 @@
   "version": "0.3.0",
   "type": "module",
   "license": "GPL-3.0-only",
+  "packageManager": "pnpm@11.23.0",
   "scripts": {
     "start": "node scripts/addons.mjs && wxt -b firefox",
     "build": "wxt build -b firefox",
