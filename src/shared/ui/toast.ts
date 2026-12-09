@@ -1,3 +1,4 @@
+import { el } from '../dom';
 import type { Settings } from '../settings/schema';
 
 export interface ToastOptions {
@@ -25,13 +26,6 @@ const ANCHOR_GAP = 22;
 const timers = new WeakMap<HTMLElement, number>();
 
 const own = (player: HTMLElement, cls: string) => player.querySelector<HTMLElement>(`:scope > .${TOAST_CLASS}.${cls}`);
-
-function el(tag: string, className: string, ...children: Node[]): HTMLElement {
-  const e = document.createElement(tag);
-  e.className = className;
-  e.append(...children);
-  return e;
-}
 
 function create(player: HTMLElement, root: HTMLElement): HTMLElement {
   root.setAttribute('aria-live', 'polite');
@@ -75,10 +69,10 @@ function centerFor(player: HTMLElement): HTMLElement {
 }
 
 function hideCenter(player: HTMLElement): void {
-  const el = own(player, CENTER_CLASS);
-  if (el && !el.hidden) {
+  const center = own(player, CENTER_CLASS);
+  if (center && !center.hidden) {
     clearTimeout(timers.get(player));
-    el.hidden = true;
+    center.hidden = true;
   }
 }
 
@@ -112,5 +106,5 @@ export function showToast(player: HTMLElement, text: string, ui: Settings['ui'],
 
 export function hideToast(player: HTMLElement): void {
   clearTimeout(timers.get(player));
-  for (const el of player.querySelectorAll<HTMLElement>(`:scope > .${TOAST_CLASS}`)) el.hidden = true;
+  for (const toast of player.querySelectorAll<HTMLElement>(`:scope > .${TOAST_CLASS}`)) toast.hidden = true;
 }

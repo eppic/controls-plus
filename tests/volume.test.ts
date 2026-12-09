@@ -23,6 +23,10 @@ describe('toggleTarget', () => {
     expect(toggleTarget(70, 100, 40, 'fixed', 30)).toBe(30);
     expect(toggleTarget(30, 100, 40, 'fixed', 30)).toBe(100);
   });
+  it('fixed-stay mode jumps to the fixed value and stays there', () => {
+    expect(toggleTarget(70, 100, 40, 'fixedStay', 30)).toBe(30);
+    expect(toggleTarget(30, 100, 40, 'fixedStay', 30)).toBe(30);
+  });
 });
 
 describe('stepVolume', () => {
@@ -72,11 +76,14 @@ describe('volume settings', () => {
     expect(volumeForNewVideo({ tab: null, global: null }, volume({ onNewVideo: 'tab' }))).toBeNull();
     expect(volumeForNewVideo({ tab: null, global: null }, volume({ onNewVideo: 'global' }))).toBeNull();
   });
-  it('click toggles 100% and the last volume, or jumps to a fixed volume', () => {
+  it('click toggles 100% and the last volume, or jumps to the default volume', () => {
     expect(clickTarget(40, 40, volume())).toBe(100);
     expect(clickTarget(100, 40, volume())).toBe(40);
     expect(clickTarget(150, 150, volume())).toBe(100);
-    expect(clickTarget(100, 40, volume({ clickMode: 'fixed', clickVolume: 20 }))).toBe(20);
+    expect(clickTarget(100, 40, volume({ clickMode: 'fixed', customDefault: true, defaultVolume: 20 }))).toBe(20);
+    expect(clickTarget(20, 40, volume({ clickMode: 'fixed', customDefault: true, defaultVolume: 20 }))).toBe(100);
+    expect(clickTarget(20, 40, volume({ clickMode: 'fixedStay', customDefault: true, defaultVolume: 20 }))).toBe(20);
+    expect(clickTarget(40, 40, volume({ clickMode: 'fixedStay', defaultVolume: 20 }))).toBe(100);
   });
   it('splits a volume into YouTube volume and booster gain', () => {
     expect(splitVolume(40)).toEqual({ youtube: 40, gain: 1 });

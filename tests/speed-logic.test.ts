@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clickTarget, needleAngle, speedForNewVideo, stepSpeed } from '@/features/speed/logic';
+import { clickTarget, defaultSpeed, needleAngle, speedForNewVideo, stepSpeed } from '@/features/speed/logic';
 import { DEFAULT_SETTINGS } from '@/shared/settings/schema';
 
 const speed = (over: Partial<typeof DEFAULT_SETTINGS.speed> = {}) => ({ ...DEFAULT_SETTINGS.speed, ...over });
@@ -35,25 +35,43 @@ describe('clickTarget', () => {
   it('does nothing at 1x without a stored speed', () => {
     expect(clickTarget(1, null, speed())).toBeNull();
   });
-  it('fixed mode jumps to the fixed speed and back to 1x', () => {
-    const fixed = speed({ clickMode: 'fixed', clickSpeed: 2.5 });
+  it('fixed mode jumps to the default speed and back to 1x', () => {
+    const fixed = speed({ clickMode: 'fixed', customDefault: true, defaultSpeed: 2.5 });
     expect(clickTarget(1, 1.5, fixed)).toBe(2.5);
     expect(clickTarget(3, null, fixed)).toBe(2.5);
     expect(clickTarget(2.5, 2.5, fixed)).toBe(1);
+  });
+  it('fixed-stay mode jumps to the default speed and stays there', () => {
+    const stay = speed({ clickMode: 'fixedStay', customDefault: true, defaultSpeed: 2.5 });
+    expect(clickTarget(1, 1.5, stay)).toBe(2.5);
+    expect(clickTarget(2.5, 2.5, stay)).toBe(2.5);
+  });
+  it('fixed modes go to 1x without a custom default', () => {
+    expect(clickTarget(1.5, 1.5, speed({ clickMode: 'fixed', defaultSpeed: 2.5 }))).toBe(1);
+    expect(clickTarget(1.5, 1.5, speed({ clickMode: 'fixedStay', defaultSpeed: 2.5 }))).toBe(1);
+    expect(clickTarget(1, null, speed({ clickMode: 'fixedStay' }))).toBe(1);
+  });
+});
+
+describe('defaultSpeed', () => {
+  it('is 1x unless a custom default is switched on', () => {
+    expect(defaultSpeed(speed({ defaultSpeed: 1.25 }))).toBe(1);
+    expect(defaultSpeed(speed({ customDefault: true, defaultSpeed: 1.25 }))).toBe(1.25);
   });
 });
 
 describe('speedForNewVideo', () => {
   const state = { current: 1.4, global: 2.2, playlistId: null, previousPlaylistId: null };
   it('uses the default speed by default', () => {
-    expect(speedForNewVideo(state, speed({ defaultSpeed: 1.25 }))).toBe(1.25);
+    expect(speedForNewVideo(state, speed({ defaultSpeed: 1.25 }))).toBe(1);
+    expect(speedForNewVideo(state, speed({ customDefault: true, defaultSpeed: 1.25 }))).toBe(1.25);
   });
   it('keeps the speed of this tab', () => {
     expect(speedForNewVideo(state, speed({ onNewVideo: 'tab' }))).toBe(1.4);
   });
   it('uses the last speed of any tab globally, else the default', () => {
     expect(speedForNewVideo(state, speed({ onNewVideo: 'global' }))).toBe(2.2);
-    expect(speedForNewVideo({ ...state, global: null }, speed({ onNewVideo: 'global', defaultSpeed: 1.5 }))).toBe(1.5);
+    expect(speedForNewVideo({ ...state, global: null }, speed({ onNewVideo: 'global', customDefault: true, defaultSpeed: 1.5 }))).toBe(1.5);
   });
   it('starts playlists at 1x and keeps speed inside them', () => {
     const s = speed({ playlistNormalSpeed: true, defaultSpeed: 2 });

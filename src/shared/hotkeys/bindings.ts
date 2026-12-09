@@ -1,6 +1,6 @@
 import { ALL_ACTIONS, FEATURES } from '@/features/catalog';
 import { getPath, type Hotkey, type HotkeyBinding, type Settings } from '../settings/schema';
-import { sameHotkey } from './hotkey';
+import { formatHotkey, sameHotkey } from './hotkey';
 import { YOUTUBE_SHORTCUTS } from './youtube-shortcuts';
 
 /** In order of priority: the user's own hotkeys win over ours, ours over YouTube's. */
@@ -79,6 +79,12 @@ export function activeBindings(s: Settings): HotkeyBinding[] {
   return hotkeyEntries(s)
     .filter((e) => e.source !== 'youtube' && isActive(e) && !e.overriddenBy[0])
     .map((e) => ({ action: e.action!, hotkey: e.hotkeys[0]! }));
+}
+
+/** The key that runs `action`, formatted for a tooltip; null if no hotkey does. */
+export function shortcutLabel(s: Settings, action: string): string | null {
+  const binding = activeBindings(s).find((b) => b.action === action);
+  return binding ? formatHotkey(binding.hotkey) : null;
 }
 
 /** Keys of YouTube shortcuts the user switched off: YouTube must not see them. */

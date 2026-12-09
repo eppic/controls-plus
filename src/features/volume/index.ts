@@ -1,5 +1,4 @@
-import { activeBindings } from '@/shared/hotkeys/bindings';
-import { formatHotkey } from '@/shared/hotkeys/hotkey';
+import { shortcutLabel } from '@/shared/hotkeys/bindings';
 import { formatPercent, t } from '@/shared/i18n';
 import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gestures';
 import { ValueMemory, numberIn } from '@/shared/memory';
@@ -74,7 +73,7 @@ class VolumeController {
     const passive = { capture: true, passive: true, signal };
 
     onPlayerWheel(signal, {
-      hotSelector: () => (this.settings.wheelOverSlider ? VOLUME_AREA : null),
+      hotSelector: VOLUME_AREA,
       modifiers: () => this.settings.wheelModifiers,
       input: () => this.ctx.settings.input,
       // Over the volume control the toast shows there, elsewhere in the video centered.
@@ -94,14 +93,14 @@ class VolumeController {
     document.addEventListener('play', (e) => isMainVideo(e.target) && void audioEffects.resume(), capture);
     document.addEventListener('yt-navigate-finish', () => this.checkVideo(), { signal });
 
-    const unregister = [
-      hotkeys.register('volume.increase', () => this.step(1)),
-      hotkeys.register('volume.decrease', () => this.step(-1)),
-      hotkeys.register('volume.toggle', () => this.toggle()),
-      hotkeys.register('volume.full', () => this.setVolume(FULL_VOLUME)),
-      hotkeys.register('volume.default', () => this.setVolume(defaultVolume(this.settings))),
-      hotkeys.register('volume.mono', () => this.setMono(!this.mono)),
-    ];
+    hotkeys.registerAll(signal, {
+      'volume.increase': () => this.step(1),
+      'volume.decrease': () => this.step(-1),
+      'volume.toggle': () => this.toggle(),
+      'volume.full': () => this.setVolume(FULL_VOLUME),
+      'volume.default': () => this.setVolume(defaultVolume(this.settings)),
+      'volume.mono': () => this.setMono(!this.mono),
+    });
     const removeBadges = attachToPlayers({
       id: 'volume-badges',
       create: (player) => this.createBadges(player),
@@ -116,7 +115,6 @@ class VolumeController {
     });
     onSystemMotionChange(() => this.updateBadges(), signal);
     signal.addEventListener('abort', () => {
-      unregister.forEach((u) => u());
       removeBadges();
       clearTimeout(this.persistTimer);
       audioEffects.resetAll();
@@ -297,13 +295,8 @@ class VolumeController {
     });
   }
 
-  private clickShortcut(): string | null {
-    const binding = activeBindings(this.ctx.settings).find((b) => b.action === CLICK_ACTION);
-    return binding ? formatHotkey(binding.hotkey) : null;
-  }
-
   private toast(player: HTMLElement, v = this.current(player), atControl = false): void {
-    if (v) this.toastText(player, v.muted ? t('volumeMuted') : formatPercent(v.volume), this.clickShortcut(), atControl);
+    if (v) this.toastText(player, v.muted ? t('volumeMuted') : formatPercent(v.volume), shortcutLabel(this.ctx.settings, CLICK_ACTION), atControl);
   }
 
   /** At the speaker icon for input on the volume control (or with the mouse on it), otherwise centered near the top. */

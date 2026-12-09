@@ -1,8 +1,7 @@
-import type { Settings } from '@/shared/settings/schema';
+import { NUMBER_RANGES, type Settings } from '@/shared/settings/schema';
 import { toggleTarget } from '@/shared/toggle';
 
-export const MIN_SPEED = 0.1;
-export const MAX_SPEED = 16;
+export const { min: MIN_SPEED, max: MAX_SPEED } = NUMBER_RANGES['speed.defaultSpeed'];
 /** Speed at which the gauge needle is fully right and the shake starts. */
 export const GAUGE_MAX_SPEED = 4;
 const NEEDLE_MAX_ANGLE = 85;
@@ -24,10 +23,10 @@ export function needleAngle(speed: number): number {
 /**
  * Target speed for a click on the speed button, or null to do nothing.
  * Toggle mode switches between 1x and the last speed that was not 1x.
- * Fixed mode jumps to the fixed speed, or back to 1x when already there.
+ * The fixed modes jump to the default speed (see `defaultSpeed`).
  */
 export function clickTarget(current: number, lastNonNormal: number | null, s: Settings['speed']): number | null {
-  return toggleTarget(current, 1, lastNonNormal, s.clickMode, clampSpeed(s.clickSpeed));
+  return toggleTarget(current, 1, lastNonNormal, s.clickMode, defaultSpeed(s));
 }
 
 export interface NewVideoState {
@@ -39,6 +38,9 @@ export interface NewVideoState {
   previousPlaylistId: string | null;
 }
 
+/** The default speed: the custom default if set, otherwise 1×. */
+export const defaultSpeed = (s: Settings['speed']) => (s.customDefault ? clampSpeed(s.defaultSpeed) : 1);
+
 /** Speed to use when a different video starts. */
 export function speedForNewVideo(state: NewVideoState, s: Settings['speed']): number {
   if (s.playlistNormalSpeed && state.playlistId) {
@@ -46,6 +48,6 @@ export function speedForNewVideo(state: NewVideoState, s: Settings['speed']): nu
     return state.playlistId === state.previousPlaylistId ? state.current : 1;
   }
   if (s.onNewVideo === 'tab') return state.current;
-  if (s.onNewVideo === 'global') return clampSpeed(state.global ?? s.defaultSpeed);
-  return clampSpeed(s.defaultSpeed);
+  if (s.onNewVideo === 'global') return clampSpeed(state.global ?? defaultSpeed(s));
+  return defaultSpeed(s);
 }

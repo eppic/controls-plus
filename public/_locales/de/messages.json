@@ -60,13 +60,16 @@
     "message": "Langsamer"
   },
   "actionSpeedToggle": {
-    "message": "Normale Geschwindigkeit umschalten (wie Klick auf den Button)"
+    "message": "Normale Geschwindigkeit umschalten"
   },
   "actionSpeedDefault": {
     "message": "Auf Standardgeschwindigkeit zurücksetzen"
   },
-  "sectionGeneral": {
-    "message": "Allgemein"
+  "sectionInput": {
+    "message": "Eingabe"
+  },
+  "sectionPlayer": {
+    "message": "Player"
   },
   "sectionHotkeys": {
     "message": "Tastenkürzel"
@@ -75,7 +78,7 @@
     "message": "Sicherung"
   },
   "uiToastDuration": {
-    "message": "Anzeigedauer von Geschwindigkeit und Lautstärke (ms)"
+    "message": "Anzeigedauer von Meldungen im Player"
   },
   "inputInvertMouseWheel": {
     "message": "Mausrad-Richtung umkehren"
@@ -84,7 +87,7 @@
     "message": "Trackpad-Richtung umkehren (natürliches Scrollen)"
   },
   "inputTrackpadThreshold": {
-    "message": "Trackpad-Strecke pro Schritt (px)"
+    "message": "Trackpad-Strecke pro Schritt"
   },
   "inputTrackpadHint": {
     "message": "Mäuse mit sanftem Scrollen werden eventuell als Trackpad erkannt."
@@ -101,6 +104,12 @@
   "speedDefault": {
     "message": "Standardgeschwindigkeit"
   },
+  "speedCustomDefault": {
+    "message": "Eigene Standardgeschwindigkeit"
+  },
+  "speedCustomDefaultHint": {
+    "message": "Sonst ist der Standard 1×. Gilt für neue Videos und Klicks (siehe unten), beim Fortsetzen (falls eingeschaltet) und für „Auf Standardgeschwindigkeit zurücksetzen“."
+  },
   "speedOnNewVideo": {
     "message": "Wenn ein neues Video startet"
   },
@@ -114,19 +123,22 @@
     "message": "Änderungen innerhalb einer Playlist gelten auch für die folgenden Videos."
   },
   "speedClickMode": {
-    "message": "Klick auf den Button"
+    "message": "Umschalten (Klick auf den Button, Klick mit Taste, Tastenkürzel)"
   },
   "speedClickToggle": {
     "message": "Zwischen 1× und der letzten Geschwindigkeit wechseln"
   },
   "speedClickFixed": {
-    "message": "Immer springen auf"
+    "message": "Auf die Standardgeschwindigkeit springen, erneuter Klick geht zurück auf 1×"
+  },
+  "speedClickFixedStay": {
+    "message": "Auf die Standardgeschwindigkeit springen und dort bleiben"
   },
   "speedWheelModifiers": {
     "message": "Geschwindigkeit überall im Player per Mausrad ändern, während gedrückt ist"
   },
-  "speedWheelHint": {
-    "message": "Über dem Button geht es immer ohne Taste. Nichts auswählen zum Deaktivieren."
+  "wheelModifiersHint": {
+    "message": "Nichts auswählen zum Deaktivieren."
   },
   "modCtrl": {
     "message": "Strg"
@@ -159,7 +171,7 @@
     "message": "Eigene Tastenkürzel"
   },
   "hotkeysCustomEmpty": {
-    "message": "Noch keine eigenen Tastenkürzel. Sie können auch eine Taste von Controls Plus oder YouTube übernehmen."
+    "message": "Noch keine eigenen Tastenkürzel. Damit kannst du auch eine Taste von Controls Plus oder YouTube übernehmen."
   },
   "hotkeysControlsPlus": {
     "message": "Controls Plus"
@@ -216,7 +228,7 @@
     "message": "Alle Einstellungen zurücksetzen"
   },
   "backupResetConfirm": {
-    "message": "Alle Einstellungen auf Standard zurücksetzen?"
+    "message": "Wirklich alles zurücksetzen?"
   },
   "backupImported": {
     "message": "Einstellungen importiert."
@@ -308,8 +320,8 @@
   "navHotkeys": {
     "message": "Tastenkürzel"
   },
-  "sectionAdvanced": {
-    "message": "Erweitert"
+  "sectionDisplay": {
+    "message": "Anzeige"
   },
   "uiReducedMotion": {
     "message": "Bewegung reduzieren"
@@ -327,7 +339,7 @@
     "message": "Sprache"
   },
   "uiLanguageSystem": {
-    "message": "Standard"
+    "message": "Systemstandard"
   },
   "languageNameEn": {
     "message": "English"
@@ -336,13 +348,10 @@
     "message": "Deutsch"
   },
   "uiToastDurationHint": {
-    "message": "Wie lange Geschwindigkeit oder Lautstärke nach einer Änderung per Mausrad oder Tastenkürzel sichtbar bleibt."
+    "message": "Wie lange z. B. Geschwindigkeit oder Lautstärke nach einer Änderung per Mausrad oder Tastenkürzel sichtbar bleibt."
   },
   "speedResetOnPlay": {
     "message": "Beim Fortsetzen eines pausierten Videos auf Standardgeschwindigkeit zurücksetzen"
-  },
-  "speedClickFixedHint": {
-    "message": "Erneuter Klick geht zurück auf 1×."
   },
   "speedOnNewVideoTab": {
     "message": "Geschwindigkeit pro Tab behalten"
@@ -353,11 +362,11 @@
   "speedOnNewVideoHint": {
     "message": "„Pro Tab“ übersteht auch ein Neuladen des Tabs. „Global“ nimmt die zuletzt genutzte Geschwindigkeit aus irgendeinem Tab."
   },
-  "inputContextMenuOnRelease": {
-    "message": "Player-Menü erst beim Loslassen der rechten Maustaste öffnen"
+  "inputWheelOverControls": {
+    "message": "Mausrad über dem Geschwindigkeits-Button und YouTubes Lautstärkeregler funktioniert ohne Taste"
   },
-  "inputContextMenuOnReleaseHint": {
-    "message": "Damit rechte Maustaste + Mausrad das Menü nicht kurz aufblitzen lässt."
+  "inputWheelOverControlsHint": {
+    "message": "Aus: Dort scrollt die Seite ganz normal; mit gedrückter Taste geht es weiterhin."
   },
   "playerCustomHideDelay": {
     "message": "Eigene Verzögerung zum Ausblenden der Player-Steuerung"
@@ -366,10 +375,10 @@
     "message": "YouTube blendet sie etwa 3 Sekunden nach der letzten Mausbewegung aus."
   },
   "playerHideDelay": {
-    "message": "Player-Steuerung ausblenden nach (ms)"
+    "message": "Player-Steuerung ausblenden nach"
   },
   "removeConfirm": {
-    "message": "Wirklich entfernen?"
+    "message": "Löschen?"
   },
   "inspiredBy": {
     "message": "Inspiriert von"
@@ -402,7 +411,7 @@
     "message": "Leiser"
   },
   "actionVolumeToggle": {
-    "message": "100 % Lautstärke umschalten (wie Klick mit Taste)"
+    "message": "100 % Lautstärke umschalten"
   },
   "actionVolumeFull": {
     "message": "Lautstärke auf 100 %"
@@ -414,37 +423,31 @@
     "message": "Stumm"
   },
   "volumeStep": {
-    "message": "Schrittweite (%)"
+    "message": "Schrittweite"
   },
   "volumeCustomDefault": {
     "message": "Eigene Standardlautstärke"
   },
   "volumeCustomDefaultHint": {
-    "message": "Sonst ist der Standard 100 %. Gilt für neue Videos (siehe unten) und für „Auf Standardlautstärke zurücksetzen“."
+    "message": "Sonst ist der Standard 100 %. Gilt für neue Videos und Klicks (siehe unten) und für „Auf Standardlautstärke zurücksetzen“."
   },
   "volumeDefault": {
-    "message": "Standardlautstärke (%)"
+    "message": "Standardlautstärke"
   },
   "volumeClickMode": {
-    "message": "Klick auf das Video mit gedrückter Taste"
+    "message": "Umschalten (Klick mit Taste, Tastenkürzel)"
   },
   "volumeClickToggle": {
     "message": "Zwischen 100 % und der letzten Lautstärke wechseln"
   },
   "volumeClickFixed": {
-    "message": "Immer springen auf (%)"
+    "message": "Auf die Standardlautstärke springen, erneuter Klick geht zurück auf 100 %"
   },
-  "volumeClickFixedHint": {
-    "message": "Erneuter Klick geht zurück auf 100 %."
+  "volumeClickFixedStay": {
+    "message": "Auf die Standardlautstärke springen und dort bleiben"
   },
   "volumeWheelModifiers": {
     "message": "Lautstärke überall im Player per Mausrad ändern, während gedrückt ist"
-  },
-  "volumeWheelHint": {
-    "message": "Nichts auswählen zum Deaktivieren."
-  },
-  "volumeWheelOverSlider": {
-    "message": "Mausrad über YouTubes Lautstärkeregler funktioniert ohne Taste"
   },
   "volumeBoost": {
     "message": "Lautstärke-Booster: über 100 % hinaus"
@@ -453,7 +456,7 @@
     "message": "Bei 100 % verstärkt weiteres Hochdrehen per Mausrad oder Tastenkürzel den Ton. Ein Ausrufezeichen neben dem Lautsprecher-Symbol zeigt das an. Hohe Stufen können verzerren."
   },
   "volumeBoostMax": {
-    "message": "Höchste Lautstärke (%)"
+    "message": "Höchste Lautstärke"
   },
   "actionVolumeMono": {
     "message": "Mono / Stereo umschalten"
@@ -483,7 +486,7 @@
     "message": "Rechtsklick auf das Lautsprecher-Symbol schaltet Mono / Stereo um"
   },
   "volumeMonoOnRightClickHint": {
-    "message": "Bei Mono steht MONO neben dem Symbol; ein Klick darauf schaltet zurück auf Stereo. Praktisch mit nur einem Kopfhörer."
+    "message": "Bei Mono steht MONO neben dem Symbol; ein Klick darauf schaltet zurück auf Stereo."
   },
   "volumeMono": {
     "message": "Mono-Audio"

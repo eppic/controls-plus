@@ -18,9 +18,9 @@
 
     <div class="page-nav">
       <nav class="tabs" aria-label="Pages">
-        <a href="#settings" data-page-link="settings" data-i18n="navSettings"></a>
-        <a href="#theme" data-page-link="theme" data-i18n="navTheme"></a>
-        <a href="#hotkeys" data-page-link="hotkeys" data-i18n="navHotkeys"></a>
+        <a class="chip" href="#settings" data-page-link="settings" data-i18n="navSettings"></a>
+        <a class="chip" href="#theme" data-page-link="theme" data-i18n="navTheme"></a>
+        <a class="chip" href="#hotkeys" data-page-link="hotkeys" data-i18n="navHotkeys"></a>
       </nav>
       <label class="language-select" data-i18n-title="uiLanguage">
         <span class="link-icon" data-icon="language"></span>
@@ -35,7 +35,7 @@
     <main>
       <div data-page="settings">
         <section class="card">
-          <header class="card-header"><span class="card-icon" data-icon="settings"></span><h2 data-i18n="sectionGeneral"></h2></header>
+          <header class="card-header"><span class="card-icon" data-icon="mouse"></span><h2 data-i18n="sectionInput"></h2></header>
           <label class="row">
             <span data-i18n="inputInvertMouseWheel"></span>
             <input type="checkbox" class="switch" data-setting="input.invertMouseWheel" />
@@ -44,10 +44,24 @@
             <span data-i18n="inputInvertTrackpad"></span>
             <input type="checkbox" class="switch" data-setting="input.invertTrackpad" />
           </label>
+          <div class="row">
+            <div>
+              <label for="trackpad-threshold" data-i18n="inputTrackpadThreshold"></label>
+              <p class="hint" data-i18n="inputTrackpadHint"></p>
+            </div>
+            <input id="trackpad-threshold" type="number" data-setting="input.trackpadThreshold" />
+          </div>
           <label class="row">
-            <span data-i18n="playerSettingsInContextMenu"></span>
-            <input type="checkbox" class="switch" data-setting="player.settingsInContextMenu" />
+            <div>
+              <span data-i18n="inputWheelOverControls"></span>
+              <p class="hint" data-i18n="inputWheelOverControlsHint"></p>
+            </div>
+            <input type="checkbox" class="switch" data-setting="input.wheelOverControls" />
           </label>
+        </section>
+
+        <section class="card">
+          <header class="card-header"><span class="card-icon" data-icon="video"></span><h2 data-i18n="sectionPlayer"></h2></header>
           <div class="row">
             <div>
               <label for="button-position" data-i18n="playerButtonPosition"></label>
@@ -58,22 +72,45 @@
               <option value="youtube" data-i18n="playerButtonPositionYoutube"></option>
             </select>
           </div>
+          <label class="row">
+            <span data-i18n="playerSettingsInContextMenu"></span>
+            <input type="checkbox" class="switch" data-setting="player.settingsInContextMenu" />
+          </label>
+          <label class="row">
+            <div>
+              <span data-i18n="playerCustomHideDelay"></span>
+              <p class="hint" data-i18n="playerCustomHideDelayHint"></p>
+            </div>
+            <input type="checkbox" class="switch" data-setting="player.customHideDelay" />
+          </label>
+          <fieldset data-requires="player.customHideDelay">
+            <div class="row">
+              <label for="hide-delay" data-i18n="playerHideDelay"></label>
+              <input id="hide-delay" type="number" data-setting="player.hideDelay" />
+            </div>
+          </fieldset>
         </section>
 
-        <!-- Header (icon, name, on/off switch) is generated from the feature catalog. -->
+        <!-- Header (icon, name, on/off switch) is generated from the feature catalog.
+             Both feature cards in the same order: step, default, new video, own options, toggle, wheel, extras. -->
         <section class="card" data-feature="speed">
-          <label class="row">
-            <span data-i18n="speedShowButton"></span>
-            <input type="checkbox" class="switch" data-setting="speed.showButton" />
-          </label>
           <div class="row">
             <label for="speed-step" data-i18n="speedStep"></label>
             <select id="speed-step" data-setting="speed.step" data-number-options="speedSteps"></select>
           </div>
-          <div class="row">
-            <label for="speed-default" data-i18n="speedDefault"></label>
-            <input id="speed-default" type="number" min="0.1" max="16" step="0.05" data-setting="speed.defaultSpeed" />
-          </div>
+          <label class="row">
+            <div>
+              <span data-i18n="speedCustomDefault"></span>
+              <p class="hint" data-i18n="speedCustomDefaultHint"></p>
+            </div>
+            <input type="checkbox" class="switch" data-setting="speed.customDefault" />
+          </label>
+          <fieldset data-requires="speed.customDefault">
+            <div class="row">
+              <label for="speed-default" data-i18n="speedDefault"></label>
+              <input id="speed-default" type="number" data-setting="speed.defaultSpeed" />
+            </div>
+          </fieldset>
           <div class="row">
             <div>
               <label for="speed-new-video" data-i18n="speedOnNewVideo"></label>
@@ -105,9 +142,11 @@
             <label class="choice">
               <input type="radio" name="click-mode" value="fixed" data-setting="speed.clickMode" />
               <span data-i18n="speedClickFixed"></span>
-              <input type="number" min="0.1" max="16" step="0.05" data-setting="speed.clickSpeed" data-i18n-aria-label="speedClickFixed" />
             </label>
-            <p class="hint" data-i18n="speedClickFixedHint"></p>
+            <label class="choice">
+              <input type="radio" name="click-mode" value="fixedStay" data-setting="speed.clickMode" />
+              <span data-i18n="speedClickFixedStay"></span>
+            </label>
           </div>
           <div class="row row--stack">
             <span data-i18n="speedWheelModifiers"></span>
@@ -117,9 +156,13 @@
               <label class="choice"><input type="checkbox" value="alt" data-setting="speed.wheelModifiers" /><span data-i18n="modAlt"></span></label>
               <label class="choice"><input type="checkbox" value="rightButton" data-setting="speed.wheelModifiers" /><span data-i18n="modRightButton"></span></label>
             </div>
-            <p class="hint" data-i18n="speedWheelHint"></p>
+            <p class="hint" data-i18n="wheelModifiersHint"></p>
             <p class="caution" data-modifier-conflict="speed" role="status" hidden><span class="caution-icon" data-icon="warning"></span><span class="caution-text"></span></p>
           </div>
+          <label class="row">
+            <span data-i18n="speedShowButton"></span>
+            <input type="checkbox" class="switch" data-setting="speed.showButton" />
+          </label>
         </section>
 
         <section class="card" data-feature="volume">
@@ -127,10 +170,6 @@
             <label for="volume-step" data-i18n="volumeStep"></label>
             <select id="volume-step" data-setting="volume.step" data-number-options="volumeSteps"></select>
           </div>
-          <label class="row">
-            <span data-i18n="volumeFineSteps"></span>
-            <input type="checkbox" class="switch" data-setting="volume.fineSteps" />
-          </label>
           <label class="row">
             <div>
               <span data-i18n="volumeCustomDefault"></span>
@@ -141,7 +180,7 @@
           <fieldset data-requires="volume.customDefault">
             <div class="row">
               <label for="volume-default" data-i18n="volumeDefault"></label>
-              <input id="volume-default" type="number" min="0" max="100" step="1" data-setting="volume.defaultVolume" />
+              <input id="volume-default" type="number" data-setting="volume.defaultVolume" />
             </div>
           </fieldset>
           <div class="row">
@@ -156,6 +195,10 @@
               <option value="global" data-i18n="volumeOnNewVideoGlobal"></option>
             </select>
           </div>
+          <label class="row">
+            <span data-i18n="volumeFineSteps"></span>
+            <input type="checkbox" class="switch" data-setting="volume.fineSteps" />
+          </label>
           <div class="row row--stack">
             <span data-i18n="volumeClickMode"></span>
             <label class="choice">
@@ -165,9 +208,11 @@
             <label class="choice">
               <input type="radio" name="volume-click-mode" value="fixed" data-setting="volume.clickMode" />
               <span data-i18n="volumeClickFixed"></span>
-              <input type="number" min="0" max="100" step="1" data-setting="volume.clickVolume" data-i18n-aria-label="volumeClickFixed" />
             </label>
-            <p class="hint" data-i18n="volumeClickFixedHint"></p>
+            <label class="choice">
+              <input type="radio" name="volume-click-mode" value="fixedStay" data-setting="volume.clickMode" />
+              <span data-i18n="volumeClickFixedStay"></span>
+            </label>
           </div>
           <div class="row row--stack">
             <span data-i18n="volumeWheelModifiers"></span>
@@ -177,13 +222,9 @@
               <label class="choice"><input type="checkbox" value="alt" data-setting="volume.wheelModifiers" /><span data-i18n="modAlt"></span></label>
               <label class="choice"><input type="checkbox" value="rightButton" data-setting="volume.wheelModifiers" /><span data-i18n="modRightButton"></span></label>
             </div>
-            <p class="hint" data-i18n="volumeWheelHint"></p>
+            <p class="hint" data-i18n="wheelModifiersHint"></p>
             <p class="caution" data-modifier-conflict="volume" role="status" hidden><span class="caution-icon" data-icon="warning"></span><span class="caution-text"></span></p>
           </div>
-          <label class="row">
-            <span data-i18n="volumeWheelOverSlider"></span>
-            <input type="checkbox" class="switch" data-setting="volume.wheelOverSlider" />
-          </label>
           <label class="row">
             <div>
               <span data-i18n="volumeBoost"></span>
@@ -194,7 +235,7 @@
           <fieldset data-requires="volume.boost">
             <div class="row">
               <label for="volume-boost-max" data-i18n="volumeBoostMax"></label>
-              <input id="volume-boost-max" type="number" min="110" max="600" step="10" data-setting="volume.boostMax" />
+              <input id="volume-boost-max" type="number" data-setting="volume.boostMax" />
             </div>
           </fieldset>
           <label class="row">
@@ -207,7 +248,14 @@
         </section>
 
         <section class="card">
-          <header class="card-header"><span class="card-icon" data-icon="build"></span><h2 data-i18n="sectionAdvanced"></h2></header>
+          <header class="card-header"><span class="card-icon" data-icon="visibility"></span><h2 data-i18n="sectionDisplay"></h2></header>
+          <div class="row">
+            <div>
+              <label for="toast-duration" data-i18n="uiToastDuration"></label>
+              <p class="hint" data-i18n="uiToastDurationHint"></p>
+            </div>
+            <input id="toast-duration" type="number" data-setting="ui.toastDuration" />
+          </div>
           <div class="row">
             <label for="reduced-motion" data-i18n="uiReducedMotion"></label>
             <select id="reduced-motion" data-setting="ui.reducedMotion">
@@ -216,40 +264,6 @@
               <option value="off" data-i18n="uiReducedMotionOff"></option>
             </select>
           </div>
-          <label class="row">
-            <div>
-              <span data-i18n="inputContextMenuOnRelease"></span>
-              <p class="hint" data-i18n="inputContextMenuOnReleaseHint"></p>
-            </div>
-            <input type="checkbox" class="switch" data-setting="input.contextMenuOnRelease" />
-          </label>
-          <div class="row">
-            <div>
-              <label for="toast-duration" data-i18n="uiToastDuration"></label>
-              <p class="hint" data-i18n="uiToastDurationHint"></p>
-            </div>
-            <input id="toast-duration" type="number" min="300" max="10000" step="100" data-setting="ui.toastDuration" />
-          </div>
-          <div class="row">
-            <div>
-              <label for="trackpad-threshold" data-i18n="inputTrackpadThreshold"></label>
-              <p class="hint" data-i18n="inputTrackpadHint"></p>
-            </div>
-            <input id="trackpad-threshold" type="number" min="5" max="500" step="5" data-setting="input.trackpadThreshold" />
-          </div>
-          <label class="row">
-            <div>
-              <span data-i18n="playerCustomHideDelay"></span>
-              <p class="hint" data-i18n="playerCustomHideDelayHint"></p>
-            </div>
-            <input type="checkbox" class="switch" data-setting="player.customHideDelay" />
-          </label>
-          <fieldset data-requires="player.customHideDelay">
-            <div class="row">
-              <label for="hide-delay" data-i18n="playerHideDelay"></label>
-              <input id="hide-delay" type="number" min="100" max="10000" step="100" data-setting="player.hideDelay" />
-            </div>
-          </fieldset>
         </section>
 
         <section class="card">
@@ -332,7 +346,7 @@
             <label for="theme-name" data-i18n="themeName"></label>
             <span class="row-end">
               <input id="theme-name" type="text" maxlength="40" />
-              <button type="button" id="theme-delete" data-i18n="themeDelete"></button>
+              <span id="theme-delete-slot"></span>
             </span>
           </div>
         </section>

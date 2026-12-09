@@ -1,4 +1,4 @@
-import { svgFromString } from '../dom';
+import { el, svg } from '../dom';
 import { t } from '../i18n';
 import { openSettings } from '../open-settings';
 import iconSvg from './settings-link.svg?raw';
@@ -15,19 +15,13 @@ const MENU = '.ytp-contextmenu';
 const PANEL_MENU = `${MENU} .ytp-panel-menu`;
 
 function createItem(): HTMLElement {
-  const item = document.createElement('div');
-  item.className = `ytp-menuitem ${ITEM_CLASS}`;
-  item.setAttribute('role', 'menuitem');
-  item.tabIndex = 0;
-  const icon = document.createElement('div');
-  icon.className = 'ytp-menuitem-icon';
-  icon.append(svgFromString(iconSvg));
-  const label = document.createElement('div');
-  label.className = 'ytp-menuitem-label';
-  label.textContent = t('settingsMenuItem');
-  const content = document.createElement('div');
-  content.className = 'ytp-menuitem-content';
-  item.append(icon, label, content);
+  const item = el(
+    'div',
+    { className: `ytp-menuitem ${ITEM_CLASS}`, attrs: { role: 'menuitem', tabindex: '0' } },
+    el('div', 'ytp-menuitem-icon', svg(iconSvg)),
+    el('div', { className: 'ytp-menuitem-label', text: t('settingsMenuItem') }),
+    el('div', 'ytp-menuitem-content'),
+  );
 
   const open = () => {
     openSettings();

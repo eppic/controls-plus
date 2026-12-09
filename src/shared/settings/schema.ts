@@ -1,18 +1,24 @@
 import { isHexColor } from '../color';
 import { sameHotkey } from '../hotkeys/hotkey';
-import type { ClickMode } from '../toggle';
+import { CLICK_MODES, type ClickMode } from '../toggle';
 import { THEME_PRESETS } from './theme-presets';
 
-export type WheelModifier = 'ctrl' | 'shift' | 'alt' | 'rightButton';
-export type ReducedMotion = 'system' | 'on' | 'off';
+// Allowed values of the settings with a fixed set of choices; the types are derived from them.
+export const WHEEL_MODIFIERS = ['ctrl', 'shift', 'alt', 'rightButton'] as const;
+export type WheelModifier = (typeof WHEEL_MODIFIERS)[number];
+export const REDUCED_MOTION = ['system', 'on', 'off'] as const;
+export type ReducedMotion = (typeof REDUCED_MOTION)[number];
 /** Language of our pages and player UI; 'system' follows the browser's language. */
-export type Language = 'system' | 'en' | 'de';
-export const LANGUAGES: readonly Language[] = ['system', 'en', 'de'];
+export const LANGUAGES = ['system', 'en', 'de'] as const;
+export type Language = (typeof LANGUAGES)[number];
 /** 'first': left of other extensions' player buttons; 'youtube': right of them, next to YouTube's own. */
-export type PlayerButtonPosition = 'first' | 'youtube';
-export type NewVideoSpeed = 'default' | 'tab' | 'global';
+export const BUTTON_POSITIONS = ['first', 'youtube'] as const;
+export type PlayerButtonPosition = (typeof BUTTON_POSITIONS)[number];
+export const NEW_VIDEO_SPEED = ['default', 'tab', 'global'] as const;
+export type NewVideoSpeed = (typeof NEW_VIDEO_SPEED)[number];
 /** 'youtube': leave the volume to YouTube. */
-export type NewVideoVolume = 'youtube' | NewVideoSpeed;
+export const NEW_VIDEO_VOLUME = ['youtube', ...NEW_VIDEO_SPEED] as const;
+export type NewVideoVolume = (typeof NEW_VIDEO_VOLUME)[number];
 
 export interface Hotkey {
   /** Normalized `KeyboardEvent.key` (single letters lowercase, see `normalizeKey`). */
@@ -64,7 +70,8 @@ export interface UserTheme {
  * - `custom`: a built-in or own theme recolors YouTube.
  * - `css`: the user's own CSS is added to YouTube.
  */
-export type ThemeMode = 'off' | 'accent' | 'custom' | 'css';
+export const THEME_MODES = ['off', 'accent', 'custom', 'css'] as const;
+export type ThemeMode = (typeof THEME_MODES)[number];
 
 export interface Settings {
   ui: {
@@ -80,8 +87,8 @@ export interface Settings {
     invertTrackpad: boolean;
     /** Accumulated pixels per step for pixel-based wheel events. */
     trackpadThreshold: number;
-    /** Open the player's context menu on release of the right button instead of on press. */
-    contextMenuOnRelease: boolean;
+    /** The wheel over our controls (speed button, YouTube's volume control) works without a modifier. */
+    wheelOverControls: boolean;
   };
   player: {
     /** Hide YouTube's player controls after `hideDelay` instead of YouTube's own delay (about 3 s). */
@@ -98,14 +105,16 @@ export interface Settings {
     enabled: boolean;
     showButton: boolean;
     step: number;
+    /** Use `defaultSpeed` as the default; otherwise the default is 1×. */
+    customDefault: boolean;
     defaultSpeed: number;
     /** 'tab': last speed of this tab (survives reloads); 'global': last speed of any tab. */
     onNewVideo: NewVideoSpeed;
     playlistNormalSpeed: boolean;
     /** Reset to the default speed when a paused video is resumed. */
     resetOnPlay: boolean;
+    /** The fixed modes jump to the default speed. */
     clickMode: ClickMode;
-    clickSpeed: number;
     wheelModifiers: WheelModifier[];
   };
   volume: {
@@ -119,11 +128,9 @@ export interface Settings {
     defaultVolume: number;
     /** 'tab': last volume of this tab (survives reloads); 'global': last volume of any tab. */
     onNewVideo: NewVideoVolume;
+    /** The fixed modes jump to the default volume. */
     clickMode: ClickMode;
-    clickVolume: number;
     wheelModifiers: WheelModifier[];
-    /** The wheel over YouTube's volume control works without modifiers. */
-    wheelOverSlider: boolean;
     /** Allow going above 100 % (amplified with Web Audio). */
     boost: boolean;
     boostMax: number;
@@ -150,7 +157,7 @@ export const DEFAULT_SETTINGS: Settings = {
     invertMouseWheel: false,
     invertTrackpad: true,
     trackpadThreshold: 40,
-    contextMenuOnRelease: true,
+    wheelOverControls: true,
   },
   player: {
     customHideDelay: false,
@@ -166,12 +173,12 @@ export const DEFAULT_SETTINGS: Settings = {
     enabled: true,
     showButton: true,
     step: 0.1,
-    defaultSpeed: 1,
+    customDefault: false,
+    defaultSpeed: 1.5,
     onNewVideo: 'default',
     playlistNormalSpeed: true,
     resetOnPlay: false,
     clickMode: 'toggle',
-    clickSpeed: 2,
     wheelModifiers: ['ctrl'],
   },
   volume: {
@@ -182,9 +189,7 @@ export const DEFAULT_SETTINGS: Settings = {
     defaultVolume: 50,
     onNewVideo: 'youtube',
     clickMode: 'toggle',
-    clickVolume: 50,
     wheelModifiers: ['rightButton'],
-    wheelOverSlider: true,
     boost: false,
     boostMax: 300,
     monoOnRightClick: true,
@@ -235,14 +240,34 @@ function normalizeHotkeys(h: HotkeySettings): HotkeySettings {
   return { custom, disabled };
 }
 
-const WHEEL_MODIFIERS: readonly WheelModifier[] = ['ctrl', 'shift', 'alt', 'rightButton'];
-export const HIDE_DELAY_MIN = 100;
-export const HIDE_DELAY_MAX = 10000;
 export const SPEED_STEPS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.5, 0.75, 1];
 export const VOLUME_STEPS: readonly number[] = [1, 2, 5, 10, 20, 25];
-/** Range of the highest boosted volume, in percent. */
-export const BOOST_MAX_MIN = 110;
-export const BOOST_MAX_MAX = 600;
+
+export interface NumberRange {
+  min: number;
+  max: number;
+  /** Step of the input field; stored values are rounded to its decimals. */
+  step: number;
+  /** Shown after the input field. */
+  unit: string;
+}
+
+const SPEED_RANGE: NumberRange = { min: 0.1, max: 16, step: 0.05, unit: '×' };
+const PERCENT_RANGE: NumberRange = { min: 0, max: 100, step: 1, unit: '%' };
+
+/**
+ * Every numeric setting with its allowed range: stored and imported values are clamped to it,
+ * and the settings page takes the limits of its number fields from here.
+ */
+export const NUMBER_RANGES = {
+  'ui.toastDuration': { min: 300, max: 10000, step: 100, unit: 'ms' },
+  'input.trackpadThreshold': { min: 5, max: 500, step: 5, unit: 'px' },
+  'player.hideDelay': { min: 100, max: 10000, step: 100, unit: 'ms' },
+  'speed.defaultSpeed': SPEED_RANGE,
+  'volume.defaultVolume': PERCENT_RANGE,
+  /** Highest boosted volume, in percent. */
+  'volume.boostMax': { min: 110, max: 600, step: 10, unit: '%' },
+} as const satisfies Record<string, NumberRange>;
 
 export const MAX_USER_THEMES = 20;
 export const THEME_NAME_MAX_LENGTH = 40;
@@ -272,32 +297,47 @@ function normalizeUserThemes(list: unknown[]): UserTheme[] {
   return out;
 }
 
-const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+/** `value` if it is one of `allowed`, else `fallback`. */
+const oneOf = <T extends string | number>(value: T, allowed: readonly T[], fallback: T): T =>
+  allowed.includes(value) ? value : fallback;
+
+const decimals = (n: number) => (String(n).split('.')[1] ?? '').length;
+
+/** Clamps `n` into the range and rounds it to the decimals of the range's step. */
+export function clampToRange(n: number, r: Pick<NumberRange, 'min' | 'max' | 'step'>): number {
+  const f = 10 ** decimals(r.step);
+  return Math.round(Math.min(r.max, Math.max(r.min, n)) * f) / f;
+}
+
 const uniqueModifiers = (list: WheelModifier[]) => [...new Set(list)].filter((m) => WHEEL_MODIFIERS.includes(m));
-const isClickMode = (m: string) => ['toggle', 'fixed'].includes(m);
 
 /** Turns any stored or imported value into a valid `Settings` object. */
 export function normalizeSettings(raw: unknown): Settings {
   const s = mergeTyped(DEFAULT_SETTINGS, raw);
+  const d = DEFAULT_SETTINGS;
   // Renamed in 0.1: 'keep' kept the speed within the tab.
   if ((s.speed.onNewVideo as string) === 'keep') s.speed.onNewVideo = 'tab';
+  // Up to 0.3 the default speed was always in use: keep one other than 1× that the user had set.
+  const rawSpeed = isPlainObject(raw) && isPlainObject(raw.speed) ? raw.speed : {};
+  if (typeof rawSpeed.customDefault !== 'boolean' && typeof rawSpeed.defaultSpeed === 'number' && rawSpeed.defaultSpeed !== 1) {
+    s.speed.customDefault = true;
+  }
   s.hotkeys = normalizeHotkeys(s.hotkeys);
   s.speed.wheelModifiers = uniqueModifiers(s.speed.wheelModifiers);
   s.volume.wheelModifiers = uniqueModifiers(s.volume.wheelModifiers);
-  if (!['system', 'on', 'off'].includes(s.ui.reducedMotion)) s.ui.reducedMotion = DEFAULT_SETTINGS.ui.reducedMotion;
-  if (!LANGUAGES.includes(s.ui.language)) s.ui.language = DEFAULT_SETTINGS.ui.language;
-  if (!SPEED_STEPS.includes(s.speed.step)) s.speed.step = DEFAULT_SETTINGS.speed.step;
-  if (!['default', 'tab', 'global'].includes(s.speed.onNewVideo)) s.speed.onNewVideo = DEFAULT_SETTINGS.speed.onNewVideo;
-  if (!isClickMode(s.speed.clickMode)) s.speed.clickMode = DEFAULT_SETTINGS.speed.clickMode;
-  if (!isClickMode(s.volume.clickMode)) s.volume.clickMode = DEFAULT_SETTINGS.volume.clickMode;
-  if (!VOLUME_STEPS.includes(s.volume.step)) s.volume.step = DEFAULT_SETTINGS.volume.step;
-  if (!['youtube', 'default', 'tab', 'global'].includes(s.volume.onNewVideo)) s.volume.onNewVideo = DEFAULT_SETTINGS.volume.onNewVideo;
-  s.volume.defaultVolume = Math.round(clamp(s.volume.defaultVolume, 0, 100));
-  s.volume.clickVolume = Math.round(clamp(s.volume.clickVolume, 0, 100));
-  s.volume.boostMax = Math.round(clamp(s.volume.boostMax, BOOST_MAX_MIN, BOOST_MAX_MAX));
-  if (!['first', 'youtube'].includes(s.player.buttonPosition)) s.player.buttonPosition = DEFAULT_SETTINGS.player.buttonPosition;
-  s.player.hideDelay = clamp(s.player.hideDelay, HIDE_DELAY_MIN, HIDE_DELAY_MAX);
-  if (!['off', 'accent', 'custom', 'css'].includes(s.theme.mode)) s.theme.mode = DEFAULT_SETTINGS.theme.mode;
+  s.ui.reducedMotion = oneOf(s.ui.reducedMotion, REDUCED_MOTION, d.ui.reducedMotion);
+  s.ui.language = oneOf(s.ui.language, LANGUAGES, d.ui.language);
+  s.player.buttonPosition = oneOf(s.player.buttonPosition, BUTTON_POSITIONS, d.player.buttonPosition);
+  s.speed.step = oneOf(s.speed.step, SPEED_STEPS, d.speed.step);
+  s.speed.onNewVideo = oneOf(s.speed.onNewVideo, NEW_VIDEO_SPEED, d.speed.onNewVideo);
+  s.speed.clickMode = oneOf(s.speed.clickMode, CLICK_MODES, d.speed.clickMode);
+  s.volume.step = oneOf(s.volume.step, VOLUME_STEPS, d.volume.step);
+  s.volume.onNewVideo = oneOf(s.volume.onNewVideo, NEW_VIDEO_VOLUME, d.volume.onNewVideo);
+  s.volume.clickMode = oneOf(s.volume.clickMode, CLICK_MODES, d.volume.clickMode);
+  s.theme.mode = oneOf(s.theme.mode, THEME_MODES, d.theme.mode);
+  for (const [path, range] of Object.entries(NUMBER_RANGES)) {
+    setPath(s, path, clampToRange(getPath(s, path) as number, range));
+  }
   s.theme.themes = normalizeUserThemes(s.theme.themes);
   if (!findTheme(s, s.theme.selected)) s.theme.selected = DEFAULT_SETTINGS.theme.selected;
   return s;

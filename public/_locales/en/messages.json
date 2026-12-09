@@ -60,13 +60,16 @@
     "message": "Decrease speed"
   },
   "actionSpeedToggle": {
-    "message": "Toggle normal speed (like clicking the button)"
+    "message": "Toggle normal speed"
   },
   "actionSpeedDefault": {
     "message": "Reset to default speed"
   },
-  "sectionGeneral": {
-    "message": "General"
+  "sectionInput": {
+    "message": "Input"
+  },
+  "sectionPlayer": {
+    "message": "Player"
   },
   "sectionHotkeys": {
     "message": "Hotkeys"
@@ -75,7 +78,7 @@
     "message": "Backup"
   },
   "uiToastDuration": {
-    "message": "Display duration of speed and volume (ms)"
+    "message": "Display duration of messages in the player"
   },
   "inputInvertMouseWheel": {
     "message": "Invert mouse wheel direction"
@@ -84,7 +87,7 @@
     "message": "Invert trackpad direction (natural scrolling)"
   },
   "inputTrackpadThreshold": {
-    "message": "Trackpad distance per step (px)"
+    "message": "Trackpad distance per step"
   },
   "inputTrackpadHint": {
     "message": "Smooth-scrolling mice may be detected as trackpads."
@@ -101,6 +104,12 @@
   "speedDefault": {
     "message": "Default speed"
   },
+  "speedCustomDefault": {
+    "message": "Own default speed"
+  },
+  "speedCustomDefaultHint": {
+    "message": "Otherwise the default is 1×. Used for new videos and clicks (see below), when resuming (if switched on) and by \"Reset to default speed\"."
+  },
   "speedOnNewVideo": {
     "message": "When a new video starts"
   },
@@ -114,19 +123,22 @@
     "message": "Speed changes inside a playlist carry over to its next videos."
   },
   "speedClickMode": {
-    "message": "Click on the button"
+    "message": "Toggle (button click, modifier click, hotkey)"
   },
   "speedClickToggle": {
     "message": "Toggle between 1× and the last speed"
   },
   "speedClickFixed": {
-    "message": "Always jump to"
+    "message": "Jump to the default speed, clicking again goes back to 1×"
+  },
+  "speedClickFixedStay": {
+    "message": "Jump to the default speed and stay there"
   },
   "speedWheelModifiers": {
     "message": "Change speed with the wheel anywhere on the player while holding"
   },
-  "speedWheelHint": {
-    "message": "Scrolling over the button never needs a modifier. Select none to disable."
+  "wheelModifiersHint": {
+    "message": "Select none to disable."
   },
   "modCtrl": {
     "message": "Ctrl"
@@ -159,7 +171,7 @@
     "message": "Your hotkeys"
   },
   "hotkeysCustomEmpty": {
-    "message": "No hotkeys of your own yet. They can also take over a key of Controls Plus or YouTube."
+    "message": "No hotkeys of your own yet. With them you can also take over a key of Controls Plus or YouTube."
   },
   "hotkeysControlsPlus": {
     "message": "Controls Plus"
@@ -216,7 +228,7 @@
     "message": "Reset all settings"
   },
   "backupResetConfirm": {
-    "message": "Reset all settings to their defaults?"
+    "message": "Really reset everything?"
   },
   "backupImported": {
     "message": "Settings imported."
@@ -308,8 +320,8 @@
   "navHotkeys": {
     "message": "Hotkeys"
   },
-  "sectionAdvanced": {
-    "message": "Advanced"
+  "sectionDisplay": {
+    "message": "Display"
   },
   "uiReducedMotion": {
     "message": "Reduce motion"
@@ -327,7 +339,7 @@
     "message": "Language"
   },
   "uiLanguageSystem": {
-    "message": "Default"
+    "message": "System default"
   },
   "languageNameEn": {
     "message": "English"
@@ -336,13 +348,10 @@
     "message": "Deutsch"
   },
   "uiToastDurationHint": {
-    "message": "How long the speed or volume stays visible after changing it with the wheel or a hotkey."
+    "message": "How long e.g. the speed or volume stays visible after changing it with the wheel or a hotkey."
   },
   "speedResetOnPlay": {
     "message": "Reset to default speed when resuming a paused video"
-  },
-  "speedClickFixedHint": {
-    "message": "Clicking again goes back to 1×."
   },
   "speedOnNewVideoTab": {
     "message": "Keep speed per tab"
@@ -353,11 +362,11 @@
   "speedOnNewVideoHint": {
     "message": "Per tab also survives reloading the tab. Globally uses the last speed from any tab."
   },
-  "inputContextMenuOnRelease": {
-    "message": "Open the player menu on releasing the right mouse button"
+  "inputWheelOverControls": {
+    "message": "The wheel over the speed button and YouTube's volume control works without a modifier"
   },
-  "inputContextMenuOnReleaseHint": {
-    "message": "So right button + wheel never flashes the menu."
+  "inputWheelOverControlsHint": {
+    "message": "Off: the page scrolls there as usual; holding the modifier still works."
   },
   "playerCustomHideDelay": {
     "message": "Custom delay for hiding the player controls"
@@ -366,10 +375,10 @@
     "message": "YouTube hides them about 3 seconds after the mouse stops moving."
   },
   "playerHideDelay": {
-    "message": "Hide player controls after (ms)"
+    "message": "Hide player controls after"
   },
   "removeConfirm": {
-    "message": "Really remove?"
+    "message": "Delete?"
   },
   "inspiredBy": {
     "message": "Inspired by"
@@ -402,7 +411,7 @@
     "message": "Volume down"
   },
   "actionVolumeToggle": {
-    "message": "Toggle 100% volume (like a modifier click)"
+    "message": "Toggle 100% volume"
   },
   "actionVolumeFull": {
     "message": "Set volume to 100%"
@@ -414,37 +423,31 @@
     "message": "Muted"
   },
   "volumeStep": {
-    "message": "Step size (%)"
+    "message": "Step size"
   },
   "volumeCustomDefault": {
     "message": "Own default volume"
   },
   "volumeCustomDefaultHint": {
-    "message": "Otherwise the default is 100%. Used for new videos (see below) and by \"Reset to default volume\"."
+    "message": "Otherwise the default is 100%. Used for new videos and clicks (see below) and by \"Reset to default volume\"."
   },
   "volumeDefault": {
-    "message": "Default volume (%)"
+    "message": "Default volume"
   },
   "volumeClickMode": {
-    "message": "Click on the video while holding the modifier"
+    "message": "Toggle (modifier click, hotkey)"
   },
   "volumeClickToggle": {
     "message": "Switch between 100% and the last volume"
   },
   "volumeClickFixed": {
-    "message": "Always jump to (%)"
+    "message": "Jump to the default volume, clicking again goes back to 100%"
   },
-  "volumeClickFixedHint": {
-    "message": "Clicking again goes back to 100%."
+  "volumeClickFixedStay": {
+    "message": "Jump to the default volume and stay there"
   },
   "volumeWheelModifiers": {
     "message": "Change volume with the wheel anywhere on the player while holding"
-  },
-  "volumeWheelHint": {
-    "message": "Select none to disable."
-  },
-  "volumeWheelOverSlider": {
-    "message": "The wheel over YouTube's volume control works without a modifier"
   },
   "volumeBoost": {
     "message": "Volume booster: go above 100%"
@@ -453,7 +456,7 @@
     "message": "At 100%, turning it up further with the wheel or a hotkey amplifies the sound. An exclamation mark next to the speaker icon shows it. High levels can distort."
   },
   "volumeBoostMax": {
-    "message": "Maximum volume (%)"
+    "message": "Maximum volume"
   },
   "actionVolumeMono": {
     "message": "Toggle mono / stereo"
@@ -483,7 +486,7 @@
     "message": "Right click on the speaker icon switches mono / stereo"
   },
   "volumeMonoOnRightClickHint": {
-    "message": "While mono, MONO is shown next to the icon; click it to go back to stereo. Handy with a single earbud."
+    "message": "While mono, MONO is shown next to the icon; click it to go back to stereo."
   },
   "volumeMono": {
     "message": "Mono audio"

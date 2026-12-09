@@ -3,6 +3,7 @@ import { contrastIssues, resolveTheme, themeVariablesCss } from '@/features/them
 import { accentRule, replaceReds, TokenCollector, tokenRole, tokenScope } from '@/features/theme/remap';
 import { contrast, fitAccent, parseColor, shadeForWhiteText, toHex, type Rgb } from '@/shared/color';
 import { DEFAULT_SETTINGS, findTheme, MAX_USER_THEMES, normalizeSettings, type Settings } from '@/shared/settings/schema';
+import { createSettingsState } from '@/shared/settings/state';
 import { loadSettings, saveSettings } from '@/shared/settings/store';
 import { THEME_PRESETS } from '@/shared/settings/theme-presets';
 import { applyPageAccent } from '@/shared/ui/accent';
@@ -229,7 +230,7 @@ describe('bindSettings conditions', () => {
       <input type="radio" name="m" value="css" data-setting="theme.mode">
       <section data-shows="theme.mode=css"><textarea data-setting="theme.css"></textarea></section>`;
     let s = settings();
-    bindSettings(document, () => s, (next) => (s = next));
+    bindSettings(document, createSettingsState(s, (next) => (s = next)));
     const section = document.querySelector('section')!;
     expect(section.hidden).toBe(true);
     const css = document.querySelector<HTMLInputElement>('input[value="css"]')!;

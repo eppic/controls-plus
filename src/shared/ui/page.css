@@ -13,10 +13,15 @@
   --accent-strong: #cc0000;
   --accent-strong-hover: #b00000;
   --warning: #c00;
+  /* Filled red behind white text (destructive confirmations): readable in both modes. */
+  --danger-strong: #cc0000;
+  --danger-strong-hover: #b00000;
   --caution-bg: #fff4ce;
   --caution-text: #5c4400;
   --caution-icon: #e8a200;
   --radius: 12px;
+  /* Smaller elements: chips, fields, notices. */
+  --radius-sm: 8px;
   /* No bundled font: YouTube's Roboto if installed, else the system font. */
   font-family: Roboto, system-ui, sans-serif;
   font-size: 14px;
@@ -60,7 +65,7 @@ h3 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
   gap: 6px;
   margin: 8px 0 0;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--caution-bg);
   color: var(--caution-text);
   font-size: 12px;
@@ -89,16 +94,37 @@ button {
 button:hover { background: var(--surface-hover); }
 button.primary { background: var(--accent-strong); color: var(--accent-text); }
 button.primary:hover { background: var(--accent-strong-hover); }
-button.danger { background: var(--warning); color: #fff; }
+/* Asking for confirmation (see confirmed-click.ts). */
+button.confirming,
+button.confirming:hover { background: var(--danger-strong); color: #fff; }
+button.confirming:hover { background: var(--danger-strong-hover); }
 
 select,
-input[type="number"] {
+input[type="number"],
+input[type="text"],
+textarea {
   padding: 6px 8px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
 }
 input[type="number"] { width: 90px; }
+
+/* Chips like YouTube's: page tabs, theme choice. Selected ones are inverted. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.chip:hover { background: var(--surface-hover); }
+.chip[aria-current="page"],
+.chip[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 
 input[type="checkbox"],
 input[type="radio"] { accent-color: var(--accent); }

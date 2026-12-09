@@ -50,16 +50,6 @@ main,
   display: flex;
   gap: 12px;
 }
-.tabs a {
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 500;
-  text-decoration: none;
-}
-.tabs a:hover { background: var(--surface-hover); }
-.tabs a[aria-current="page"] { background: var(--text); color: var(--bg); }
 
 /* Language of the extension, right of the tabs. */
 .language-select {
@@ -137,7 +127,7 @@ fieldset:disabled { opacity: 0.5; }
   margin: 0 -8px;
   padding: 6px 8px;
   border-top: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   transition: background-color 0.6s;
 }
 .hotkey-row > .hotkey-note,
@@ -150,7 +140,7 @@ fieldset:disabled { opacity: 0.5; }
   justify-self: start;
   min-width: 100px;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
   font-family: ui-monospace, monospace;
 }
@@ -197,8 +187,15 @@ fieldset:disabled { opacity: 0.5; }
 .icon-button svg { width: 20px; height: 20px; }
 .icon-button:hover { background: var(--surface-hover); }
 .icon-button.power[aria-pressed="true"] { color: var(--accent); }
-.icon-button.danger,
-.icon-button.danger:hover { background: var(--warning); color: #fff; }
+/* Trash button: grows into a "Delete?" pill while asking for confirmation. */
+.delete-button { flex: none; gap: 6px; }
+.delete-button .confirm-text:empty { display: none; }
+.delete-button.confirming {
+  width: auto;
+  padding: 0 14px 0 10px;
+  border-radius: 18px;
+  white-space: nowrap;
+}
 
 /* Notices are buttons: they jump to the other hotkey. */
 .hotkey-note {
@@ -206,7 +203,7 @@ fieldset:disabled { opacity: 0.5; }
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 400;
   text-align: left;
@@ -254,6 +251,10 @@ fieldset:disabled { opacity: 0.5; }
 
 .row-end { display: flex; flex: none; align-items: center; gap: 12px; }
 
+/* Number field with its unit after it (see bind-settings.ts). */
+.number-field { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.number-field .unit { min-width: 1.5em; color: var(--text-secondary); }
+
 /* A color shown as a dot, e.g. the system accent color in use. */
 .color-swatch {
   flex: none;
@@ -268,21 +269,14 @@ input[type="color"] {
   height: 32px;
   padding: 2px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bg);
   cursor: pointer;
 }
 
-/* Theme presets, like YouTube's chips, with a preview dot of the preset's colors. */
 .theme-presets { display: flex; flex-wrap: wrap; gap: 8px; }
-.theme-preset {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px 4px 4px;
-  border-radius: 8px;
-}
-.theme-preset[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+/* Theme chips with a preview dot of the theme's colors. */
+.theme-preset { padding: 4px 12px 4px 4px; }
 .theme-preset-preview {
   position: relative;
   width: 24px;
@@ -304,13 +298,6 @@ input[type="color"] {
 .theme-add { min-width: 36px; padding: 4px 12px; font-size: 18px; line-height: 1; }
 .theme-add:disabled { opacity: 0.5; cursor: default; }
 
-input[type="text"],
-textarea {
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
-}
 textarea.code {
   display: block;
   width: 100%;

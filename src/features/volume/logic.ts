@@ -1,4 +1,4 @@
-import type { Settings } from '@/shared/settings/schema';
+import { NUMBER_RANGES, type Settings } from '@/shared/settings/schema';
 import { toggleTarget } from '@/shared/toggle';
 
 /** YouTube's own maximum; above it the booster amplifies. */
@@ -6,7 +6,7 @@ export const FULL_VOLUME = 100;
 /** Below this volume, fine steps change by 1. */
 export const FINE_BELOW = 10;
 /** Highest volume ever stored (the boost maximum's upper limit). */
-export const MAX_STORED_VOLUME = 600;
+export const MAX_STORED_VOLUME = NUMBER_RANGES['volume.boostMax'].max;
 
 /** Highest volume the settings allow: 100 %, or the boost maximum while the booster is on. */
 export const maxVolume = (s: Settings['volume']) => (s.boost ? s.boostMax : FULL_VOLUME);
@@ -28,9 +28,12 @@ export function stepVolume(current: number, direction: number, step: number, max
   return crosses ? FULL_VOLUME : next;
 }
 
-/** Volume for a click (modifier click, toggle hotkey), or null to do nothing. */
+/**
+ * Volume for a click (modifier click, toggle hotkey), or null to do nothing.
+ * The fixed modes jump to the default volume (see `defaultVolume`).
+ */
 export function clickTarget(current: number, lastNonFull: number | null, s: Settings['volume']): number | null {
-  return toggleTarget(current, FULL_VOLUME, lastNonFull, s.clickMode, s.clickVolume);
+  return toggleTarget(current, FULL_VOLUME, lastNonFull, s.clickMode, defaultVolume(s));
 }
 
 /** The default volume: the custom default if set, otherwise 100 %. */

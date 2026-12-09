@@ -327,9 +327,9 @@ try {
     await sleep(500);
   });
 
-  await step('settings changes apply live (step size, fixed click speed)', async () => {
+  await step('settings changes apply live (step size, click to the default speed, also to stay there)', async () => {
     await setSettings((s) => {
-      s.speed = { ...s.speed, step: 0.25, clickMode: 'fixed', clickSpeed: 2 };
+      s.speed = { ...s.speed, step: 0.25, clickMode: 'fixed', customDefault: true, defaultSpeed: 2 };
     });
     await sleep(500);
     await wheelSteps('.yontrols-speed-button', 1);
@@ -338,6 +338,24 @@ try {
     assert.equal(await rate(), 2);
     await clickButton();
     assert.equal(await rate(), 1);
+    await setSettings((s) => {
+      s.speed = { ...s.speed, clickMode: 'fixedStay' };
+    });
+    await sleep(500);
+    await clickButton();
+    assert.equal(await rate(), 2);
+    await clickButton();
+    assert.equal(await rate(), 2, 'second click stays at the default speed');
+    await setSettings((s) => {
+      s.speed = { ...s.speed, clickMode: 'fixed' };
+    });
+    await sleep(500);
+    await clickButton();
+    assert.equal(await rate(), 1);
+    await setSettings((s) => {
+      s.speed = { ...s.speed, customDefault: false };
+    });
+    await sleep(500);
   });
 
   const ytMenuOpen = () =>
@@ -616,6 +634,23 @@ try {
     await sleep(300);
   });
 
+  await step('wheel over our controls switched off: the page scrolls over the button, the modifier still works', async () => {
+    await changeSettings((s) => (s.input = { wheelOverControls: false }));
+    await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
+    const before = await rate();
+    const button = await center('.yontrols-speed-button');
+    await realWheel(button, 300);
+    await sleep(300);
+    assert.equal(await rate(), before, 'no speed change');
+    assert.ok((await page.evaluate(() => scrollY)) > 0, 'page scrolled');
+    await page.evaluate(() => scrollTo(0, 0));
+    await sleep(300);
+    await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
+    await realWheel(await center('.yontrols-speed-button'), 100, ['Control']);
+    assert.equal(await rate(), Math.round((before + 0.1) * 100) / 100, 'Ctrl + wheel');
+    await resetSettings();
+  });
+
   await step('real Ctrl, Shift and Alt + wheel change speed instead of zooming or scrolling', async () => {
     const pos = await center('#movie_player video');
     let expected = await rate();
@@ -774,9 +809,9 @@ try {
     await page.evaluate(() => document.getElementById('other-extension').remove());
   });
 
-  await step('"open player menu on release" off: menu opens on press', async () => {
+  await step('no right-button modifier anywhere: menu opens on press', async () => {
     await changeSettings((s) => {
-      s.input = { contextMenuOnRelease: false };
+      s.volume = { wheelModifiers: ['shift'] };
     });
     const c = await videoCenter();
     await page.mouse.move(c.x, c.y);
@@ -1566,7 +1601,7 @@ try {
       });
     const before = await info();
     assert.equal(before.value, 'system');
-    assert.deepEqual(before.options, ['Default', 'English', 'Deutsch']);
+    assert.deepEqual(before.options, ['System default', 'English', 'Deutsch']);
     assert.ok(before.rightOfTabs && before.sameRow, 'right of the tabs, on their row');
     assert.equal(before.nav, 'Settings');
     await opts.screenshot({ path: path.join(SHOTS, 'settings-language.png'), clip: { x: 0, y: 0, width: 900, height: 320 } });
@@ -1579,10 +1614,10 @@ try {
     const de = await info();
     const deMessages = JSON.parse(fs.readFileSync(path.join(EXT, '_locales', 'de', 'messages.json'), 'utf8'));
     assert.equal(await opts.evaluate(() => document.querySelector('[data-feature="speed"] h2').textContent), deMessages.featureSpeed.message);
-    assert.equal(await opts.evaluate(() => document.querySelector('#speed-step option[value="0.05"]').textContent), '0,05');
+    assert.equal(await opts.evaluate(() => document.querySelector('#speed-step option[value="0.05"]').textContent), '0,05×');
     assert.equal(de.lang, 'de');
     assert.equal(de.value, 'de');
-    assert.deepEqual(de.options, ['Standard', 'English', 'Deutsch']);
+    assert.deepEqual(de.options, ['Systemstandard', 'English', 'Deutsch']);
     assert.equal((await stored()).ui.language, 'de');
 
     // The player uses it too: labels and number formats.
@@ -1597,22 +1632,35 @@ try {
 
     await opts.select('#language', 'system');
     await waitFor(async () => (await info())?.nav === 'Settings', 'English settings page again');
-    assert.equal(await opts.evaluate(() => document.querySelector('#speed-step option[value="0.05"]').textContent), '0.05');
+    assert.equal(await opts.evaluate(() => document.querySelector('#speed-step option[value="0.05"]').textContent), '0.05×');
     await resetSettings();
   });
 
   await step('volume card: default and booster maximum greyed out until switched on; same modifiers as speed warn', async () => {
     await resetSettings();
     await freshOptions();
-    const steps = await opts.evaluate(() => [...document.querySelectorAll('#volume-step option')].map((o) => o.value));
-    assert.ok(steps.includes('1') && steps.includes('5') && steps.includes('25'));
+    const steps = await opts.evaluate(() => [...document.querySelectorAll('#volume-step option')].map((o) => [o.value, o.textContent]));
+    assert.deepEqual(steps.filter(([v]) => ['1', '5', '25'].includes(v)), [['1', '1%'], ['5', '5%'], ['25', '25%']], 'steps with unit');
     const disabled = (sel) => opts.evaluate((s) => document.querySelector(s).closest('fieldset').disabled, sel);
     assert.equal(await disabled('#volume-default'), true);
     assert.equal(await disabled('#volume-boost-max'), true);
+    assert.equal(await disabled('#speed-default'), true, 'speed: same pattern');
+    await opts.click('input[data-setting="speed.clickMode"][value="fixedStay"]');
+    await opts.click('input[data-setting="volume.clickMode"][value="fixed"]');
     await opts.click('input[data-setting="volume.customDefault"]');
     await opts.click('input[data-setting="volume.boost"]');
+    await opts.click('input[data-setting="speed.customDefault"]');
     assert.equal(await disabled('#volume-default'), false);
     assert.equal(await disabled('#volume-boost-max'), false);
+    assert.equal(await disabled('#speed-default'), false);
+    const field = (sel) =>
+      opts.evaluate((x) => {
+        const input = document.querySelector(x);
+        return { unit: input.nextElementSibling?.textContent, min: input.min, max: input.max, step: input.step };
+      }, sel);
+    assert.deepEqual(await field('#volume-default'), { unit: '%', min: '0', max: '100', step: '1' });
+    assert.deepEqual(await field('#speed-default'), { unit: '×', min: '0.1', max: '16', step: '0.05' });
+    assert.deepEqual(await field('#toast-duration'), { unit: 'ms', min: '300', max: '10000', step: '100' });
     const warning = (id = 'volume') => opts.evaluate((x) => !document.querySelector(`[data-modifier-conflict="${x}"]`).hidden, id);
     assert.equal(await warning(), false);
     assert.equal(await warning('speed'), false);
@@ -1637,6 +1685,9 @@ try {
     const s = await stored();
     assert.equal(s.volume.customDefault, true);
     assert.equal(s.volume.boost, true);
+    assert.equal(s.speed.customDefault, true);
+    assert.equal(s.speed.clickMode, 'fixedStay');
+    assert.equal(s.volume.clickMode, 'fixed');
     await resetSettings();
   });
 
@@ -1840,13 +1891,14 @@ try {
     const rows = () => opts.evaluate(() => document.querySelectorAll('#hotkeys-custom .hotkey-row').length);
     const clickDelete = () =>
       opts.evaluate((r) => {
-        const b = document.querySelector(`${r} .delete`);
+        const b = document.querySelector(`${r} .delete-button`);
         b.focus();
         b.click();
-        return { title: b.title, danger: b.classList.contains('danger') };
+        return { text: b.textContent, confirming: b.classList.contains('confirming') };
       }, row('custom:0'));
     assert.equal(await rows(), 1);
-    assert.deepEqual(await clickDelete(), { title: 'Really remove?', danger: true }, 'first click only asks');
+    assert.deepEqual(await clickDelete(), { text: 'Delete?', confirming: true }, 'first click asks in visible text');
+    await opts.screenshot({ path: path.join(SHOTS, 'hotkey-delete-confirm.png') });
     assert.equal(await rows(), 1);
     await clickDelete();
     await sleep(300);
@@ -1858,7 +1910,7 @@ try {
     await freshOptions('');
     await opts.click('#backup-export');
     let file;
-    await waitFor(() => (file = fs.readdirSync(DOWNLOADS).find((f) => /^yontrols-settings-.*\.json$/.test(f))), 'download');
+    await waitFor(() => (file = fs.readdirSync(DOWNLOADS).find((f) => /^controls-plus-settings-.*\.json$/.test(f))), 'download');
     await sleep(300);
     const data = JSON.parse(fs.readFileSync(path.join(DOWNLOADS, file), 'utf8'));
     assert.equal(data.format, 'yontrols-settings');
@@ -1888,20 +1940,16 @@ try {
     assert.equal((await stored()).speed.step, 0.5, 'unchanged');
   });
 
-  await step('"reset all settings" asks first', async () => {
+  await step('"reset all settings" asks first, in the button', async () => {
     await freshOptions('');
-    // The confirm dialog can't be answered over WebDriver BiDi on extension pages: answer it in the page.
-    const answer = (yes) =>
-      opts.evaluate((y) => {
-        window.__asked = 0;
-        window.confirm = () => (window.__asked++, y);
-      }, yes);
-    await answer(false);
+    const button = () => opts.evaluate(() => document.querySelector('#backup-reset').textContent);
     await opts.click('#backup-reset');
     await sleep(500);
-    assert.equal(await opts.evaluate(() => window.__asked), 1, 'asked');
-    assert.equal((await stored()).speed.step, 0.5, 'cancelled: unchanged');
-    await answer(true);
+    assert.equal(await button(), 'Really reset everything?', 'asked');
+    assert.equal((await stored()).speed.step, 0.5, 'not yet');
+    await opts.keyboard.press('Escape');
+    assert.equal(await button(), 'Reset all settings', 'cancelled');
+    await opts.click('#backup-reset');
     await opts.click('#backup-reset');
     await sleep(500);
     const s = await stored();
@@ -2037,6 +2085,8 @@ try {
       await p.click('#theme-delete');
       await sleep(200);
       assert.equal(await p.evaluate(() => document.querySelectorAll('.theme-preset[data-theme-id^="own-"]').length), 1, 'first click only asks');
+      assert.equal(await p.evaluate(() => document.getElementById('theme-delete').textContent), 'Delete?', 'asks in visible text');
+      await p.screenshot({ path: path.join(SHOTS, 'theme-delete-confirm.png') });
       await p.click('#theme-delete');
       await sleep(500);
       assert.equal(await p.evaluate(() => document.querySelectorAll('.theme-preset[data-theme-id^="own-"]').length), 0, 'deleted');

@@ -1,5 +1,6 @@
 import type { PlayerButtonPosition } from '../settings/schema';
 import { PLAYER_SELECTOR } from './player';
+import { checkPlayersSoon, onPlayersChanged } from './watch';
 
 export interface PlayerButtonSpec {
   id: string;
@@ -20,8 +21,7 @@ const MOVE_WINDOW_MS = 2000;
 const specs = new Map<string, PlayerButtonSpec>();
 const moves = new WeakMap<Element, number[]>();
 let position: PlayerButtonPosition = 'first';
-let observer: MutationObserver | null = null;
-let scheduled = false;
+let stopWatching: (() => void) | null = null;
 
 /**
  * Where our buttons belong in a player's right controls: the parent and the element they go before.
@@ -57,15 +57,10 @@ export function placeContainer(container: Element, right: Element, pos: PlayerBu
 }
 
 function ensureButtons(): void {
-  scheduled = false;
   for (const player of document.querySelectorAll<HTMLElement>(PLAYER_SELECTOR)) {
     const right = player.querySelector('.ytp-right-controls');
     if (!right) continue;
     let container = right.querySelector<HTMLElement>(`.${CONTAINER_CLASS}`);
-    if (specs.size === 0) {
-      container?.remove();
-      continue;
-    }
     if (!container) {
       container = document.createElement('div');
       container.className = CONTAINER_CLASS;
@@ -87,17 +82,11 @@ function ensureButtons(): void {
   }
 }
 
-function schedule(): void {
-  if (scheduled) return;
-  scheduled = true;
-  requestAnimationFrame(ensureButtons);
-}
-
 /** Sets where the buttons go relative to other extensions' buttons (`player.buttonPosition`). */
 export function setPlayerButtonPosition(pos: PlayerButtonPosition): void {
   if (pos === position) return;
   position = pos;
-  if (specs.size > 0) schedule();
+  checkPlayersSoon();
 }
 
 /**
@@ -106,19 +95,15 @@ export function setPlayerButtonPosition(pos: PlayerButtonPosition): void {
  */
 export function addPlayerButton(spec: PlayerButtonSpec): () => void {
   specs.set(spec.id, spec);
-  if (!observer) {
-    observer = new MutationObserver(schedule);
-    observer.observe(document.documentElement, { childList: true, subtree: true });
-  }
-  schedule();
+  stopWatching ??= onPlayersChanged(ensureButtons);
+  checkPlayersSoon();
   return () => {
     specs.delete(spec.id);
     for (const el of document.querySelectorAll(`[data-yontrols-button="${spec.id}"]`)) el.remove();
-    if (specs.size === 0) {
-      observer?.disconnect();
-      observer = null;
-    }
-    schedule();
+    if (specs.size > 0) return;
+    stopWatching?.();
+    stopWatching = null;
+    for (const el of document.querySelectorAll(`.${CONTAINER_CLASS}`)) el.remove();
   };
 }
 
