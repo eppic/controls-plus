@@ -113,15 +113,27 @@ try {
     await sleep(200);
   };
   const hoverButton = async () => {
-    // Leave the button first, so a new hover starts.
-    await page.mouse.move(5, 300);
-    await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
-    const box = await page.evaluate(() => {
-      const r = document.querySelector('.yontrols-speed-button').getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    });
-    await page.mouse.move(box.x, box.y);
-    await sleep(300);
+    const buttonCenter = () =>
+      page.evaluate(() => {
+        const r = document.querySelector('.yontrols-speed-button').getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+    // Right after loading, YouTube still adds controls and the button moves: retry until the mouse is on it.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      // Leave the button first, so a new hover starts.
+      await page.mouse.move(5, 300);
+      await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
+      let box = await buttonCenter();
+      for (let i = 0; i < 10; i++) {
+        await sleep(150);
+        const now = await buttonCenter();
+        if (now.x === box.x && now.y === box.y) break;
+        box = now;
+      }
+      await page.mouse.move(box.x, box.y);
+      await sleep(300);
+      if (await page.evaluate(() => document.querySelector('.yontrols-speed-button').matches(':hover'))) return;
+    }
   };
   const clickButton = async () => {
     await page.evaluate(() => document.querySelector('.yontrols-speed-button').click());
@@ -569,12 +581,23 @@ try {
   const blur = () => page.evaluate(() => document.activeElement?.blur());
   const nextVideo = async (p = page) => {
     const from = await p.evaluate(() => new URLSearchParams(location.search).get('v'));
-    await p.evaluate(() => document.activeElement?.blur());
+    // YouTube may load the next video several times (each load resets the rate); wait for the last one's metadata.
+    await p.evaluate(() => {
+      if (!window.__playerLoads) {
+        for (const type of ['emptied', 'loadedmetadata'])
+          document.addEventListener(type, (e) => e.target.closest?.('#movie_player') && (window.__playerLoads[type] = performance.now()), true);
+      }
+      window.__playerLoads = { emptied: 0, loadedmetadata: 0 };
+      document.activeElement?.blur();
+    });
     await p.keyboard.down('Shift');
     await p.keyboard.press('N');
     await p.keyboard.up('Shift');
     await p.waitForFunction(
-      (f) => new URLSearchParams(location.search).get('v') !== f && document.querySelector('#movie_player video')?.readyState >= 1,
+      (f) =>
+        new URLSearchParams(location.search).get('v') !== f &&
+        window.__playerLoads.loadedmetadata > window.__playerLoads.emptied &&
+        document.querySelector('#movie_player video')?.readyState >= 1,
       { timeout: 30000 },
       from,
     );
@@ -763,6 +786,33 @@ try {
     await page.keyboard.press('O');
     await page.keyboard.up('Shift');
     await waitFor(visibleOptions, 'settings tab');
+    await page.bringToFront();
+    await resetSettings();
+  });
+
+  await step('opening the settings again switches to the open page, also when it shows another section', async () => {
+    const optionsPages = async () => {
+      const found = [];
+      for (const x of await browser.pages()) {
+        if ((await x.evaluate(() => location.pathname).catch(() => '')) === '/options.html') found.push(x);
+      }
+      return found;
+    };
+    await settingsTab.evaluate(() => (location.hash = 'hotkeys'));
+    await changeSettings((s, k) => {
+      s.hotkeys = { custom: [{ action: 'settings.open', hotkey: k }] };
+    }, hotkey('o', { shift: true }));
+    await page.bringToFront();
+    await waitFor(async () => !(await visibleOptions()), 'settings page in the background');
+    const before = (await optionsPages()).length;
+    await blur();
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('O');
+    await page.keyboard.up('Shift');
+    await waitFor(visibleOptions, 'settings tab');
+    assert.equal((await optionsPages()).length, before, 'no second settings tab');
+    assert.deepEqual(await settingsTab.evaluate(() => [document.visibilityState, location.hash]), ['visible', '#hotkeys']);
+    await settingsTab.evaluate(() => (location.hash = ''));
     await page.bringToFront();
     await resetSettings();
   });
