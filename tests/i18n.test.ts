@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { browser } from 'wxt/browser';
+import { currentLocale, formatNumber, localizeDocument, setLanguage, t } from '@/shared/i18n';
 
 const ROOT = path.resolve(__dirname, '..');
 type Messages = Record<string, { message: string }>;
@@ -42,5 +44,40 @@ describe('locales', () => {
     }
     expect(used.size).toBeGreaterThan(20);
     expect([...used].filter((k) => !(k in en))).toEqual([]);
+  });
+});
+
+describe('chosen language', () => {
+  afterEach(() => setLanguage('system'));
+
+  it('serves the chosen locale, with substitutions', () => {
+    setLanguage('de');
+    expect(t('settingsTitle')).toBe(load('de').settingsTitle!.message);
+    expect(t('versionLabel', '1.2.3')).toBe(load('de').versionLabel!.message.replace('$1', '1.2.3'));
+    setLanguage('en');
+    expect(t('versionLabel', ['1.2.3'])).toBe('Version 1.2.3');
+  });
+
+  it('falls back to the key for unknown messages', () => {
+    setLanguage('de');
+    expect(t('noSuchMessage')).toBe('noSuchMessage');
+  });
+
+  it('formats numbers and sets the page language in the chosen locale', () => {
+    setLanguage('de');
+    expect(currentLocale()).toBe('de');
+    expect(formatNumber(1.5)).toBe('1,5');
+    setLanguage('en');
+    expect(formatNumber(1.5)).toBe('1.5');
+    localizeDocument();
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('"system" leaves it to the browser', () => {
+    setLanguage('de');
+    setLanguage('system');
+    vi.spyOn(browser.i18n, 'getUILanguage').mockReturnValue('fr');
+    expect(currentLocale()).toBe('fr');
+    vi.restoreAllMocks();
   });
 });

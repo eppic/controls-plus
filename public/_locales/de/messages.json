@@ -290,6 +290,18 @@
   "uiReducedMotionOff": {
     "message": "Aus"
   },
+  "uiLanguage": {
+    "message": "Sprache"
+  },
+  "uiLanguageSystem": {
+    "message": "Standard"
+  },
+  "languageNameEn": {
+    "message": "English"
+  },
+  "languageNameDe": {
+    "message": "Deutsch"
+  },
   "uiToastDurationHint": {
     "message": "Wie lange Geschwindigkeit oder Lautstärke nach einer Änderung per Mausrad oder Tastenkürzel sichtbar bleibt."
   },

@@ -4,6 +4,9 @@ import { THEME_PRESETS } from './theme-presets';
 
 export type WheelModifier = 'ctrl' | 'shift' | 'alt' | 'rightButton';
 export type ReducedMotion = 'system' | 'on' | 'off';
+/** Language of our pages and player UI; 'system' follows the browser's language. */
+export type Language = 'system' | 'en' | 'de';
+export const LANGUAGES: readonly Language[] = ['system', 'en', 'de'];
 /** 'first': left of other extensions' player buttons; 'youtube': right of them, next to YouTube's own. */
 export type PlayerButtonPosition = 'first' | 'youtube';
 export type NewVideoSpeed = 'default' | 'tab' | 'global';
@@ -57,6 +60,7 @@ export interface Settings {
     toastDuration: number;
     /** 'system' follows the browser's prefers-reduced-motion. */
     reducedMotion: ReducedMotion;
+    language: Language;
   };
   input: {
     invertMouseWheel: boolean;
@@ -137,6 +141,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ui: {
     toastDuration: 1200,
     reducedMotion: 'system',
+    language: 'system',
   },
   input: {
     invertMouseWheel: false,
@@ -264,6 +269,7 @@ export function normalizeSettings(raw: unknown): Settings {
   s.speed.wheelModifiers = uniqueModifiers(s.speed.wheelModifiers);
   s.volume.wheelModifiers = uniqueModifiers(s.volume.wheelModifiers);
   if (!['system', 'on', 'off'].includes(s.ui.reducedMotion)) s.ui.reducedMotion = DEFAULT_SETTINGS.ui.reducedMotion;
+  if (!LANGUAGES.includes(s.ui.language)) s.ui.language = DEFAULT_SETTINGS.ui.language;
   if (!SPEED_STEPS.includes(s.speed.step)) s.speed.step = DEFAULT_SETTINGS.speed.step;
   if (!['default', 'tab', 'global'].includes(s.speed.onNewVideo)) s.speed.onNewVideo = DEFAULT_SETTINGS.speed.onNewVideo;
   if (!isClickMode(s.speed.clickMode)) s.speed.clickMode = DEFAULT_SETTINGS.speed.clickMode;

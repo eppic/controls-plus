@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import { FEATURES } from '@/features/catalog';
-import { localizeDocument, t } from '@/shared/i18n';
+import { localizeDocument, setLanguage, t } from '@/shared/i18n';
 import { getPath, setPath, type Settings } from '@/shared/settings/schema';
 import { loadSettings, updateSettings, watchSettings } from '@/shared/settings/store';
 import { applyPageAccent, onSystemAccentChange } from '@/shared/ui/accent';
@@ -10,6 +10,8 @@ import { applyMotionClass } from '@/shared/ui/motion';
 import '@/shared/ui/page.css';
 import './style.css';
 
+let settings = await loadSettings();
+setLanguage(settings.ui.language);
 localizeDocument();
 renderIcons();
 
@@ -36,7 +38,6 @@ const refresh = (s: Settings) => {
   applyMotionClass(s.ui);
   applyPageAccent(s);
 };
-let settings = await loadSettings();
 refresh(settings);
 watchSettings((s) => refresh((settings = s)));
 onSystemAccentChange(() => applyPageAccent(settings));

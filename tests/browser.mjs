@@ -1566,6 +1566,60 @@ try {
     assert.equal(await opts.evaluate(() => document.querySelector('#reduced-motion').selectedOptions[0].textContent), 'System default');
   });
 
+  await step('language: dropdown right of the tabs switches the settings page and the player to German and back', async () => {
+    await resetSettings();
+    await freshOptions();
+    const info = () =>
+      opts.evaluate(() => {
+        const select = document.querySelector('#language');
+        const tabs = [...document.querySelectorAll('.tabs a')].map((a) => a.getBoundingClientRect());
+        const box = select.getBoundingClientRect();
+        return {
+          lang: document.documentElement.lang,
+          nav: document.querySelector('[data-page-link="settings"]').textContent,
+          value: select.value,
+          options: [...select.options].map((o) => o.textContent),
+          rightOfTabs: box.left > Math.max(...tabs.map((r) => r.right)) + 100,
+          sameRow: Math.abs(box.top + box.height / 2 - (tabs[0].top + tabs[0].height / 2)) < 8,
+        };
+      });
+    const before = await info();
+    assert.equal(before.value, 'system');
+    assert.deepEqual(before.options, ['Default', 'English', 'Deutsch']);
+    assert.ok(before.rightOfTabs && before.sameRow, 'right of the tabs, on their row');
+    assert.equal(before.nav, 'Settings');
+    await opts.screenshot({ path: path.join(SHOTS, 'settings-language.png'), clip: { x: 0, y: 0, width: 900, height: 320 } });
+
+    // Switched in place: a reload would flash.
+    await opts.evaluate(() => (window.yontrolsNoReload = true));
+    await opts.select('#language', 'de');
+    await waitFor(async () => (await info())?.nav === 'Einstellungen', 'German settings page');
+    assert.equal(await opts.evaluate(() => window.yontrolsNoReload), true, 'not reloaded');
+    const de = await info();
+    const deMessages = JSON.parse(fs.readFileSync(path.join(EXT, '_locales', 'de', 'messages.json'), 'utf8'));
+    assert.equal(await opts.evaluate(() => document.querySelector('[data-feature="speed"] h2').textContent), deMessages.featureSpeed.message);
+    assert.equal(await opts.evaluate(() => document.querySelector('#speed-step option[value="0.05"]').textContent), '0,05');
+    assert.equal(de.lang, 'de');
+    assert.equal(de.value, 'de');
+    assert.deepEqual(de.options, ['Standard', 'English', 'Deutsch']);
+    assert.equal((await stored()).ui.language, 'de');
+
+    // The player uses it too: labels and number formats.
+    await page.bringToFront();
+    await speedTo(1);
+    await page.mouse.move(5, 300);
+    await blur();
+    await press('d');
+    await sleep(200);
+    assert.match((await toastState()).text, /^1,1/);
+    assert.match(await buttonLabel(), /^Wiedergabegeschwindigkeit/);
+
+    await opts.select('#language', 'system');
+    await waitFor(async () => (await info())?.nav === 'Settings', 'English settings page again');
+    assert.equal(await opts.evaluate(() => document.querySelector('#speed-step option[value="0.05"]').textContent), '0.05');
+    await resetSettings();
+  });
+
   await step('volume card: default and booster maximum greyed out until switched on; same modifiers as speed warn', async () => {
     await resetSettings();
     await freshOptions();

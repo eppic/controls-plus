@@ -1,5 +1,5 @@
 import { browser } from 'wxt/browser';
-import { formatNumber, localizeDocument, t } from '@/shared/i18n';
+import { formatNumber, localizeDocument, setLanguage, t } from '@/shared/i18n';
 import { SPEED_STEPS, VOLUME_STEPS, type Settings } from '@/shared/settings/schema';
 import {
   exportSettings,
@@ -20,18 +20,29 @@ import { setupHotkeys } from './hotkeys';
 import { setupTheme } from './theme';
 import './style.css';
 
+let settings: Settings = await loadSettings();
+setLanguage(settings.ui.language);
+
 document.querySelector('.page-logo')!.replaceChildren(svgElement(controlGuySvg));
 renderFeatureSections();
 renderIcons();
-localizeDocument();
-document.title = `${t('extName')} – ${t('settingsTitle')}`;
-document.getElementById('page-version')!.textContent = t('versionLabel', browser.runtime.getManifest().version);
 
 // Number dropdowns, labeled in the user's locale.
 const NUMBER_OPTIONS: Record<string, readonly number[]> = { speedSteps: SPEED_STEPS, volumeSteps: VOLUME_STEPS };
 for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-number-options]')) {
-  for (const n of NUMBER_OPTIONS[select.dataset.numberOptions!] ?? []) select.add(new Option(formatNumber(n), String(n)));
+  for (const n of NUMBER_OPTIONS[select.dataset.numberOptions!] ?? []) select.add(new Option('', String(n)));
 }
+
+/** Texts that are not rendered from the settings; again on a change of language. */
+const localizePage = () => {
+  localizeDocument();
+  document.title = `${t('extName')} – ${t('settingsTitle')}`;
+  document.getElementById('page-version')!.textContent = t('versionLabel', browser.runtime.getManifest().version);
+  for (const option of document.querySelectorAll<HTMLOptionElement>('select[data-number-options] option')) {
+    option.textContent = formatNumber(Number(option.value));
+  }
+};
+localizePage();
 
 // Pages (#settings, #theme, #hotkeys)
 const showPage = () => {
@@ -45,12 +56,12 @@ const showPage = () => {
 window.addEventListener('hashchange', showPage);
 showPage();
 
-let settings: Settings = await loadSettings();
 const getSettings = () => settings;
 const save = (s: Settings) => {
   settings = s;
   renderModifierConflicts(s);
   void saveSettings(s);
+  applyLanguage(s);
 };
 renderModifierConflicts(settings);
 
@@ -61,7 +72,20 @@ const refreshHotkeys = setupHotkeys(getSettings, save);
 
 const refreshTheme = setupTheme(getSettings, save);
 
+/** Switches the page to another language in place (a reload would flash). */
+let language = settings.ui.language;
+function applyLanguage(s: Settings) {
+  if (s.ui.language === language) return;
+  language = s.ui.language;
+  setLanguage(language);
+  localizePage();
+  renderModifierConflicts(s);
+  refreshTheme(s);
+  if (!document.querySelector('.hotkey-key.capturing')) refreshHotkeys(s);
+}
+
 watchSettings((s) => {
+  applyLanguage(s);
   settings = s;
   refreshForm(s);
   renderModifierConflicts(s);

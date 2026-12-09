@@ -16,11 +16,21 @@
       </div>
     </header>
 
-    <nav class="tabs" aria-label="Pages">
-      <a href="#settings" data-page-link="settings" data-i18n="navSettings"></a>
-      <a href="#theme" data-page-link="theme" data-i18n="navTheme"></a>
-      <a href="#hotkeys" data-page-link="hotkeys" data-i18n="navHotkeys"></a>
-    </nav>
+    <div class="page-nav">
+      <nav class="tabs" aria-label="Pages">
+        <a href="#settings" data-page-link="settings" data-i18n="navSettings"></a>
+        <a href="#theme" data-page-link="theme" data-i18n="navTheme"></a>
+        <a href="#hotkeys" data-page-link="hotkeys" data-i18n="navHotkeys"></a>
+      </nav>
+      <label class="language-select" data-i18n-title="uiLanguage">
+        <span class="link-icon" data-icon="language"></span>
+        <select id="language" data-setting="ui.language" data-i18n-aria-label="uiLanguage">
+          <option value="system" data-i18n="uiLanguageSystem"></option>
+          <option value="en" lang="en" data-i18n="languageNameEn"></option>
+          <option value="de" lang="de" data-i18n="languageNameDe"></option>
+        </select>
+      </label>
+    </div>
 
     <main>
       <div data-page="settings">
