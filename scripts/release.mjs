@@ -8,7 +8,7 @@
  *     controls-plus.xpi             always the newest – the install button points here
  *     updates.json                  update manifest (gecko.update_url in wxt.config.ts)
  *     index.html, icon.svg,         install page (template: site/index.html)
- *     control-guy.svg
+ *     control-guy.svg, avatar.jpg
  *
  * Usage:       pnpm release [path/to/eppic.github.io]       (default: ../eppic.github.io)
  * Page only:   pnpm release --page-only                       (no signing, for previewing)
@@ -131,7 +131,7 @@ function writePage() {
     .replaceAll('{{XPI}}', `${SLUG}.xpi`);
   fs.writeFileSync(path.join(outDir, 'index.html'), html);
   fs.copyFileSync(path.join(ROOT, 'public', 'icon.svg'), path.join(outDir, 'icon.svg'));
-  fs.copyFileSync(path.join(ROOT, 'assets', 'control-guy.svg'), path.join(outDir, 'control-guy.svg'));
+  for (const file of ['control-guy.svg', 'avatar.jpg']) fs.copyFileSync(path.join(ROOT, 'assets', file), path.join(outDir, file));
 }
 
 /* ---------- Flow ---------- */
