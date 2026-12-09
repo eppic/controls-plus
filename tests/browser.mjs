@@ -113,15 +113,27 @@ try {
     await sleep(200);
   };
   const hoverButton = async () => {
-    // Leave the button first, so a new hover starts.
-    await page.mouse.move(5, 300);
-    await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
-    const box = await page.evaluate(() => {
-      const r = document.querySelector('.yontrols-speed-button').getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    });
-    await page.mouse.move(box.x, box.y);
-    await sleep(300);
+    const buttonCenter = () =>
+      page.evaluate(() => {
+        const r = document.querySelector('.yontrols-speed-button').getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+    // Right after loading, YouTube still adds controls and the button moves: retry until the mouse is on it.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      // Leave the button first, so a new hover starts.
+      await page.mouse.move(5, 300);
+      await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
+      let box = await buttonCenter();
+      for (let i = 0; i < 10; i++) {
+        await sleep(150);
+        const now = await buttonCenter();
+        if (now.x === box.x && now.y === box.y) break;
+        box = now;
+      }
+      await page.mouse.move(box.x, box.y);
+      await sleep(300);
+      if (await page.evaluate(() => document.querySelector('.yontrols-speed-button').matches(':hover'))) return;
+    }
   };
   const clickButton = async () => {
     await page.evaluate(() => document.querySelector('.yontrols-speed-button').click());
