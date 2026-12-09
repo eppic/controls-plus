@@ -11,6 +11,7 @@
     :root {
       color-scheme: light dark;
       --bg: #fff;
+      --base-bg: #fff;
       --surface: #f2f2f2;
       --surface-hover: #e5e5e5;
       --text: #0f0f0f;
@@ -31,6 +32,7 @@
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: #0f0f0f;
+        --base-bg: #0f0f0f;
         --surface: #272727;
         --surface-hover: #3f3f3f;
         --text: #f1f1f1;
@@ -454,6 +456,28 @@
     .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .swatches .chip { gap: 6px; height: 28px; padding: 0 10px; border: 0; font: 500 13px Roboto, Arial, sans-serif; cursor: pointer; }
     .swatch-dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+    .swatch-info { width: 16px; height: 16px; margin-right: -2px; opacity: 0.7; }
+    /* Explanation on hover or keyboard focus, styled like YouTube's tooltip (.tip). */
+    .chip-tipped { position: relative; display: inline-flex; }
+    .chip-tip {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% + 8px);
+      z-index: 1;
+      width: max-content;
+      max-width: min(260px, calc(100vw - 32px));
+      padding: 5px 9px;
+      border-radius: 4px;
+      background: rgba(28, 28, 28, 0.9);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.1s;
+    }
+    .chip-tipped:hover .chip-tip, .chip-tipped:has(:focus-visible) .chip-tip { opacity: 1; }
 
     .versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
     .version { padding: 16px; border: 1px solid var(--line); border-radius: 12px; }
@@ -523,6 +547,7 @@
     <symbol id="i-extension" viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/></symbol>
     <symbol id="i-palette" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></symbol>
     <symbol id="i-new" viewBox="0 0 24 24"><path fill="currentColor" d="M23 12l-2.44-2.78.34-3.68-3.61-.82-1.89-3.18L12 3 8.6 1.54 6.71 4.72l-3.61.81.34 3.68L1 12l2.44 2.78-.34 3.69 3.61.82 1.89 3.18L12 21l3.4 1.46 1.89-3.18 3.61-.82-.34-3.68L23 12zm-10 5h-2v-2h2v2zm0-4h-2V7h2v6z"/></symbol>
+    <symbol id="i-info-outline" viewBox="0 0 24 24"><path fill="currentColor" d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
   </svg>
@@ -1361,7 +1386,9 @@
     // ---------- Theme preview: the extension's built-in themes and the system accent color, applied to this page ----------
     const THEMES = [
       { id: "off", en: "YouTube", de: "YouTube", dot: ["#0f0f0f", "#ff0033"] },
-      { id: "accent", en: "System accent", de: "Systemakzent", accent: "AccentColor", dot: ["var(--bg)", "AccentColor"] },
+      { id: "accent", en: "System accent", de: "Systemakzent", accent: "AccentColor", dot: ["var(--base-bg)", "AccentColor"],
+        info: { en: "Replaces YouTube's red with your system's accent color, on YouTube and in the extension. Colors that are too light or too dark are adjusted for contrast.",
+          de: "Ersetzt YouTubes Rot durch die Akzentfarbe deines Systems, auf YouTube und in der Erweiterung. Zu helle oder zu dunkle Farben werden für ausreichend Kontrast angepasst." } },
       { id: "midnight", en: "Midnight", de: "Mitternacht", dark: true, bg: "#0d1117", surface: "#161b24", text: "#e6e9ef", muted: "#9aa3b2", accent: "#4f8cff", link: "#79a8ff" },
       { id: "black", en: "Black", de: "Schwarz", dark: true, bg: "#000000", surface: "#121212", text: "#f1f1f1", muted: "#a0a0a0", accent: "#ff0033", link: "#3ea6ff" },
       { id: "forest", en: "Forest", de: "Wald", dark: true, bg: "#0e1411", surface: "#17211b", text: "#e3ede6", muted: "#9db3a5", accent: "#2fa86a", link: "#6fd3a0" },
@@ -1411,7 +1438,26 @@
         b.append(label);
       }
       b.addEventListener("click", () => applyTheme(th));
-      $("swatches").append(b);
+      if (th.info) {
+        b.insertAdjacentHTML("beforeend", '<svg class="swatch-info" aria-hidden="true"><use href="#i-info-outline"/></svg>');
+        const tip = document.createElement("span");
+        tip.className = "chip-tip";
+        tip.id = `tip-${th.id}`;
+        tip.setAttribute("role", "tooltip");
+        for (const l of ["en", "de"]) {
+          const text = document.createElement("span");
+          text.lang = l;
+          text.textContent = th.info[l];
+          tip.append(text);
+        }
+        b.setAttribute("aria-describedby", tip.id);
+        const wrap = document.createElement("span");
+        wrap.className = "chip-tipped";
+        wrap.append(b, tip);
+        $("swatches").append(wrap);
+      } else {
+        $("swatches").append(b);
+      }
       return b;
     });
     applyTheme(THEMES[0]);
