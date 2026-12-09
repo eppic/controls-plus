@@ -251,6 +251,10 @@ fieldset:disabled { opacity: 0.5; }
 
 .row-end { display: flex; flex: none; align-items: center; gap: 12px; }
 
+/* Number field with its unit after it (see bind-settings.ts). */
+.number-field { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.number-field .unit { min-width: 1.5em; color: var(--text-secondary); }
+
 /* A color shown as a dot, e.g. the system accent color in use. */
 .color-swatch {
   flex: none;

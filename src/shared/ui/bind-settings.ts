@@ -1,3 +1,4 @@
+import { el as element } from '../dom';
 import { getPath, NUMBER_RANGES, setPath, type NumberRange, type Settings } from '../settings/schema';
 import type { SettingsState } from '../settings/state';
 
@@ -6,7 +7,8 @@ import type { SettingsState } from '../settings/state';
  *
  * - checkbox without `value`: boolean
  * - checkbox with `value`: membership in an array
- * - number input: number, clamped to its range in `NUMBER_RANGES` (which also sets min/max/step)
+ * - number input: number, clamped to its range in `NUMBER_RANGES` (which also sets min/max/step
+ *   and the unit shown after the field)
  * - select / radio / text / textarea: string, or number if the stored value is a number
  *
  * Elements with `data-requires="<condition>"` are disabled while the condition is false,
@@ -32,6 +34,9 @@ export function bindSettings(root: ParentNode, state: SettingsState): void {
     el.min = String(range.min);
     el.max = String(range.max);
     el.step = String(range.step);
+    const field = element('span', 'number-field');
+    el.replaceWith(field);
+    field.append(el, element('span', { className: 'unit', text: range.unit }));
   }
 
   const read = (el: Control, current: unknown): unknown => {

@@ -83,6 +83,17 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ player: { buttonPosition: 'left' } }).player.buttonPosition).toBe('first');
     expect(normalizeSettings({ speed: { onNewVideo: 'youtube' } }).speed.onNewVideo).toBe('default');
   });
+  it('keeps a default speed set before it needed switching on', () => {
+    expect(normalizeSettings({ speed: { defaultSpeed: 1.5 } }).speed.customDefault).toBe(true);
+    expect(normalizeSettings({ speed: { defaultSpeed: 1 } }).speed.customDefault).toBe(false);
+    expect(normalizeSettings({ speed: { customDefault: false, defaultSpeed: 1.5 } }).speed.customDefault).toBe(false);
+    expect(normalizeSettings({ speed: {} }).speed.customDefault).toBe(false);
+  });
+  it('drops the old volume-only wheel option; the wheel over controls is on by default', () => {
+    const s = normalizeSettings({ volume: { wheelOverSlider: false } });
+    expect(s.volume).not.toHaveProperty('wheelOverSlider');
+    expect(s.input.wheelOverControls).toBe(true);
+  });
   it('migrates the old "keep" option to per-tab', () => {
     expect(normalizeSettings({ speed: { onNewVideo: 'keep' } }).speed.onNewVideo).toBe('tab');
   });

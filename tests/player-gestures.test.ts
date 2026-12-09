@@ -37,12 +37,12 @@ const wheel = (el: Element, { ctrlKey = false, ...init }: WheelEventInit = {}) =
 };
 
 describe('onPlayerWheel', () => {
-  const setup = (modifiers: WheelModifier[] = ['ctrl']) => {
+  const setup = (modifiers: WheelModifier[] = ['ctrl'], input = DEFAULT_SETTINGS.input) => {
     const steps: number[] = [];
     onPlayerWheel(ac.signal, {
-      hotSelector: () => '.hot',
+      hotSelector: '.hot',
       modifiers: () => modifiers,
-      input: () => DEFAULT_SETTINGS.input,
+      input: () => input,
       onStep: (dir, p) => {
         expect(p).toBe(player);
         steps.push(dir);
@@ -57,6 +57,13 @@ describe('onPlayerWheel', () => {
     expect(e.defaultPrevented).toBe(true);
     wheel(hot, { deltaY: 3 });
     expect(steps).toEqual([1, -1]);
+  });
+
+  it('switched off, the hot element needs the modifiers too and the page scrolls', () => {
+    const steps = setup(['ctrl'], { ...DEFAULT_SETTINGS.input, wheelOverControls: false });
+    expect(wheel(hot).defaultPrevented).toBe(false);
+    expect(wheel(hot, { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(steps).toEqual([1]);
   });
 
   it('needs the modifiers elsewhere on the player', () => {
@@ -76,7 +83,7 @@ describe('onPlayerWheel', () => {
   it('tells whether the wheel was over the control or elsewhere on the player', () => {
     const where: boolean[] = [];
     onPlayerWheel(ac.signal, {
-      hotSelector: () => '.hot',
+      hotSelector: '.hot',
       modifiers: () => ['ctrl'],
       input: () => DEFAULT_SETTINGS.input,
       onStep: (_dir, _p, onControl) => where.push(onControl),

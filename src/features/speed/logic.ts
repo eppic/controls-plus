@@ -38,6 +38,9 @@ export interface NewVideoState {
   previousPlaylistId: string | null;
 }
 
+/** The default speed: the custom default if set, otherwise 1×. */
+export const defaultSpeed = (s: Settings['speed']) => (s.customDefault ? clampSpeed(s.defaultSpeed) : 1);
+
 /** Speed to use when a different video starts. */
 export function speedForNewVideo(state: NewVideoState, s: Settings['speed']): number {
   if (s.playlistNormalSpeed && state.playlistId) {
@@ -45,6 +48,6 @@ export function speedForNewVideo(state: NewVideoState, s: Settings['speed']): nu
     return state.playlistId === state.previousPlaylistId ? state.current : 1;
   }
   if (s.onNewVideo === 'tab') return state.current;
-  if (s.onNewVideo === 'global') return clampSpeed(state.global ?? s.defaultSpeed);
-  return clampSpeed(s.defaultSpeed);
+  if (s.onNewVideo === 'global') return clampSpeed(state.global ?? defaultSpeed(s));
+  return defaultSpeed(s);
 }

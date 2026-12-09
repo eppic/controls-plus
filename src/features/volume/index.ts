@@ -73,7 +73,7 @@ class VolumeController {
     const passive = { capture: true, passive: true, signal };
 
     onPlayerWheel(signal, {
-      hotSelector: () => (this.settings.wheelOverSlider ? VOLUME_AREA : null),
+      hotSelector: VOLUME_AREA,
       modifiers: () => this.settings.wheelModifiers,
       input: () => this.ctx.settings.input,
       // Over the volume control the toast shows there, elsewhere in the video centered.

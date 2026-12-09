@@ -89,6 +89,8 @@ export interface Settings {
     trackpadThreshold: number;
     /** Open the player's context menu on release of the right button instead of on press. */
     contextMenuOnRelease: boolean;
+    /** The wheel over our controls (speed button, YouTube's volume control) works without a modifier. */
+    wheelOverControls: boolean;
   };
   player: {
     /** Hide YouTube's player controls after `hideDelay` instead of YouTube's own delay (about 3 s). */
@@ -105,6 +107,8 @@ export interface Settings {
     enabled: boolean;
     showButton: boolean;
     step: number;
+    /** Use `defaultSpeed` as the default; otherwise the default is 1×. */
+    customDefault: boolean;
     defaultSpeed: number;
     /** 'tab': last speed of this tab (survives reloads); 'global': last speed of any tab. */
     onNewVideo: NewVideoSpeed;
@@ -129,8 +133,6 @@ export interface Settings {
     clickMode: ClickMode;
     clickVolume: number;
     wheelModifiers: WheelModifier[];
-    /** The wheel over YouTube's volume control works without modifiers. */
-    wheelOverSlider: boolean;
     /** Allow going above 100 % (amplified with Web Audio). */
     boost: boolean;
     boostMax: number;
@@ -158,6 +160,7 @@ export const DEFAULT_SETTINGS: Settings = {
     invertTrackpad: true,
     trackpadThreshold: 40,
     contextMenuOnRelease: true,
+    wheelOverControls: true,
   },
   player: {
     customHideDelay: false,
@@ -173,7 +176,8 @@ export const DEFAULT_SETTINGS: Settings = {
     enabled: true,
     showButton: true,
     step: 0.1,
-    defaultSpeed: 1,
+    customDefault: false,
+    defaultSpeed: 1.5,
     onNewVideo: 'default',
     playlistNormalSpeed: true,
     resetOnPlay: false,
@@ -191,7 +195,6 @@ export const DEFAULT_SETTINGS: Settings = {
     clickMode: 'toggle',
     clickVolume: 50,
     wheelModifiers: ['rightButton'],
-    wheelOverSlider: true,
     boost: false,
     boostMax: 300,
     monoOnRightClick: true,
@@ -250,25 +253,27 @@ export interface NumberRange {
   max: number;
   /** Step of the input field; stored values are rounded to its decimals. */
   step: number;
+  /** Shown after the input field. */
+  unit: string;
 }
 
-const SPEED_RANGE: NumberRange = { min: 0.1, max: 16, step: 0.05 };
-const PERCENT_RANGE: NumberRange = { min: 0, max: 100, step: 1 };
+const SPEED_RANGE: NumberRange = { min: 0.1, max: 16, step: 0.05, unit: '×' };
+const PERCENT_RANGE: NumberRange = { min: 0, max: 100, step: 1, unit: '%' };
 
 /**
  * Every numeric setting with its allowed range: stored and imported values are clamped to it,
  * and the settings page takes the limits of its number fields from here.
  */
 export const NUMBER_RANGES = {
-  'ui.toastDuration': { min: 300, max: 10000, step: 100 },
-  'input.trackpadThreshold': { min: 5, max: 500, step: 5 },
-  'player.hideDelay': { min: 100, max: 10000, step: 100 },
+  'ui.toastDuration': { min: 300, max: 10000, step: 100, unit: 'ms' },
+  'input.trackpadThreshold': { min: 5, max: 500, step: 5, unit: 'px' },
+  'player.hideDelay': { min: 100, max: 10000, step: 100, unit: 'ms' },
   'speed.defaultSpeed': SPEED_RANGE,
   'speed.clickSpeed': SPEED_RANGE,
   'volume.defaultVolume': PERCENT_RANGE,
   'volume.clickVolume': PERCENT_RANGE,
   /** Highest boosted volume, in percent. */
-  'volume.boostMax': { min: 110, max: 600, step: 10 },
+  'volume.boostMax': { min: 110, max: 600, step: 10, unit: '%' },
 } as const satisfies Record<string, NumberRange>;
 
 export const MAX_USER_THEMES = 20;
@@ -306,7 +311,7 @@ const oneOf = <T extends string | number>(value: T, allowed: readonly T[], fallb
 const decimals = (n: number) => (String(n).split('.')[1] ?? '').length;
 
 /** Clamps `n` into the range and rounds it to the decimals of the range's step. */
-export function clampToRange(n: number, r: NumberRange): number {
+export function clampToRange(n: number, r: Pick<NumberRange, 'min' | 'max' | 'step'>): number {
   const f = 10 ** decimals(r.step);
   return Math.round(Math.min(r.max, Math.max(r.min, n)) * f) / f;
 }
@@ -319,6 +324,11 @@ export function normalizeSettings(raw: unknown): Settings {
   const d = DEFAULT_SETTINGS;
   // Renamed in 0.1: 'keep' kept the speed within the tab.
   if ((s.speed.onNewVideo as string) === 'keep') s.speed.onNewVideo = 'tab';
+  // Up to 0.3 the default speed was always in use: keep one other than 1× that the user had set.
+  const rawSpeed = isPlainObject(raw) && isPlainObject(raw.speed) ? raw.speed : {};
+  if (typeof rawSpeed.customDefault !== 'boolean' && typeof rawSpeed.defaultSpeed === 'number' && rawSpeed.defaultSpeed !== 1) {
+    s.speed.customDefault = true;
+  }
   s.hotkeys = normalizeHotkeys(s.hotkeys);
   s.speed.wheelModifiers = uniqueModifiers(s.speed.wheelModifiers);
   s.volume.wheelModifiers = uniqueModifiers(s.volume.wheelModifiers);

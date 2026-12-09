@@ -1,10 +1,11 @@
 import { browser } from 'wxt/browser';
 import { svg } from '@/shared/dom';
-import { formatNumber, localizeDocument, setLanguage, t } from '@/shared/i18n';
+import { formatNumber, formatPercent, localizeDocument, setLanguage, t } from '@/shared/i18n';
 import { SPEED_STEPS, VOLUME_STEPS } from '@/shared/settings/schema';
 import { createSettingsState } from '@/shared/settings/state';
 import { exportSettings, loadSettings, parseSettingsExport, resetSettings, watchSettings } from '@/shared/settings/store';
 import { bindSettings } from '@/shared/ui/bind-settings';
+import { onConfirmedClick } from '@/shared/ui/confirmed-click';
 import { renderFeatureSections } from '@/shared/ui/feature-sections';
 import { renderIcons } from '@/shared/ui/icons';
 import { renderModifierConflicts } from '@/shared/ui/modifier-conflicts';
@@ -22,10 +23,13 @@ document.querySelector('.page-logo')!.replaceChildren(svg(controlGuySvg));
 renderFeatureSections();
 renderIcons();
 
-// Number dropdowns, labeled in the user's locale.
-const NUMBER_OPTIONS: Record<string, readonly number[]> = { speedSteps: SPEED_STEPS, volumeSteps: VOLUME_STEPS };
+// Number dropdowns, labeled with their unit in the user's locale.
+const NUMBER_OPTIONS: Record<string, { values: readonly number[]; format: (n: number) => string }> = {
+  speedSteps: { values: SPEED_STEPS, format: (n) => `${formatNumber(n)}×` },
+  volumeSteps: { values: VOLUME_STEPS, format: formatPercent },
+};
 for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-number-options]')) {
-  for (const n of NUMBER_OPTIONS[select.dataset.numberOptions!] ?? []) select.add(new Option('', String(n)));
+  for (const n of NUMBER_OPTIONS[select.dataset.numberOptions!]?.values ?? []) select.add(new Option('', String(n)));
 }
 
 /** Texts that are not rendered from the settings; again on a change of language. */
@@ -33,8 +37,9 @@ const localizePage = () => {
   localizeDocument();
   document.title = `${t('extName')} – ${t('settingsTitle')}`;
   document.getElementById('page-version')!.textContent = t('versionLabel', browser.runtime.getManifest().version);
-  for (const option of document.querySelectorAll<HTMLOptionElement>('select[data-number-options] option')) {
-    option.textContent = formatNumber(Number(option.value));
+  for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-number-options]')) {
+    const { format } = NUMBER_OPTIONS[select.dataset.numberOptions!]!;
+    for (const option of select.options) option.textContent = format(Number(option.value));
   }
 };
 localizePage();
@@ -99,7 +104,4 @@ fileInput.addEventListener('change', async () => {
   }
 });
 
-document.getElementById('backup-reset')!.addEventListener('click', async () => {
-  if (!confirm(t('backupResetConfirm'))) return;
-  await resetSettings();
-});
+onConfirmedClick(document.getElementById('backup-reset') as HTMLButtonElement, () => void resetSettings(), 'backupResetConfirm');

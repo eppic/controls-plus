@@ -9,8 +9,11 @@ const MENUS = '.ytp-settings-menu, .ytp-popup';
 const CLICK_EXCLUDE = `.ytp-chrome-bottom, .ytp-chrome-top, ${MENUS}, button, a, input`;
 
 export interface PlayerWheelOptions {
-  /** Elements in the player where the plain wheel (without modifiers) works too, or null. */
-  hotSelector: () => string | null;
+  /**
+   * The feature's own control in the player, where the plain wheel (without modifiers) works
+   * too, unless the user switched that off (`input.wheelOverControls`).
+   */
+  hotSelector: string;
   /** Modifiers that make the wheel work anywhere on the player. */
   modifiers: () => WheelModifier[];
   input: () => Settings['input'];
@@ -34,8 +37,7 @@ export function onPlayerWheel(signal: AbortSignal, o: PlayerWheelOptions): void 
       const target = e.target instanceof Element ? e.target : null;
       const player = playerFromNode(target);
       if (!player || !target) return;
-      const hot = o.hotSelector();
-      const onControl = !!hot && !!target.closest(hot);
+      const onControl = o.input().wheelOverControls && !!target.closest(o.hotSelector);
       if (!onControl) {
         if (!wheelModifiersMatch(e, o.modifiers()) || target.closest(MENUS)) return;
       }

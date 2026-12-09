@@ -23,6 +23,7 @@ import {
   MIN_SPEED,
   clampSpeed,
   clickTarget,
+  defaultSpeed,
   needleAngle,
   speedForNewVideo,
   stepSpeed,
@@ -59,7 +60,7 @@ class SpeedController {
 
   constructor(private readonly ctx: FeatureContext) {
     const restored = this.memory.readTab();
-    this.desired = clampSpeed(restored ?? ctx.settings.speed.defaultSpeed);
+    this.desired = clampSpeed(restored ?? defaultSpeed(ctx.settings.speed));
     if (this.desired !== 1) this.lastNonNormal = this.desired;
   }
 
@@ -73,7 +74,7 @@ class SpeedController {
     document.addEventListener('yt-navigate-finish', () => this.checkVideo(), { signal });
     const speed = () => this.ctx.settings.speed;
     onPlayerWheel(signal, {
-      hotSelector: () => `.${BUTTON_CLASS}`,
+      hotSelector: `.${BUTTON_CLASS}`,
       modifiers: () => speed().wheelModifiers,
       input: () => this.ctx.settings.input,
       // Over the button the toast shows at the button, elsewhere in the video centered.
@@ -98,7 +99,7 @@ class SpeedController {
       'speed.increase': step(1),
       'speed.decrease': step(-1),
       'speed.toggle': () => this.toggle(),
-      'speed.default': () => this.setSpeed(this.ctx.settings.speed.defaultSpeed),
+      'speed.default': () => this.setSpeed(defaultSpeed(this.ctx.settings.speed)),
     });
 
     this.ctx.onSettingsChange(() => {
@@ -156,7 +157,7 @@ class SpeedController {
   /** Optional: resuming a paused video resets to the default speed (not on a video's first start). */
   private onPlay(video: HTMLVideoElement): void {
     if (!this.ctx.settings.speed.resetOnPlay || video.currentTime < 0.5 || currentVideoKey() !== this.videoKey) return;
-    this.setSpeed(this.ctx.settings.speed.defaultSpeed);
+    this.setSpeed(defaultSpeed(this.ctx.settings.speed));
   }
 
   /**
