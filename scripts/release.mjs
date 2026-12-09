@@ -10,6 +10,10 @@
  *     index.html, icon.svg,         install page (template: site/index.html)
  *     control-guy.svg, avatar.jpg
  *
+ * and tags the released commit as v<version>. The tag is pushed to origin if git gets there without
+ * asking for credentials (SSH agent, credential helper); otherwise it stays local with a hint.
+ * Releases need a clean working tree, so the tag matches the code that gets signed.
+ *
  * Usage:       pnpm release [path/to/eppic.github.io]       (default: ../eppic.github.io)
  * Page only:   pnpm release --page-only                       (no signing, for previewing)
  * Already signed (e.g. mailed by AMO): pnpm release --xpi path/to/file.xpi
@@ -83,6 +87,24 @@ function compareVersions(a, b) {
   return 0;
 }
 
+function git(gitArgs) {
+  return execFileSync('git', gitArgs, { cwd: ROOT, encoding: 'utf8' }).trim();
+}
+
+/** Pushes the tag if git reaches origin without prompting; never asks for credentials. */
+function pushTag(tag) {
+  try {
+    execFileSync('git', ['push', 'origin', tag], {
+      cwd: ROOT,
+      stdio: 'inherit',
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_SSH_COMMAND: process.env.GIT_SSH_COMMAND || 'ssh -o BatchMode=yes' },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function sha256(file) {
   return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 }
@@ -149,6 +171,11 @@ const versionFile = path.join(outDir, `${SLUG}-${version}.xpi`);
 if (fs.existsSync(versionFile)) {
   fail(`Version ${version} is already published. Bump "version" in package.json first.`);
 }
+const tag = `v${version}`;
+if (git(['tag', '--list', tag])) fail(`Tag ${tag} already exists. Bump "version" in package.json first.`);
+if (git(['status', '--porcelain'])) {
+  fail('The working tree has uncommitted changes. Commit them first, so the release tag matches the signed code.');
+}
 
 function sign() {
   loadKeys();
@@ -195,9 +222,16 @@ fs.copyFileSync(signed, path.join(outDir, `${SLUG}.xpi`));
 const releases = writeUpdatesJson();
 writePage();
 
+step(`Tagging ${tag}`);
+git(['tag', '-a', tag, '-m', `${name} ${version}`]);
+const tagNote = pushTag(tag)
+  ? `Tag ${tag} pushed to origin.`
+  : `Tag ${tag} created locally (could not push without credentials). Push it later: git push origin ${tag}`;
+
 const rel = path.relative(pagesRepo, outDir);
 console.log(`
 ✓ Done: ${rel}/ (${releases.map((r) => r.version).join(', ')})
+${tagNote}
 
 Now publish:
   cd ${pagesRepo}
