@@ -1,3 +1,4 @@
+import { applyPageAccent, onSystemAccentChange } from '@/features/theme/page-accent';
 import { contrastIssues } from '@/features/theme/palette';
 import { fitAccent, readSystemAccent, toHex } from '@/shared/color';
 import { el } from '@/shared/dom';
@@ -5,7 +6,6 @@ import { t } from '@/shared/i18n';
 import { findTheme, MAX_USER_THEMES, type Settings, type ThemeColors, type UserTheme } from '@/shared/settings/schema';
 import type { SettingsState } from '@/shared/settings/state';
 import { THEME_PRESETS } from '@/shared/settings/theme-presets';
-import { applyPageAccent, onSystemAccentChange } from '@/shared/ui/accent';
 import { deleteButton } from '@/shared/ui/confirmed-click';
 
 const COLOR_LABELS: Record<keyof ThemeColors, string> = {

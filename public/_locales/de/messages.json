@@ -236,6 +236,9 @@
   "backupImportFailed": {
     "message": "Diese Datei ist kein gültiger Einstellungs-Export."
   },
+  "settingsSaveFailed": {
+    "message": "Die Einstellungen konnten nicht gespeichert werden. Vielleicht ist der Sync-Speicher von Firefox voll: Entferne ein paar eigene Themes oder Tastenkürzel."
+  },
   "backupSyncHint": {
     "message": "Einstellungen werden per Firefox Sync zwischen Geräten synchronisiert, außer deinem eigenen CSS."
   },

@@ -11,6 +11,7 @@ import { renderFeatureSections } from '@/shared/ui/feature-sections';
 import { renderIcons } from '@/shared/ui/icons';
 import { renderModifierConflicts } from '@/shared/ui/modifier-conflicts';
 import { applyMotionClass, onSystemMotionChange } from '@/shared/ui/motion';
+import { showSaveError } from '@/shared/ui/save-error';
 import '@/shared/ui/page.css';
 import controlGuySvg from '@@/assets/control-guy.svg?raw';
 import { setupHotkeys } from './hotkeys';
@@ -19,7 +20,12 @@ import './style.css';
 
 // Opening the settings again (hotkey, player menu, popup) switches to this tab.
 answerSettingsLookups();
-const state = createSettingsState(await loadSettings());
+// If storing fails, the page goes back to what is stored, so it never shows unsaved changes.
+const restoreStored = () => {
+  showSaveError();
+  void loadSettings().then((s) => state.replace(s));
+};
+const state = createSettingsState(await loadSettings(), undefined, restoreStored);
 setLanguage(state.get().ui.language);
 
 document.querySelector('.page-logo')!.replaceChildren(svg(controlGuySvg));
@@ -107,4 +113,4 @@ fileInput.addEventListener('change', async () => {
   }
 });
 
-onConfirmedClick(document.getElementById('backup-reset') as HTMLButtonElement, () => void resetSettings(), 'backupResetConfirm');
+onConfirmedClick(document.getElementById('backup-reset') as HTMLButtonElement, () => void resetSettings().catch(restoreStored), 'backupResetConfirm');

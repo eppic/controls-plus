@@ -1,13 +1,14 @@
 import { FEATURES } from '@/features/catalog';
+import { applyPageAccent, onSystemAccentChange } from '@/features/theme/page-accent';
 import { el } from '@/shared/dom';
 import { localizeDocument, setLanguage, t } from '@/shared/i18n';
 import { getPath, setPath, type Settings } from '@/shared/settings/schema';
 import { loadSettings, updateSettings, watchSettings } from '@/shared/settings/store';
-import { applyPageAccent, onSystemAccentChange } from '@/shared/ui/accent';
 import { openSettings } from '@/shared/open-settings';
 import { featureIcon } from '@/shared/ui/feature-sections';
 import { renderIcons } from '@/shared/ui/icons';
 import { applyMotionClass } from '@/shared/ui/motion';
+import { showSaveError } from '@/shared/ui/save-error';
 import '@/shared/ui/page.css';
 import './style.css';
 
@@ -21,7 +22,13 @@ const switches = new Map<string, HTMLInputElement>();
 
 for (const feature of FEATURES) {
   const input = el('input', { className: 'switch', attrs: { type: 'checkbox' } });
-  input.addEventListener('change', () => void updateSettings((s) => setPath(s, feature.enabledPath, input.checked)));
+  input.addEventListener('change', () => {
+    // Not stored: show the switch as it was again.
+    updateSettings((s) => setPath(s, feature.enabledPath, input.checked)).catch(() => {
+      refresh(settings);
+      showSaveError();
+    });
+  });
   switches.set(feature.enabledPath, input);
   list.append(el('li', {}, el('label', {}, featureIcon(feature.id), el('span', { text: t(feature.labelKey) }), input)));
 }

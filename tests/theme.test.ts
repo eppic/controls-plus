@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applyPageAccent } from '@/features/theme/page-accent';
 import { contrastIssues, resolveTheme, themeVariablesCss } from '@/features/theme/palette';
 import { accentRule, replaceReds, TokenCollector, tokenRole, tokenScope } from '@/features/theme/remap';
 import { contrast, fitAccent, parseColor, shadeForWhiteText, toHex, type Rgb } from '@/shared/color';
@@ -6,7 +7,6 @@ import { DEFAULT_SETTINGS, findTheme, MAX_USER_THEMES, normalizeSettings, type S
 import { createSettingsState } from '@/shared/settings/state';
 import { loadSettings, saveSettings } from '@/shared/settings/store';
 import { THEME_PRESETS } from '@/shared/settings/theme-presets';
-import { applyPageAccent } from '@/shared/ui/accent';
 import { bindSettings } from '@/shared/ui/bind-settings';
 
 const rgb = (s: string) => parseColor(s)!;

@@ -236,6 +236,9 @@
   "backupImportFailed": {
     "message": "This file is not a valid settings export."
   },
+  "settingsSaveFailed": {
+    "message": "Couldn't save the settings. Firefox's sync storage may be full: remove some of your own themes or hotkeys."
+  },
   "backupSyncHint": {
     "message": "Settings sync between your devices via Firefox Sync, except your own CSS."
   },
