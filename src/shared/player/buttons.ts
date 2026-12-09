@@ -1,3 +1,4 @@
+import type { PlayerButtonPosition } from '../settings/schema';
 import { PLAYER_SELECTOR } from './player';
 
 export interface PlayerButtonSpec {
@@ -8,23 +9,59 @@ export interface PlayerButtonSpec {
 }
 
 const CONTAINER_CLASS = 'yontrols-controls';
+/** YouTube's own right-side controls in the legacy layout, which has no groups. */
+const NATIVE_CONTROL =
+  '.ytp-autonav-toggle-button, .ytp-subtitles-button, .ytp-settings-button, .ytp-miniplayer-button, ' +
+  '.ytp-pip-button, .ytp-size-button, .ytp-remote-button, .ytp-fullscreen-button';
+/** Moves of one container within MOVE_WINDOW_MS before we stop fighting another extension over the spot. */
+const MAX_MOVES = 10;
+const MOVE_WINDOW_MS = 2000;
+
 const specs = new Map<string, PlayerButtonSpec>();
+const moves = new WeakMap<Element, number[]>();
+let position: PlayerButtonPosition = 'first';
 let observer: MutationObserver | null = null;
 let scheduled = false;
 
-function controlsHost(player: Element): Element | null {
-  const right = player.querySelector('.ytp-right-controls');
-  if (!right) return null;
+/**
+ * Where our buttons belong in a player's right controls: the parent and the element they go before.
+ * Other extensions (SponsorBlock, Enhancer for YouTube) put theirs at the start of `.ytp-right-controls`.
+ * - `first`: before everything, so left of other extensions' buttons.
+ * - `youtube`: right before YouTube's own buttons, so right of other extensions' buttons.
+ */
+export function buttonSlot(
+  right: Element,
+  pos: PlayerButtonPosition,
+  container?: Element | null,
+): { parent: Element; before: Element | null } {
+  const children = [...right.children].filter((c) => c !== container);
+  if (pos === 'first') return { parent: right, before: children[0] ?? null };
   // Newer layouts split the right controls into groups; join the left one.
-  return right.querySelector(':scope > .ytp-right-controls-left') ?? right;
+  const group = right.querySelector(':scope > .ytp-right-controls-left');
+  if (group) return { parent: group, before: [...group.children].find((c) => c !== container) ?? null };
+  const native = children.find((c) => c.matches(NATIVE_CONTROL) || c.querySelector(NATIVE_CONTROL));
+  return { parent: right, before: native ?? children[0] ?? null };
+}
+
+/** Moves `container` into its slot unless it is there. Returns whether it moved. */
+export function placeContainer(container: Element, right: Element, pos: PlayerButtonPosition): boolean {
+  const { parent, before } = buttonSlot(right, pos, container);
+  if (container.parentElement === parent && container.nextElementSibling === before) return false;
+  const now = performance.now();
+  const recent = (moves.get(container) ?? []).filter((t) => now - t < MOVE_WINDOW_MS);
+  // Another extension keeps taking the spot: leave the buttons where they are for now.
+  if (container.isConnected && recent.length >= MAX_MOVES) return false;
+  moves.set(container, [...recent, now]);
+  parent.insertBefore(container, before);
+  return true;
 }
 
 function ensureButtons(): void {
   scheduled = false;
   for (const player of document.querySelectorAll<HTMLElement>(PLAYER_SELECTOR)) {
-    const host = controlsHost(player);
-    if (!host) continue;
-    let container = host.querySelector<HTMLElement>(`:scope > .${CONTAINER_CLASS}`);
+    const right = player.querySelector('.ytp-right-controls');
+    if (!right) continue;
+    let container = right.querySelector<HTMLElement>(`.${CONTAINER_CLASS}`);
     if (specs.size === 0) {
       container?.remove();
       continue;
@@ -33,7 +70,7 @@ function ensureButtons(): void {
       container = document.createElement('div');
       container.className = CONTAINER_CLASS;
     }
-    if (host.firstElementChild !== container) host.prepend(container);
+    placeContainer(container, right, position);
 
     const wanted = [...specs.values()].sort((a, b) => a.order - b.order);
     for (const el of [...container.children] as HTMLElement[]) {
@@ -54,6 +91,13 @@ function schedule(): void {
   if (scheduled) return;
   scheduled = true;
   requestAnimationFrame(ensureButtons);
+}
+
+/** Sets where the buttons go relative to other extensions' buttons (`player.buttonPosition`). */
+export function setPlayerButtonPosition(pos: PlayerButtonPosition): void {
+  if (pos === position) return;
+  position = pos;
+  if (specs.size > 0) schedule();
 }
 
 /**

@@ -4,6 +4,8 @@ import { THEME_PRESETS } from './theme-presets';
 
 export type WheelModifier = 'ctrl' | 'shift' | 'alt' | 'rightButton';
 export type ReducedMotion = 'system' | 'on' | 'off';
+/** 'first': left of other extensions' player buttons; 'youtube': right of them, next to YouTube's own. */
+export type PlayerButtonPosition = 'first' | 'youtube';
 export type NewVideoSpeed = 'default' | 'tab' | 'global';
 /** 'youtube': leave the volume to YouTube. */
 export type NewVideoVolume = 'youtube' | NewVideoSpeed;
@@ -72,6 +74,8 @@ export interface Settings {
     hideDelay: number;
     /** "Controls Plus Settings" as the last entry of the player's right-click menu. */
     settingsInContextMenu: boolean;
+    /** Where our player buttons go relative to other extensions' buttons. */
+    buttonPosition: PlayerButtonPosition;
   };
   hotkeys: HotkeyBinding[];
   speed: {
@@ -144,6 +148,7 @@ export const DEFAULT_SETTINGS: Settings = {
     customHideDelay: false,
     hideDelay: 1000,
     settingsInContextMenu: true,
+    buttonPosition: 'first',
   },
   hotkeys: [
     { action: 'speed.increase', hotkey: key('d') },
@@ -268,6 +273,7 @@ export function normalizeSettings(raw: unknown): Settings {
   s.volume.defaultVolume = Math.round(clamp(s.volume.defaultVolume, 0, 100));
   s.volume.clickVolume = Math.round(clamp(s.volume.clickVolume, 0, 100));
   s.volume.boostMax = Math.round(clamp(s.volume.boostMax, BOOST_MAX_MIN, BOOST_MAX_MAX));
+  if (!['first', 'youtube'].includes(s.player.buttonPosition)) s.player.buttonPosition = DEFAULT_SETTINGS.player.buttonPosition;
   s.player.hideDelay = clamp(s.player.hideDelay, HIDE_DELAY_MIN, HIDE_DELAY_MAX);
   if (!['off', 'accent', 'custom', 'css'].includes(s.theme.mode)) s.theme.mode = DEFAULT_SETTINGS.theme.mode;
   s.theme.themes = normalizeUserThemes(s.theme.themes);
