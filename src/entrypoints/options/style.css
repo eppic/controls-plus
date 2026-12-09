@@ -1,7 +1,7 @@
 body { padding: 24px 16px 48px; }
 
 .page-header,
-.tabs,
+.page-nav,
 main,
 .page-footer {
   max-width: 720px;
@@ -38,10 +38,17 @@ main,
 }
 
 /* Page tabs, like YouTube's chips. */
+.page-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
 .tabs {
   display: flex;
   gap: 12px;
-  margin-bottom: 16px;
 }
 .tabs a {
   padding: 6px 12px;
@@ -53,6 +60,14 @@ main,
 }
 .tabs a:hover { background: var(--surface-hover); }
 .tabs a[aria-current="page"] { background: var(--text); color: var(--bg); }
+
+/* Language of the extension, right of the tabs. */
+.language-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
 
 .card {
   margin-bottom: 16px;

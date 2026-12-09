@@ -290,6 +290,18 @@
   "uiReducedMotionOff": {
     "message": "Off"
   },
+  "uiLanguage": {
+    "message": "Language"
+  },
+  "uiLanguageSystem": {
+    "message": "Default"
+  },
+  "languageNameEn": {
+    "message": "English"
+  },
+  "languageNameDe": {
+    "message": "Deutsch"
+  },
   "uiToastDurationHint": {
     "message": "How long the speed or volume stays visible after changing it with the wheel or a hotkey."
   },

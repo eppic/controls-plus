@@ -2,6 +2,7 @@ import { defineContentScript } from 'wxt/utils/define-content-script';
 import { FEATURE_IMPLEMENTATIONS } from '@/features';
 import type { FeatureContext } from '@/features/types';
 import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
+import { setLanguage } from '@/shared/i18n';
 import { installContextMenuGuard } from '@/shared/input/context-menu';
 import { OPEN_SETTINGS_ACTION, openSettings } from '@/shared/open-settings';
 import { installControlsAutohide } from '@/shared/player/autohide';
@@ -18,6 +19,7 @@ export default defineContentScript({
 
   async main(ctx) {
     let settings = await loadSettings();
+    setLanguage(settings.ui.language);
     const root = new AbortController();
     ctx.onInvalidated(() => root.abort());
 
@@ -69,6 +71,8 @@ export default defineContentScript({
     syncFeatures();
     const unwatch = watchSettings((s) => {
       settings = s;
+      // Labels made from now on use it; those already in the player follow on their next update.
+      setLanguage(s.ui.language);
       setPlayerButtonPosition(s.player.buttonPosition);
       syncFeatures();
       for (const listener of settingsListeners) listener(s);

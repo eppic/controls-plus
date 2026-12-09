@@ -23,6 +23,8 @@ describe('normalizeSettings', () => {
   });
   it('rejects unknown enum values and step sizes', () => {
     expect(normalizeSettings({ ui: { reducedMotion: 'maybe' } }).ui.reducedMotion).toBe('system');
+    expect(normalizeSettings({ ui: { language: 'fr' } }).ui.language).toBe('system');
+    expect(normalizeSettings({ ui: { language: 'de' } }).ui.language).toBe('de');
     expect(normalizeSettings({ speed: { step: 0.11 } }).speed.step).toBe(DEFAULT_SETTINGS.speed.step);
     expect(normalizeSettings({ speed: { step: 0.25 } }).speed.step).toBe(0.25);
   });

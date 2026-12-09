@@ -32,11 +32,13 @@ export function renderFeatureSections(root: ParentNode = document): void {
     header.className = 'card-header';
     const title = document.createElement('h2');
     title.textContent = t(feature.labelKey);
+    title.dataset.i18n = feature.labelKey;
     const toggle = document.createElement('input');
     toggle.type = 'checkbox';
     toggle.className = 'switch';
     toggle.dataset.setting = feature.enabledPath;
     toggle.setAttribute('aria-label', t(feature.labelKey));
+    toggle.dataset.i18nAriaLabel = feature.labelKey;
     header.append(featureIcon(feature.id), title, toggle);
 
     const body = document.createElement('fieldset');
