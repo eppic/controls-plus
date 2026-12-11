@@ -1,5 +1,5 @@
 import { isHexColor } from '../color';
-import { sameHotkey } from '../hotkeys/hotkey';
+import { type Keymap, normalizeKeymap } from '../hotkeys/keymap';
 import { CLICK_MODES, type ClickMode } from '../toggle';
 import { THEME_PRESETS } from './theme-presets';
 
@@ -29,20 +29,13 @@ export interface Hotkey {
   meta: boolean;
 }
 
-export interface HotkeyBinding {
-  action: string;
-  hotkey: Hotkey;
-}
-
 /**
- * Hotkeys come from three sources, in this order of priority: the user's own ones,
- * ours (`ActionInfo.defaultHotkey`) and YouTube's (`YOUTUBE_SHORTCUTS`). See `hotkeys/bindings.ts`.
+ * Every one of our actions and YouTube's shortcuts has one key or none: its default
+ * (`ActionInfo.defaultHotkey`, `YOUTUBE_SHORTCUTS`) unless the user changed it. See `hotkeys/keymap.ts`.
  */
 export interface HotkeySettings {
-  /** The user's own hotkeys, in the order they were added. No key is used twice. */
-  custom: HotkeyBinding[];
-  /** Ids of built-in hotkeys the user switched off: our action ids and YouTube's shortcut ids. */
-  disabled: string[];
+  /** The user's changes, by action or shortcut id; null: no key. */
+  keys: Keymap;
 }
 
 /** Colors of a custom YouTube theme, as `#rrggbb`. */
@@ -166,8 +159,7 @@ export const DEFAULT_SETTINGS: Settings = {
     buttonPosition: 'first',
   },
   hotkeys: {
-    custom: [],
-    disabled: [],
+    keys: {},
   },
   speed: {
     enabled: true,
@@ -216,28 +208,6 @@ function mergeTyped<T>(defaults: T, raw: unknown): T {
   if (Array.isArray(defaults)) return (Array.isArray(raw) ? structuredClone(raw) : structuredClone(defaults)) as T;
   if (typeof raw === typeof defaults && !(typeof raw === 'number' && !Number.isFinite(raw))) return raw as T;
   return defaults;
-}
-
-const isHotkey = (h: unknown): h is Hotkey =>
-  isPlainObject(h) &&
-  typeof h.key === 'string' &&
-  h.key.length > 0 &&
-  ['ctrl', 'alt', 'shift', 'meta'].every((m) => typeof h[m] === 'boolean');
-
-/** Upper limit for own hotkeys, so the settings stay within the sync storage quota. */
-export const MAX_CUSTOM_HOTKEYS = 50;
-
-function normalizeHotkeys(h: HotkeySettings): HotkeySettings {
-  const custom: HotkeyBinding[] = [];
-  for (const b of h.custom) {
-    if (!isPlainObject(b) || typeof b.action !== 'string' || !b.action || !isHotkey(b.hotkey)) continue;
-    if (custom.some((c) => sameHotkey(c.hotkey, b.hotkey))) continue;
-    const { key: k, ctrl, alt, shift, meta } = b.hotkey;
-    custom.push({ action: b.action, hotkey: { key: k, ctrl, alt, shift, meta } });
-    if (custom.length === MAX_CUSTOM_HOTKEYS) break;
-  }
-  const disabled = [...new Set(h.disabled.filter((id): id is string => typeof id === 'string' && id.length > 0))];
-  return { custom, disabled };
 }
 
 export const SPEED_STEPS: readonly number[] = [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.5, 0.75, 1];
@@ -322,7 +292,8 @@ export function normalizeSettings(raw: unknown): Settings {
   if (typeof rawSpeed.customDefault !== 'boolean' && typeof rawSpeed.defaultSpeed === 'number' && rawSpeed.defaultSpeed !== 1) {
     s.speed.customDefault = true;
   }
-  s.hotkeys = normalizeHotkeys(s.hotkeys);
+  // Not merged with the defaults: the keymap's keys are ids, not known in advance.
+  s.hotkeys = { keys: normalizeKeymap(isPlainObject(raw) ? raw.hotkeys : undefined) };
   s.speed.wheelModifiers = uniqueModifiers(s.speed.wheelModifiers);
   s.volume.wheelModifiers = uniqueModifiers(s.volume.wheelModifiers);
   s.ui.reducedMotion = oneOf(s.ui.reducedMotion, REDUCED_MOTION, d.ui.reducedMotion);

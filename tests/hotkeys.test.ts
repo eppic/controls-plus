@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { activeBindings, blockedKeys, CONTROLS_PLUS_HOTKEYS, hotkeyEntries, shortcutLabel } from '@/shared/hotkeys/bindings';
-import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
+import { activeBindings, blockedKeys, hotkeyEntries, shortcutLabel } from '@/shared/hotkeys/bindings';
+import { HotkeyDispatcher, type HotkeyBinding, isSentToYouTube, pressForYouTube } from '@/shared/hotkeys/dispatcher';
 import { formatHotkey, hotkeyFromEvent, plainKey, sameHotkey } from '@/shared/hotkeys/hotkey';
+import { assignHotkey, HOTKEY_DEFS, type Keymap, resetHotkey, resolveKeys } from '@/shared/hotkeys/keymap';
 import { YOUTUBE_SHORTCUTS } from '@/shared/hotkeys/youtube-shortcuts';
-import { DEFAULT_SETTINGS, type HotkeyBinding, type Settings } from '@/shared/settings/schema';
+import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings/schema';
 
 const kev = (key: string, mods: Partial<KeyboardEventInit> = {}) => new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...mods });
 const h = (key: string, o = {}) => ({ key, ctrl: false, alt: false, shift: false, meta: false, ...o });
 
-/** Settings with these own hotkeys and switched-off built-in ones. */
-const settings = (custom: HotkeyBinding[] = [], disabled: string[] = [], mutate?: (s: Settings) => void) => {
+/** Settings with these changed keys. */
+const settings = (keys: Keymap = {}, mutate?: (s: Settings) => void) => {
   const s = structuredClone(DEFAULT_SETTINGS);
-  s.hotkeys = { custom, disabled };
+  s.hotkeys = { keys };
   mutate?.(s);
   return s;
 };
+const entry = (s: Settings, id: string) => hotkeyEntries(s).find((e) => e.id === id)!;
 
 describe('hotkeyFromEvent', () => {
   it('ignores lone modifiers', () => {
@@ -43,69 +45,127 @@ describe('sameHotkey / formatHotkey', () => {
   });
 });
 
-describe('built-in hotkeys', () => {
-  it('Controls Plus has D, S and R for speed', () => {
-    expect(CONTROLS_PLUS_HOTKEYS.map((a) => [a.id, a.defaultHotkey!.key])).toEqual([
+describe('hotkey list', () => {
+  it('Controls Plus has D, S and R for speed, every other action starts without a key', () => {
+    const ours = HOTKEY_DEFS.filter((d) => d.source === 'controlsPlus');
+    expect(ours.filter((d) => d.defaultHotkey).map((d) => [d.id, d.defaultHotkey!.key])).toEqual([
       ['speed.increase', 'd'],
       ['speed.decrease', 's'],
       ['speed.toggle', 'r'],
     ]);
+    expect(ours.map((d) => d.id)).toContain('volume.mono');
   });
-  it('YouTube shortcuts have unique ids, the digits share one', () => {
+  it('YouTube shortcuts have unique ids and keys; each digit is its own', () => {
     const ids = YOUTUBE_SHORTCUTS.map((y) => y.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(YOUTUBE_SHORTCUTS.find((y) => y.id === 'youtube.digits')!.hotkeys).toHaveLength(10);
+    const keys = YOUTUBE_SHORTCUTS.map((y) => formatHotkey(y.hotkey));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(YOUTUBE_SHORTCUTS.find((y) => y.id === 'youtube.5')).toMatchObject({ labelKey: 'ytSeekTo', labelArgs: ['50'], press: { key: '5', keyCode: 53 } });
   });
-  it('own hotkeys are empty by default', () => {
-    expect(DEFAULT_SETTINGS.hotkeys).toEqual({ custom: [], disabled: [] });
+  it('no key is used twice by default; nothing is changed', () => {
+    const keys = HOTKEY_DEFS.flatMap((d) => (d.defaultHotkey ? [formatHotkey(d.defaultHotkey)] : []));
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(DEFAULT_SETTINGS.hotkeys).toEqual({ keys: {} });
   });
 });
 
-describe('priority', () => {
-  it('own hotkeys first, then the Controls Plus ones they do not take over', () => {
-    const s = settings([{ action: 'volume.toggle', hotkey: h('d') }]);
+describe('assigning keys', () => {
+  it('stores only changes: the default key is forgotten', () => {
+    const keys: Keymap = {};
+    assignHotkey(keys, 'speed.toggle', h('q'));
+    expect(keys).toEqual({ 'speed.toggle': h('q') });
+    assignHotkey(keys, 'speed.toggle', h('r'));
+    expect(keys).toEqual({});
+    assignHotkey(keys, 'volume.mono', null);
+    expect(keys).toEqual({});
+  });
+  it('a default key is only displaced: it comes back once the key is free (your example: mono on F)', () => {
+    const keys: Keymap = {};
+    expect(assignHotkey(keys, 'volume.mono', h('f'))).toEqual([]);
+    expect(keys).toEqual({ 'volume.mono': h('f') });
+    expect(resolveKeys(keys).get('youtube.f')).toEqual({ hotkey: null, changed: false, displacedBy: 'volume.mono' });
+    resetHotkey(keys, 'volume.mono');
+    expect(keys).toEqual({});
+    expect(resolveKeys(keys).get('youtube.f')).toEqual({ hotkey: h('f'), changed: false });
+  });
+  it('a key the user set elsewhere stays there when the other one moves on', () => {
+    const keys: Keymap = {};
+    assignHotkey(keys, 'volume.mono', h('f'));
+    assignHotkey(keys, 'youtube.f', h('g'));
+    assignHotkey(keys, 'volume.mono', h('q'));
+    expect(keys).toEqual({ 'volume.mono': h('q'), 'youtube.f': h('g') });
+    expect(resolveKeys(keys).get('youtube.f')!.hotkey).toEqual(h('g'));
+  });
+  it('a key the user had set elsewhere moves: the other one has none, reset gives it its default', () => {
+    const keys: Keymap = { 'speed.toggle': h('q') };
+    expect(assignHotkey(keys, 'volume.mono', h('q'))).toEqual(['speed.toggle']);
+    expect(keys).toEqual({ 'volume.mono': h('q'), 'speed.toggle': null });
+    resetHotkey(keys, 'speed.toggle');
+    expect(resolveKeys(keys).get('speed.toggle')!.hotkey).toEqual(h('r'));
+  });
+  it('a reset default key is displaced if the user gave it to another one', () => {
+    const keys: Keymap = { 'speed.toggle': h('q'), 'volume.mono': h('r') };
+    resetHotkey(keys, 'speed.toggle');
+    expect(keys).toEqual({ 'volume.mono': h('r') });
+    expect(resolveKeys(keys).get('speed.toggle')).toEqual({ hotkey: null, changed: false, displacedBy: 'volume.mono' });
+  });
+  it('putting one on its own default key takes it back from whoever the user gave it', () => {
+    const keys: Keymap = { 'volume.mono': h('f') };
+    expect(assignHotkey(keys, 'youtube.f', h('f'))).toEqual(['volume.mono']);
+    expect(keys).toEqual({});
+    expect(resolveKeys(keys).get('youtube.f')!.hotkey).toEqual(h('f'));
+  });
+  it('removing a key takes nothing from others', () => {
+    const keys: Keymap = {};
+    expect(assignHotkey(keys, 'youtube.k', null)).toEqual([]);
+    expect(keys).toEqual({ 'youtube.k': null });
+  });
+  it('unknown ids change nothing', () => {
+    const keys: Keymap = {};
+    expect(assignHotkey(keys, 'nope', h('d'))).toEqual([]);
+    expect(keys).toEqual({});
+  });
+});
+
+describe('keys in effect', () => {
+  it('our actions with a key, and YouTube shortcuts only when on another key', () => {
+    const s = settings({ 'volume.toggle': h('v'), 'speed.decrease': null, 'youtube.j': h('q'), 'youtube.l': null });
     expect(activeBindings(s)).toEqual([
-      { action: 'volume.toggle', hotkey: h('d') },
-      { action: 'speed.decrease', hotkey: h('s') },
+      { action: 'speed.increase', hotkey: h('d') },
       { action: 'speed.toggle', hotkey: h('r') },
+      { action: 'volume.toggle', hotkey: h('v') },
+      { action: 'youtube.j', hotkey: h('q') },
     ]);
   });
-  it('switched-off Controls Plus hotkeys are not in effect', () => {
-    expect(activeBindings(settings([], ['speed.toggle'])).map((b) => b.action)).toEqual(['speed.increase', 'speed.decrease']);
+  it("YouTube's own keys of moved or removed shortcuts are kept from YouTube", () => {
+    expect(blockedKeys(settings({ 'youtube.j': h('q'), 'youtube.5': null, 'speed.increase': null }))).toEqual([plainKey('j'), plainKey('5')]);
+    expect(blockedKeys(settings())).toEqual([]);
   });
-  it('marks what overrides what, in both directions', () => {
-    const entries = hotkeyEntries(settings([{ action: 'speed.default', hotkey: h('k') }, { action: 'speed.default', hotkey: h('d') }]));
-    const byId = (id: string) => entries.find((e) => e.id === id)!;
-    expect(byId('custom:0').overrides.map((e) => e.id)).toEqual(['youtube.k']);
-    expect(byId('youtube.k').overriddenBy[0]?.id).toBe('custom:0');
-    expect(byId('speed.increase').overriddenBy[0]?.id).toBe('custom:1');
-    expect(byId('youtube.j').overriddenBy).toEqual([null]);
+  it('entries tell the key, what is changed or displaced, and a switched-off feature', () => {
+    const s = settings({ 'speed.default': h('k') }, (x) => (x.speed.enabled = false));
+    expect(entry(s, 'speed.default')).toMatchObject({ hotkey: h('k'), changed: true, atDefault: false, featureOff: { id: 'speed' } });
+    expect(entry(s, 'speed.default').displaces?.id).toBe('youtube.k');
+    expect(entry(s, 'youtube.k')).toMatchObject({ hotkey: null, changed: false, atDefault: false, featureOff: undefined });
+    expect(entry(s, 'youtube.k').displacedBy?.id).toBe('speed.default');
+    expect(entry(s, 'youtube.j')).toMatchObject({ hotkey: h('j'), changed: false, atDefault: true, displacedBy: undefined });
+    expect(entry(s, 'volume.mono')).toMatchObject({ hotkey: null, changed: false, atDefault: false });
+    // The feature is off: its key does nothing, but K still belongs to it, not to YouTube.
+    expect(activeBindings(s).map((b) => b.action)).toEqual([]);
+    expect(blockedKeys(s)).toEqual([plainKey('k')]);
   });
-  it('an own hotkey also overrides a switched-off one', () => {
-    const entries = hotkeyEntries(settings([{ action: 'speed.default', hotkey: h('k') }], ['youtube.k']));
-    expect(entries.find((e) => e.id === 'youtube.k')!.overriddenBy[0]?.id).toBe('custom:0');
-  });
-  it('only the taken digit of YouTube\'s 0–9 is overridden', () => {
-    const digits = hotkeyEntries(settings([{ action: 'speed.default', hotkey: h('5') }])).find((e) => e.id === 'youtube.digits')!;
-    expect(digits.overriddenBy.map((b) => b?.id ?? null)).toEqual([null, null, null, null, null, 'custom:0', null, null, null, null]);
-  });
-  it('a hotkey of a switched-off feature overrides nothing', () => {
-    const s = settings([{ action: 'speed.default', hotkey: h('k') }], [], (x) => (x.speed.enabled = false));
-    const entries = hotkeyEntries(s);
-    expect(entries.find((e) => e.id === 'custom:0')!.featureOff).toBe(true);
-    expect(entries.find((e) => e.id === 'youtube.k')!.overriddenBy).toEqual([null]);
-    expect(activeBindings(s)).toEqual([]);
-  });
-  it('blocks the keys of switched-off YouTube shortcuts', () => {
-    expect(blockedKeys(settings([], ['youtube.k', 'speed.increase']))).toEqual([plainKey('k')]);
+  it('a displaced YouTube key goes to the action that has it', () => {
+    const s = settings({ 'volume.mono': h('f') });
+    expect(activeBindings(s)).toContainEqual({ action: 'volume.mono', hotkey: h('f') });
+    expect(activeBindings(s).map((b) => b.action)).not.toContain('youtube.f');
+    expect(blockedKeys(s)).toEqual([plainKey('f')]);
   });
 });
 
 describe('shortcutLabel', () => {
-  it('shows the key in effect for an action, the own one first', () => {
+  it('shows the key of an action, if it has one', () => {
     expect(shortcutLabel(settings(), 'speed.toggle')).toBe('R');
-    expect(shortcutLabel(settings([{ action: 'speed.toggle', hotkey: h('t', { ctrl: true }) }]), 'speed.toggle')).toBe('Ctrl+T');
-    expect(shortcutLabel(settings([], ['speed.toggle']), 'speed.toggle')).toBeNull();
+    expect(shortcutLabel(settings({ 'speed.toggle': h('t', { ctrl: true }) }), 'speed.toggle')).toBe('Ctrl+T');
+    expect(shortcutLabel(settings({ 'speed.toggle': null }), 'speed.toggle')).toBeNull();
     expect(shortcutLabel(settings(), 'volume.toggle')).toBeNull();
   });
 });
@@ -165,7 +225,22 @@ describe('HotkeyDispatcher', () => {
     expect(reached).toBe(false);
     expect(e.defaultPrevented).toBe(false);
   });
-  it('an own hotkey on a blocked key still runs', () => {
+  it('a press sent to YouTube passes, also on a blocked key, and is marked', () => {
+    let ran = 0;
+    const d = new HotkeyDispatcher(() => [{ action: 'test', hotkey: h('k') }], () => true, () => [h('k')]);
+    d.register('test', () => ran++);
+    const player = document.createElement('div');
+    document.body.append(player);
+    const seen: [string, string, number, boolean, boolean][] = [];
+    player.addEventListener('keydown', (e) => seen.push([e.key, e.code, e.keyCode, e.shiftKey, isSentToYouTube(e)]));
+    window.addEventListener('keydown', (e) => d.onKeydown(e), { capture: true, once: true });
+    pressForYouTube(player, { key: 'k', code: 'KeyK', keyCode: 75 });
+    expect(seen).toEqual([['k', 'KeyK', 75, false, true]]);
+    expect(ran).toBe(0);
+    expect(isSentToYouTube(kev('k'))).toBe(false);
+    player.remove();
+  });
+  it('an action on a blocked key still runs', () => {
     let ran = 0;
     const d = new HotkeyDispatcher(() => [{ action: 'test', hotkey: h('k') }], () => true, () => [h('k')]);
     d.register('test', () => ran++);

@@ -1,41 +1,78 @@
 import type { Hotkey } from '../settings/schema';
 import { plainKey as k } from './hotkey';
 
-export interface YouTubeShortcut {
-  /** Stable id, stored in `hotkeys.disabled` when the user switches the shortcut off. */
-  id: string;
-  /** Usually one key; the digits share one entry. */
-  hotkeys: Hotkey[];
-  /** i18n message key describing what YouTube does. */
-  labelKey: string;
+/**
+ * A key press as YouTube sees it from a US keyboard in Firefox. YouTube reads `keyCode` and
+ * Shift (e.g. `>` is Shift + `.`), so these are sent along when the shortcut is on another key.
+ */
+export interface KeyPress {
+  key: string;
+  code: string;
+  keyCode: number;
+  shiftKey?: boolean;
 }
 
-/** YouTube's built-in player shortcuts. Each can be switched off; the user's own hotkeys override them. */
+export interface YouTubeShortcut {
+  /** Stable id, the key of the user's choice in `hotkeys.keys`. */
+  id: string;
+  /** YouTube's own key. */
+  hotkey: Hotkey;
+  /** i18n message key describing what YouTube does. */
+  labelKey: string;
+  labelArgs?: string[];
+  /** What we send to YouTube when the user put the shortcut on another key. */
+  press: KeyPress;
+}
+
+const letter = (c: string, shiftKey = false): KeyPress => ({
+  key: shiftKey ? c.toUpperCase() : c,
+  code: `Key${c.toUpperCase()}`,
+  keyCode: c.toUpperCase().charCodeAt(0),
+  shiftKey,
+});
+const named = (key: string, keyCode: number): KeyPress => ({ key, code: key, keyCode });
+/** A letter shortcut: the key is the letter itself. */
+const yt = (c: string, labelKey: string, shift = false): YouTubeShortcut => ({
+  id: `youtube.${shift ? 'shift-' : ''}${c}`,
+  hotkey: k(c, shift),
+  labelKey,
+  press: letter(c, shift),
+});
+
+const digits = Array.from({ length: 10 }, (_, d): YouTubeShortcut => ({
+  id: `youtube.${d}`,
+  hotkey: k(String(d)),
+  labelKey: 'ytSeekTo',
+  labelArgs: [String(d * 10)],
+  press: { key: String(d), code: `Digit${d}`, keyCode: 48 + d },
+}));
+
+/** YouTube's built-in player shortcuts. Each can go on another key or none. */
 export const YOUTUBE_SHORTCUTS: YouTubeShortcut[] = [
-  { id: 'youtube.k', hotkeys: [k('k')], labelKey: 'ytPlayPause' },
-  { id: 'youtube.space', hotkeys: [k('Space')], labelKey: 'ytPlayPause' },
-  { id: 'youtube.j', hotkeys: [k('j')], labelKey: 'ytRewind10' },
-  { id: 'youtube.l', hotkeys: [k('l')], labelKey: 'ytForward10' },
-  { id: 'youtube.left', hotkeys: [k('ArrowLeft')], labelKey: 'ytRewind5' },
-  { id: 'youtube.right', hotkeys: [k('ArrowRight')], labelKey: 'ytForward5' },
-  { id: 'youtube.up', hotkeys: [k('ArrowUp')], labelKey: 'ytVolumeUp' },
-  { id: 'youtube.down', hotkeys: [k('ArrowDown')], labelKey: 'ytVolumeDown' },
-  { id: 'youtube.m', hotkeys: [k('m')], labelKey: 'ytMute' },
-  { id: 'youtube.f', hotkeys: [k('f')], labelKey: 'ytFullscreen' },
-  { id: 'youtube.t', hotkeys: [k('t')], labelKey: 'ytTheater' },
-  { id: 'youtube.i', hotkeys: [k('i')], labelKey: 'ytMiniplayer' },
-  { id: 'youtube.c', hotkeys: [k('c')], labelKey: 'ytCaptions' },
-  { id: 'youtube.plus', hotkeys: [k('+')], labelKey: 'ytCaptionsLarger' },
-  { id: 'youtube.minus', hotkeys: [k('-')], labelKey: 'ytCaptionsSmaller' },
-  { id: 'youtube.shift-n', hotkeys: [k('n', true)], labelKey: 'ytNextVideo' },
-  { id: 'youtube.shift-p', hotkeys: [k('p', true)], labelKey: 'ytPreviousVideo' },
-  { id: 'youtube.comma', hotkeys: [k(',')], labelKey: 'ytFrameBack' },
-  { id: 'youtube.period', hotkeys: [k('.')], labelKey: 'ytFrameForward' },
-  { id: 'youtube.less', hotkeys: [k('<')], labelKey: 'ytSpeedDown' },
-  { id: 'youtube.greater', hotkeys: [k('>')], labelKey: 'ytSpeedUp' },
-  { id: 'youtube.home', hotkeys: [k('Home')], labelKey: 'ytSeekStart' },
-  { id: 'youtube.end', hotkeys: [k('End')], labelKey: 'ytSeekEnd' },
-  { id: 'youtube.digits', hotkeys: '0123456789'.split('').map((d) => k(d)), labelKey: 'ytSeekPercent' },
-  { id: 'youtube.slash', hotkeys: [k('/')], labelKey: 'ytSearch' },
-  { id: 'youtube.question', hotkeys: [k('?')], labelKey: 'ytShortcutHelp' },
+  yt('k', 'ytPlayPause'),
+  { id: 'youtube.space', hotkey: k('Space'), labelKey: 'ytPlayPause', press: { key: ' ', code: 'Space', keyCode: 32 } },
+  yt('j', 'ytRewind10'),
+  yt('l', 'ytForward10'),
+  { id: 'youtube.left', hotkey: k('ArrowLeft'), labelKey: 'ytRewind5', press: named('ArrowLeft', 37) },
+  { id: 'youtube.right', hotkey: k('ArrowRight'), labelKey: 'ytForward5', press: named('ArrowRight', 39) },
+  { id: 'youtube.up', hotkey: k('ArrowUp'), labelKey: 'ytVolumeUp', press: named('ArrowUp', 38) },
+  { id: 'youtube.down', hotkey: k('ArrowDown'), labelKey: 'ytVolumeDown', press: named('ArrowDown', 40) },
+  yt('m', 'ytMute'),
+  yt('f', 'ytFullscreen'),
+  yt('t', 'ytTheater'),
+  yt('i', 'ytMiniplayer'),
+  yt('c', 'ytCaptions'),
+  { id: 'youtube.plus', hotkey: k('+'), labelKey: 'ytCaptionsLarger', press: { key: '+', code: 'Equal', keyCode: 61, shiftKey: true } },
+  { id: 'youtube.minus', hotkey: k('-'), labelKey: 'ytCaptionsSmaller', press: { key: '-', code: 'Minus', keyCode: 173 } },
+  yt('n', 'ytNextVideo', true),
+  yt('p', 'ytPreviousVideo', true),
+  { id: 'youtube.comma', hotkey: k(','), labelKey: 'ytFrameBack', press: { key: ',', code: 'Comma', keyCode: 188 } },
+  { id: 'youtube.period', hotkey: k('.'), labelKey: 'ytFrameForward', press: { key: '.', code: 'Period', keyCode: 190 } },
+  { id: 'youtube.less', hotkey: k('<'), labelKey: 'ytSpeedDown', press: { key: '<', code: 'Comma', keyCode: 188, shiftKey: true } },
+  { id: 'youtube.greater', hotkey: k('>'), labelKey: 'ytSpeedUp', press: { key: '>', code: 'Period', keyCode: 190, shiftKey: true } },
+  { id: 'youtube.home', hotkey: k('Home'), labelKey: 'ytSeekStart', press: named('Home', 36) },
+  { id: 'youtube.end', hotkey: k('End'), labelKey: 'ytSeekEnd', press: named('End', 35) },
+  ...digits,
+  { id: 'youtube.slash', hotkey: k('/'), labelKey: 'ytSearch', press: { key: '/', code: 'Slash', keyCode: 191 } },
+  { id: 'youtube.question', hotkey: k('?'), labelKey: 'ytShortcutHelp', press: { key: '?', code: 'Slash', keyCode: 191, shiftKey: true } },
 ];

@@ -1,4 +1,5 @@
 import { shortcutLabel } from '@/shared/hotkeys/bindings';
+import { isSentToYouTube } from '@/shared/hotkeys/dispatcher';
 import { formatPercent, t } from '@/shared/i18n';
 import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gestures';
 import { ValueMemory, numberIn } from '@/shared/memory';
@@ -196,7 +197,7 @@ class VolumeController {
   }
 
   private onUserInput(e: Event): void {
-    if (!e.isTrusted) return;
+    if (!e.isTrusted && !isSentToYouTube(e)) return;
     this.lastUserInput = performance.now();
     const pending = this.pending;
     if (!pending) return;

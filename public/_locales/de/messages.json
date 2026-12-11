@@ -153,70 +153,55 @@
     "message": "Rechte Maustaste"
   },
   "hotkeysIntro": {
-    "message": "Tastenkürzel funktionieren, solange ein Video auf der Seite ist und du nicht tippst. Deine eigenen haben Vorrang vor denen von Controls Plus, diese vor denen von YouTube."
-  },
-  "hotkeyAdd": {
-    "message": "Tastenkürzel hinzufügen"
-  },
-  "hotkeyAction": {
-    "message": "Aktion"
-  },
-  "hotkeyKey": {
-    "message": "Taste"
+    "message": "Tastenkürzel funktionieren, solange ein Video auf der Seite ist und du nicht tippst. Klicke auf eine Taste, um sie zu ändern. Deine Tasten haben Vorrang vor Standardtasten; eine Standardtaste kommt zurück, sobald du sie wieder freigibst."
   },
   "hotkeyPress": {
     "message": "Taste drücken…"
   },
-  "hotkeysCustom": {
-    "message": "Eigene Tastenkürzel"
+  "hotkeyNone": {
+    "message": "Keine Taste"
   },
-  "hotkeysCustomEmpty": {
-    "message": "Noch keine eigenen Tastenkürzel. Damit kannst du auch eine Taste von Controls Plus oder YouTube übernehmen."
+  "hotkeyChange": {
+    "message": "Taste ändern"
+  },
+  "hotkeyClear": {
+    "message": "Taste entfernen"
+  },
+  "hotkeyReset": {
+    "message": "Auf Standard zurücksetzen ($1)"
+  },
+  "hotkeyTakenFrom": {
+    "message": "Von „$1“ übernommen, das jetzt keine Taste hat"
+  },
+  "hotkeyTakenFromYouTube": {
+    "message": "Von YouTubes „$1“ übernommen, das jetzt keine Taste hat"
+  },
+  "hotkeyOverrides": {
+    "message": "Überdeckt „$1“"
+  },
+  "hotkeyOverridesYouTube": {
+    "message": "Überdeckt YouTubes „$1“"
+  },
+  "hotkeyOverriddenBy": {
+    "message": "Überdeckt von „$1“"
+  },
+  "hotkeyOverriddenByYouTube": {
+    "message": "Überdeckt von YouTubes „$1“"
   },
   "hotkeysControlsPlus": {
     "message": "Controls Plus"
   },
   "hotkeysControlsPlusHint": {
-    "message": "In diese Erweiterung eingebaut. Ausgeschaltet bewirkt die Taste nichts."
+    "message": "Aktionen dieser Erweiterung. Die meisten haben keine Taste, bis du ihnen eine gibst."
   },
   "hotkeysYouTube": {
     "message": "YouTube"
   },
   "hotkeysYouTubeHint": {
-    "message": "YouTubes eigene Tastenkürzel. Ausgeschaltet ignoriert YouTube die Taste."
-  },
-  "hotkeyChooseAction": {
-    "message": "Aktion wählen…"
-  },
-  "hotkeySetKey": {
-    "message": "Taste festlegen"
-  },
-  "hotkeyOverridesControlsPlus": {
-    "message": "Überschreibt Controls Plus: $1"
-  },
-  "hotkeyOverriddenByCustom": {
-    "message": "Überschrieben von deinem Tastenkürzel: $1"
-  },
-  "hotkeyOverriddenByControlsPlus": {
-    "message": "Überschrieben von Controls Plus: $1"
-  },
-  "hotkeyTaken": {
-    "message": "$1 ist schon belegt durch dein Tastenkürzel: $2"
+    "message": "YouTubes eigene Tastenkürzel. Leg sie auf eine andere Taste oder entferne die Taste, damit YouTube sie ignoriert."
   },
   "hotkeyFeatureOff": {
     "message": "Bewirkt nichts, solange „$1“ ausgeschaltet ist."
-  },
-  "hotkeyTurnOff": {
-    "message": "Ausschalten"
-  },
-  "hotkeyTurnOn": {
-    "message": "Einschalten"
-  },
-  "hotkeyDelete": {
-    "message": "Löschen"
-  },
-  "hotkeyOverridesYouTube": {
-    "message": "Überschreibt YouTube: $1"
   },
   "backupExport": {
     "message": "Einstellungen exportieren"
@@ -237,7 +222,7 @@
     "message": "Diese Datei ist kein gültiger Einstellungs-Export."
   },
   "settingsSaveFailed": {
-    "message": "Die Einstellungen konnten nicht gespeichert werden. Vielleicht ist der Sync-Speicher von Firefox voll: Entferne ein paar eigene Themes oder Tastenkürzel."
+    "message": "Die Einstellungen konnten nicht gespeichert werden. Vielleicht ist der Sync-Speicher von Firefox voll: Entferne ein paar eigene Themes."
   },
   "backupSyncHint": {
     "message": "Einstellungen werden per Firefox Sync zwischen Geräten synchronisiert, außer deinem eigenen CSS."
@@ -308,8 +293,8 @@
   "ytSeekEnd": {
     "message": "Zum Ende"
   },
-  "ytSeekPercent": {
-    "message": "Zu 0–90 % springen"
+  "ytSeekTo": {
+    "message": "Zu $1 % springen"
   },
   "ytSearch": {
     "message": "Suche"

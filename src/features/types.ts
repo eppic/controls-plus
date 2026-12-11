@@ -5,7 +5,7 @@ import type { Hotkey, Settings } from '@/shared/settings/schema';
 export interface ActionInfo {
   id: string;
   labelKey: string;
-  /** Built-in key: listed under "Controls Plus" on the hotkeys page, where it can be switched off. */
+  /** The key it has until the user changes it on the hotkeys page; without it, none. */
   defaultHotkey?: Hotkey;
 }
 

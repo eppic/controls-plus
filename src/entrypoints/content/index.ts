@@ -2,7 +2,8 @@ import { defineContentScript } from 'wxt/utils/define-content-script';
 import { FEATURE_IMPLEMENTATIONS } from '@/features';
 import type { FeatureContext } from '@/features/types';
 import { activeBindings, blockedKeys } from '@/shared/hotkeys/bindings';
-import { HotkeyDispatcher } from '@/shared/hotkeys/dispatcher';
+import { HotkeyDispatcher, pressForYouTube } from '@/shared/hotkeys/dispatcher';
+import { YOUTUBE_SHORTCUTS } from '@/shared/hotkeys/youtube-shortcuts';
 import { setLanguage } from '@/shared/i18n';
 import { installContextMenuGuard, openMenuOnRelease } from '@/shared/input/context-menu';
 import { OPEN_SETTINGS_ACTION, openSettings } from '@/shared/open-settings';
@@ -31,6 +32,13 @@ export default defineContentScript({
     );
     hotkeys.start(root.signal);
     hotkeys.register(OPEN_SETTINGS_ACTION, openSettings);
+    // YouTube's shortcuts on another key: pass the press on with YouTube's own key.
+    for (const shortcut of YOUTUBE_SHORTCUTS) {
+      hotkeys.register(shortcut.id, () => {
+        const player = getActivePlayer();
+        if (player) pressForYouTube(player, shortcut.press);
+      });
+    }
     installContextMenuGuard(root.signal, () => openMenuOnRelease(settings));
     installControlsAutohide(root.signal, () => ({
       enabled: settings.player.customHideDelay,
