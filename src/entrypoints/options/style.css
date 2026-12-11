@@ -113,15 +113,15 @@ fieldset:disabled { opacity: 0.5; }
 .choice { display: flex; align-items: center; gap: 8px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
-/* Hotkeys: one list in three groups (own, Controls Plus, YouTube). */
+/* Hotkeys: Controls Plus and YouTube, the same columns in both. */
 .hotkey-group + .hotkey-group { margin-top: 24px; }
 .hotkey-group h3 { margin: 16px 0 0; font-size: 15px; }
 .hotkey-list { margin: 8px 0 12px; }
 
-/* Key | action | button, with notices below. Same columns in every group. */
+/* Key | name | reset, with notices below. */
 .hotkey-row {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr) auto;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 12px;
   margin: 0 -8px;
@@ -132,46 +132,46 @@ fieldset:disabled { opacity: 0.5; }
 }
 .hotkey-row > .hotkey-note,
 .hotkey-row > .hotkey-hint { grid-column: 2 / -1; justify-self: start; margin: 0; }
-.hotkey-row select { min-width: 0; }
 /* Highlight after jumping to a row. */
 .hotkey-row.flash { background-color: var(--caution-bg); transition: none; }
+/* The feature is switched off: the key does nothing. */
+.hotkey-row.off .hotkey-field,
+.hotkey-row.off .hotkey-label { opacity: 0.5; }
 
-.hotkey-key {
-  justify-self: start;
-  min-width: 100px;
-  padding: 6px 12px;
+/* The key, with the button to remove it inside the same field. */
+.hotkey-field {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   border-radius: var(--radius-sm);
   background: var(--bg);
-  font-family: ui-monospace, monospace;
 }
-.hotkey-key.capturing { background: var(--accent-strong); color: var(--accent-text); }
-.hotkey-row.draft .hotkey-key:not(.capturing) { font-family: inherit; color: var(--text-secondary); }
-
-.hotkey-keys { display: flex; flex-wrap: wrap; gap: 4px; }
-.hotkey-keys kbd {
-  min-width: 26px;
-  padding: 3px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
+.hotkey-key {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: transparent;
   font-family: ui-monospace, monospace;
-  font-size: 12px;
-  text-align: center;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-
-/* Taken over by another hotkey: struck through in yellow. */
-.hotkey-keys kbd.overridden,
-.hotkey-row.overridden .hotkey-label {
+.hotkey-key.unset { font-family: inherit; color: var(--text-secondary); }
+/* Default key displaced by one the user set: struck through in yellow until it is free again. */
+.hotkey-key.displaced {
   color: var(--caution-text);
   text-decoration: line-through;
   text-decoration-color: var(--caution-icon);
   text-decoration-thickness: 2px;
 }
-.hotkey-keys kbd.overridden { border-color: var(--caution-icon); }
-
-/* Switched off: dimmed, the power button grey. */
-.hotkey-row.off .hotkey-keys,
-.hotkey-row.off .hotkey-label { opacity: 0.5; }
+.hotkey-key.capturing { background: var(--accent-strong); color: var(--accent-text) !important; }
+.hotkey-key.capturing + .clear { display: none; }
+.hotkey-field .icon-button { flex: none; width: 28px; height: 28px; }
+.hotkey-field .icon-button svg { width: 16px; height: 16px; }
+/* Reset at the default: hidden, its place kept so the rows line up. */
+.hotkey-row .reset:disabled { visibility: hidden; }
 
 .icon-button {
   display: inline-flex;
@@ -186,7 +186,6 @@ fieldset:disabled { opacity: 0.5; }
 }
 .icon-button svg { width: 20px; height: 20px; }
 .icon-button:hover { background: var(--surface-hover); }
-.icon-button.power[aria-pressed="true"] { color: var(--accent); }
 /* Trash button: grows into a "Delete?" pill while asking for confirmation. */
 .delete-button { flex: none; gap: 6px; }
 .delete-button .confirm-text:empty { display: none; }
@@ -210,14 +209,10 @@ fieldset:disabled { opacity: 0.5; }
 }
 .hotkey-note.caution { background: var(--caution-bg); color: var(--caution-text); }
 .hotkey-note.caution:hover { text-decoration: underline; }
-.hotkey-note.error { background: transparent; color: var(--warning); }
-.hotkey-note.error .caution-icon { color: var(--warning); }
-.hotkey-note.error:hover { text-decoration: underline; }
 
 @media (max-width: 520px) {
   .row { flex-wrap: wrap; }
-  .hotkey-row { grid-template-columns: 96px minmax(0, 1fr) auto; }
-  .hotkey-key { min-width: 0; }
+  .hotkey-row { grid-template-columns: 112px minmax(0, 1fr) auto; }
 }
 
 .page-footer { margin-top: 24px; text-align: center; }

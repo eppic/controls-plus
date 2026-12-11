@@ -153,70 +153,55 @@
     "message": "Right mouse button"
   },
   "hotkeysIntro": {
-    "message": "Hotkeys work while a video is on the page and you are not typing. Your own hotkeys come first, then those of Controls Plus, then YouTube's."
-  },
-  "hotkeyAdd": {
-    "message": "Add hotkey"
-  },
-  "hotkeyAction": {
-    "message": "Action"
-  },
-  "hotkeyKey": {
-    "message": "Key"
+    "message": "Hotkeys work while a video is on the page and you are not typing. Click a key to change it. Keys you set win over default keys; a default key comes back once you free it."
   },
   "hotkeyPress": {
     "message": "Press a key…"
   },
-  "hotkeysCustom": {
-    "message": "Your hotkeys"
+  "hotkeyNone": {
+    "message": "No key"
   },
-  "hotkeysCustomEmpty": {
-    "message": "No hotkeys of your own yet. With them you can also take over a key of Controls Plus or YouTube."
+  "hotkeyChange": {
+    "message": "Change key"
+  },
+  "hotkeyClear": {
+    "message": "Remove key"
+  },
+  "hotkeyReset": {
+    "message": "Reset to default ($1)"
+  },
+  "hotkeyTakenFrom": {
+    "message": "Taken from “$1”, which now has no key"
+  },
+  "hotkeyTakenFromYouTube": {
+    "message": "Taken from YouTube's “$1”, which now has no key"
+  },
+  "hotkeyOverrides": {
+    "message": "Overrides “$1”"
+  },
+  "hotkeyOverridesYouTube": {
+    "message": "Overrides YouTube's “$1”"
+  },
+  "hotkeyOverriddenBy": {
+    "message": "Overridden by “$1”"
+  },
+  "hotkeyOverriddenByYouTube": {
+    "message": "Overridden by YouTube's “$1”"
   },
   "hotkeysControlsPlus": {
     "message": "Controls Plus"
   },
   "hotkeysControlsPlusHint": {
-    "message": "Built into this extension. Switched off, the key does nothing."
+    "message": "Actions of this extension. Most have no key until you give them one."
   },
   "hotkeysYouTube": {
     "message": "YouTube"
   },
   "hotkeysYouTubeHint": {
-    "message": "YouTube's own shortcuts. Switched off, YouTube ignores the key."
-  },
-  "hotkeyChooseAction": {
-    "message": "Choose an action…"
-  },
-  "hotkeySetKey": {
-    "message": "Set key"
-  },
-  "hotkeyOverridesControlsPlus": {
-    "message": "Overrides Controls Plus: $1"
-  },
-  "hotkeyOverriddenByCustom": {
-    "message": "Overridden by your hotkey: $1"
-  },
-  "hotkeyOverriddenByControlsPlus": {
-    "message": "Overridden by Controls Plus: $1"
-  },
-  "hotkeyTaken": {
-    "message": "$1 is already used by your hotkey: $2"
+    "message": "YouTube's own shortcuts. Put one on another key, or remove its key so YouTube ignores it."
   },
   "hotkeyFeatureOff": {
     "message": "Does nothing while \"$1\" is switched off."
-  },
-  "hotkeyTurnOff": {
-    "message": "Switch off"
-  },
-  "hotkeyTurnOn": {
-    "message": "Switch on"
-  },
-  "hotkeyDelete": {
-    "message": "Delete"
-  },
-  "hotkeyOverridesYouTube": {
-    "message": "Overrides YouTube: $1"
   },
   "backupExport": {
     "message": "Export settings"
@@ -237,7 +222,7 @@
     "message": "This file is not a valid settings export."
   },
   "settingsSaveFailed": {
-    "message": "Couldn't save the settings. Firefox's sync storage may be full: remove some of your own themes or hotkeys."
+    "message": "Couldn't save the settings. Firefox's sync storage may be full: remove some of your own themes."
   },
   "backupSyncHint": {
     "message": "Settings sync between your devices via Firefox Sync, except your own CSS."
@@ -308,8 +293,8 @@
   "ytSeekEnd": {
     "message": "Jump to end"
   },
-  "ytSeekPercent": {
-    "message": "Jump to 0–90 %"
+  "ytSeekTo": {
+    "message": "Jump to $1 %"
   },
   "ytSearch": {
     "message": "Search"

@@ -4,7 +4,6 @@ import {
   clampToRange,
   DEFAULT_SETTINGS,
   getPath,
-  MAX_CUSTOM_HOTKEYS,
   normalizeSettings,
   NUMBER_RANGES,
   setPath,
@@ -25,19 +24,39 @@ describe('normalizeSettings', () => {
   it('filters invalid hotkeys and wheel modifiers', () => {
     const x = { key: 'x', ctrl: false, alt: false, shift: false, meta: false };
     const s = normalizeSettings({
-      hotkeys: { custom: [{ action: 'a', hotkey: x }, { action: 'b' }, { action: 'c', hotkey: { ...x, extra: 1 } }], disabled: ['youtube.k', 'youtube.k', 3] },
+      hotkeys: { keys: { 'volume.mono': x, 'unknown.action': x, 'volume.full': { key: 'y' }, 'volume.toggle': { ...x, key: 'z', extra: 1 }, 'youtube.k': null } },
       speed: { wheelModifiers: ['ctrl', 'ctrl', 'nope'] },
     });
-    expect(s.hotkeys.custom).toEqual([{ action: 'a', hotkey: x }]);
-    expect(s.hotkeys.disabled).toEqual(['youtube.k']);
+    expect(s.hotkeys.keys).toEqual({ 'volume.mono': x, 'volume.toggle': { ...x, key: 'z' }, 'youtube.k': null });
     expect(s.speed.wheelModifiers).toEqual(['ctrl']);
   });
-  it('never keeps a key twice in the own hotkeys, and limits their number', () => {
+  it('never keeps a key set twice: the later one gets it; default keys stay untouched', () => {
     const k = (key: string) => ({ key, ctrl: false, alt: false, shift: false, meta: false });
-    const s = normalizeSettings({ hotkeys: { custom: [{ action: 'a', hotkey: k('x') }, { action: 'b', hotkey: k('x') }], disabled: [] } });
-    expect(s.hotkeys.custom).toEqual([{ action: 'a', hotkey: k('x') }]);
-    const many = Array.from({ length: 80 }, (_, i) => ({ action: 'a', hotkey: { ...k('x'), key: `F${i}` } }));
-    expect(normalizeSettings({ hotkeys: { custom: many, disabled: [] } }).hotkeys.custom).toHaveLength(MAX_CUSTOM_HOTKEYS);
+    const s = normalizeSettings({ hotkeys: { keys: { 'volume.mono': k('x'), 'volume.full': k('x'), 'volume.toggle': k('d') } } });
+    // volume.mono is back at its default (no key); speed.increase's D is only displaced.
+    expect(s.hotkeys.keys).toEqual({ 'volume.full': k('x'), 'volume.toggle': k('d') });
+  });
+  it('turns the own and switched-off hotkeys of 0.3 into keys', () => {
+    const k = (key: string) => ({ key, ctrl: false, alt: false, shift: false, meta: false });
+    const s = normalizeSettings({
+      hotkeys: {
+        custom: [
+          { action: 'speed.toggle', hotkey: k('k') },
+          { action: 'speed.toggle', hotkey: k('q') },
+          { action: 'volume.mono', hotkey: k('w') },
+        ],
+        disabled: ['speed.increase', 'youtube.digits', 'youtube.j'],
+      },
+    });
+    const digitsOff = Object.fromEntries(Array.from({ length: 10 }, (_, d) => [`youtube.${d}`, null]));
+    expect(s.hotkeys.keys).toEqual({
+      'speed.increase': null,
+      ...digitsOff,
+      'youtube.j': null,
+      // The own hotkey on K displaces YouTube's; only an action's first own hotkey stays.
+      'speed.toggle': k('k'),
+      'volume.mono': k('w'),
+    });
   });
   it('rejects unknown enum values and step sizes', () => {
     expect(normalizeSettings({ ui: { reducedMotion: 'maybe' } }).ui.reducedMotion).toBe('system');
