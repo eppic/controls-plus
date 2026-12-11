@@ -2111,6 +2111,13 @@ try {
       assert.equal(await ownRow(), false, 'no name / delete for built-in themes');
       await p.click('.theme-preset[data-theme-id="paper"]');
       await sleep(300);
+      // The settings page takes on the whole theme, not only its accent.
+      const pageLook = () =>
+        p.evaluate(() => {
+          const body = getComputedStyle(document.body);
+          return { bg: body.backgroundColor, text: body.color, scheme: getComputedStyle(document.documentElement).colorScheme };
+        });
+      assert.deepEqual(await pageLook(), { bg: 'rgb(247, 242, 232)', text: 'rgb(43, 33, 24)', scheme: 'light' }, 'settings page in the theme');
       await p.click('.theme-add');
       await sleep(500);
       const own = await p.evaluate(() => ({
@@ -2130,6 +2137,7 @@ try {
         bg.dispatchEvent(new Event('change'));
       });
       await waitForBackground('rgb(32, 48, 64)');
+      assert.deepEqual(await pageLook(), { bg: 'rgb(32, 48, 64)', text: 'rgb(43, 33, 24)', scheme: 'dark' }, 'settings page follows own colors');
       assert.equal(await p.evaluate(() => document.querySelector('.theme-preset[aria-pressed="true"]').textContent), 'Sand');
       await p.screenshot({ path: path.join(SHOTS, 'settings-theme.png') });
       await p.click('#theme-delete');
@@ -2144,6 +2152,7 @@ try {
 
       // Own CSS, applied while typing.
       await mode('css');
+      assert.notEqual((await pageLook()).bg, 'rgb(13, 17, 23)', 'settings page drops the theme in own CSS mode');
       await p.click('#theme-css');
       await p.keyboard.type('ytd-app { outline: 3px solid rgb(1, 2, 3) !important; }');
       await page.waitForFunction(() => getComputedStyle(document.querySelector('ytd-app')).outlineColor === 'rgb(1, 2, 3)', { timeout: 10000 });

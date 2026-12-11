@@ -1,5 +1,5 @@
 import { FEATURES } from '@/features/catalog';
-import { applyPageAccent, onSystemAccentChange } from '@/features/theme/page-accent';
+import { applyPageTheme, onSystemAccentChange } from '@/features/theme/page-theme';
 import { el } from '@/shared/dom';
 import { localizeDocument, setLanguage, t } from '@/shared/i18n';
 import { getPath, setPath, type Settings } from '@/shared/settings/schema';
@@ -36,11 +36,11 @@ for (const feature of FEATURES) {
 const refresh = (s: Settings) => {
   for (const [path, input] of switches) input.checked = getPath(s, path) === true;
   applyMotionClass(s.ui);
-  applyPageAccent(s);
+  applyPageTheme(s);
 };
 refresh(settings);
 watchSettings((s) => refresh((settings = s)));
-onSystemAccentChange(() => applyPageAccent(settings));
+onSystemAccentChange(() => applyPageTheme(settings));
 
 document.getElementById('open-settings')!.addEventListener('click', () => {
   void openSettings().finally(() => window.close());
