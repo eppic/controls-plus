@@ -33,4 +33,9 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
     labelKey: 'themePresetPaper',
     colors: { background: '#f7f2e8', surface: '#efe6d6', text: '#2b2118', textSecondary: '#6b5a48', accent: '#c2410c', link: '#9a3412' },
   },
+  {
+    id: 'unicorn',
+    labelKey: 'themePresetUnicorn',
+    colors: { background: '#fc00ff', surface: '#dc8add', text: '#613583', textSecondary: '#9141ac', accent: '#57e389', link: '#79a8ff' },
+  },
 ];
