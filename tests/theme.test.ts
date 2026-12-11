@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyPageAccent } from '@/features/theme/page-accent';
+import { applyPageTheme } from '@/features/theme/page-theme';
 import { contrastIssues, resolveTheme, themeVariablesCss } from '@/features/theme/palette';
 import { accentRule, replaceReds, TokenCollector, tokenRole, tokenScope } from '@/features/theme/remap';
 import { contrast, fitAccent, parseColor, shadeForWhiteText, toHex, type Rgb } from '@/shared/color';
@@ -245,17 +245,38 @@ describe('bindSettings conditions', () => {
   });
 });
 
-describe('applyPageAccent', () => {
+describe('applyPageTheme', () => {
+  it("sets a custom theme's colors and scheme on extension pages and removes them again", () => {
+    const root = document.createElement('div');
+    const paper = settings((s) => {
+      s.theme.mode = 'custom';
+      s.theme.selected = 'paper';
+    });
+    const colors = findTheme(paper, 'paper')!;
+    applyPageTheme(paper, root);
+    expect(root.style.getPropertyValue('--bg')).toBe(colors.background);
+    expect(root.style.getPropertyValue('--surface')).toBe(colors.surface);
+    expect(root.style.getPropertyValue('--text')).toBe(colors.text);
+    expect(root.style.getPropertyValue('--text-secondary')).toBe(colors.textSecondary);
+    expect(root.style.getPropertyValue('color-scheme')).toBe('light');
+    applyPageTheme(settings((s) => ((s.theme.mode = 'custom'), (s.theme.selected = 'black'))), root);
+    expect(root.style.getPropertyValue('color-scheme')).toBe('dark');
+    applyPageTheme(settings(), root);
+    for (const p of ['--bg', '--surface', '--surface-hover', '--text', '--text-secondary', '--border', 'color-scheme']) {
+      expect(root.style.getPropertyValue(p)).toBe('');
+    }
+  });
+
   it("sets the theme's accent on extension pages and removes it again", () => {
     const root = document.createElement('div');
     const black = settings((s) => {
       s.theme.mode = 'custom';
       s.theme.selected = 'black';
     });
-    applyPageAccent(black, root);
+    applyPageTheme(black, root);
     expect(root.style.getPropertyValue('--accent')).toBe('#ff0033');
     expect(contrast(rgb(root.style.getPropertyValue('--accent-strong')), WHITE)).toBeGreaterThanOrEqual(4.5);
-    applyPageAccent(settings(), root);
+    applyPageTheme(settings(), root);
     expect(root.style.getPropertyValue('--accent')).toBe('');
   });
 });

@@ -1,4 +1,4 @@
-import { applyPageAccent, onSystemAccentChange } from '@/features/theme/page-accent';
+import { applyPageTheme, onSystemAccentChange } from '@/features/theme/page-theme';
 import { contrastIssues } from '@/features/theme/palette';
 import { fitAccent, readSystemAccent, toHex } from '@/shared/color';
 import { el } from '@/shared/dom';
@@ -96,7 +96,7 @@ export function setupTheme(state: SettingsState): void {
       swatch.title = t('themeSystemAccentInUse', hex);
       swatch.setAttribute('aria-label', swatch.title);
     }
-    applyPageAccent(s);
+    applyPageTheme(s);
   };
 
   for (const input of colorInputs) {

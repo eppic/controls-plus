@@ -1,45 +1,31 @@
 /* Shared look for the settings page and popup, modeled after YouTube's own UI. */
 :root {
+  /* Follows the browser; a custom theme sets it to its own scheme (see page-theme.ts). */
   color-scheme: light dark;
-  --bg: #ffffff;
-  --surface: #f2f2f2;
-  --surface-hover: #e5e5e5;
-  --text: #0f0f0f;
-  --text-secondary: #606060;
-  --border: rgba(0, 0, 0, 0.1);
+  --bg: light-dark(#ffffff, #0f0f0f);
+  --surface: light-dark(#f2f2f2, #272727);
+  --surface-hover: light-dark(#e5e5e5, #3f3f3f);
+  --text: light-dark(#0f0f0f, #f1f1f1);
+  --text-secondary: light-dark(#606060, #aaaaaa);
+  --border: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.1));
   --accent: #ff0033;
   --accent-text: #ffffff;
   /* Darker red for filled surfaces carrying text: white on --accent is too faint. */
   --accent-strong: #cc0000;
   --accent-strong-hover: #b00000;
-  --warning: #c00;
+  --warning: light-dark(#c00, #ff6b6b);
   /* Filled red behind white text (destructive confirmations): readable in both modes. */
   --danger-strong: #cc0000;
   --danger-strong-hover: #b00000;
-  --caution-bg: #fff4ce;
-  --caution-text: #5c4400;
-  --caution-icon: #e8a200;
+  --caution-bg: light-dark(#fff4ce, rgba(255, 196, 0, 0.14));
+  --caution-text: light-dark(#5c4400, #ffd666);
+  --caution-icon: light-dark(#e8a200, #ffc400);
   --radius: 12px;
   /* Smaller elements: chips, fields, notices. */
   --radius-sm: 8px;
   /* No bundled font: YouTube's Roboto if installed, else the system font. */
   font-family: Roboto, system-ui, sans-serif;
   font-size: 14px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f0f0f;
-    --surface: #272727;
-    --surface-hover: #3f3f3f;
-    --text: #f1f1f1;
-    --text-secondary: #aaaaaa;
-    --border: rgba(255, 255, 255, 0.1);
-    --warning: #ff6b6b;
-    --caution-bg: rgba(255, 196, 0, 0.14);
-    --caution-text: #ffd666;
-    --caution-icon: #ffc400;
-  }
 }
 
 * { box-sizing: border-box; }
