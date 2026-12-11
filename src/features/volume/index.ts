@@ -8,7 +8,7 @@ import { onSystemMotionChange, reduceMotion } from '@/shared/ui/motion';
 import { hideToast, showToast } from '@/shared/ui/toast';
 import type { Feature, FeatureContext } from '../types';
 import { audioEffects } from './audio';
-import { BADGES_CLASS, MUTE_BUTTON, VOLUME_AREA, createBadges, placeBadges, updateBadges } from './badges';
+import { BADGES_CLASS, MUTE_BUTTON, VOLUME_AREA, createBadges, monoAfterRightClick, placeBadges, updateBadges } from './badges';
 import { volumeInfo } from './info';
 import {
   FULL_VOLUME,
@@ -208,15 +208,16 @@ class VolumeController {
     this.applyEffects(pending.player);
   }
 
-  /** Right click on YouTube's speaker icon switches mono and stereo (optional). */
+  /** Right click on MONO goes back to stereo; on YouTube's speaker icon it switches mono and stereo (optional). */
   private onContextMenu(e: MouseEvent): void {
-    if (!this.settings.monoOnRightClick) return;
     const target = e.target instanceof Element ? e.target : null;
     const player = playerFromNode(target);
-    if (!player || !target?.closest(MUTE_BUTTON)) return;
+    if (!player || !target) return;
+    const mono = monoAfterRightClick(target, this.mono, this.settings.monoOnRightClick);
+    if (mono === null) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    this.setMono(!this.mono, player, true);
+    this.setMono(mono, player, true);
   }
 
   /** Follows changes made with YouTube's own controls. */

@@ -1433,7 +1433,7 @@ try {
     await resetSettings();
   });
 
-  await step('mono: right click on the speaker icon switches to mono and shows MONO; clicking it goes back to stereo; a new video is stereo', async () => {
+  await step('mono: right click on the speaker icon switches to mono and shows MONO; left or right click on it goes back to stereo; a new video is stereo', async () => {
     const mute = await center('#movie_player .ytp-mute-button');
     const rightClickIcon = async () => {
       await page.mouse.move(mute.x, mute.y);
@@ -1469,6 +1469,15 @@ try {
     await sleep(500);
     assert.equal((await badges()).mono, false, 'stereo again');
     assert.equal((await toastState()).text, 'Stereo audio');
+    // A right click on MONO goes back to stereo too, without YouTube's menu.
+    await showControls();
+    await rightClickIcon();
+    assert.equal((await badges()).mono, true);
+    const badge = await center('#movie_player .yontrols-badge--mono button');
+    await page.mouse.click(badge.x, badge.y, { button: 'right' });
+    await sleep(500);
+    assert.equal((await badges()).mono, false, 'stereo after a right click on MONO');
+    assert.equal(await ytMenuOpen(), false, 'no menu on MONO');
     // Never kept for the next video, not even in a playlist.
     await showControls();
     await rightClickIcon();

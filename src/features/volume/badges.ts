@@ -4,6 +4,7 @@ import { t } from '@/shared/i18n';
 export const VOLUME_AREA = '.ytp-volume-area';
 export const MUTE_BUTTON = '.ytp-mute-button';
 export const BADGES_CLASS = 'yontrols-volume-badges';
+const MONO_BADGE = `.${BADGES_CLASS} .yontrols-badge--mono`;
 const ON = 'yontrols-badge--on';
 
 export interface BadgeState {
@@ -13,7 +14,7 @@ export interface BadgeState {
 }
 
 export interface BadgeHandlers {
-  /** Left click on the MONO badge. */
+  /** Left click on the MONO badge (right clicks: see monoAfterRightClick). */
   onMonoClick: () => void;
   onMonoHover: (badge: HTMLElement, hovering: boolean) => void;
 }
@@ -54,6 +55,16 @@ export function createBadges(handlers: BadgeHandlers, signal: AbortSignal): HTML
 
   root.append(badge('boost', boost), badge('mono', mono));
   return root;
+}
+
+/**
+ * What a right click on `target` does to mono: the new state, or null to leave the click to YouTube.
+ * MONO always goes back to stereo, like a left click; the speaker icon switches only with `onSpeaker`.
+ */
+export function monoAfterRightClick(target: Element, mono: boolean, onSpeaker: boolean): boolean | null {
+  if (target.closest(MONO_BADGE)) return false;
+  if (onSpeaker && target.closest(MUTE_BUTTON)) return !mono;
+  return null;
 }
 
 /** Puts the badges right after the speaker icon. Returns false while the player has none. */
