@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { createBadges, placeBadges, updateBadges } from '@/features/volume/badges';
+import { createBadges, monoAfterRightClick, placeBadges, updateBadges } from '@/features/volume/badges';
 
 beforeEach(() => {
   vi.spyOn(fakeBrowser.i18n, 'getMessage').mockImplementation((key: string) => `msg:${key}`);
@@ -43,5 +43,17 @@ describe('volume badges', () => {
     const { badges, onMonoClick } = setup();
     badges.querySelector('button')!.click();
     expect(onMonoClick).toHaveBeenCalledOnce();
+  });
+
+  it('a right click on MONO goes back to stereo, on the speaker icon it switches only when enabled', () => {
+    const { badges, player } = setup();
+    placeBadges(player, badges);
+    const mono = badges.querySelector('button')!;
+    const icon = player.querySelector('.ytp-mute-button button')!;
+    for (const onSpeaker of [true, false]) expect(monoAfterRightClick(mono, true, onSpeaker)).toBe(false);
+    expect(monoAfterRightClick(icon, false, true)).toBe(true);
+    expect(monoAfterRightClick(icon, true, true)).toBe(false);
+    expect(monoAfterRightClick(icon, true, false)).toBeNull();
+    expect(monoAfterRightClick(player.querySelector('.ytp-volume-panel')!, true, true)).toBeNull();
   });
 });
