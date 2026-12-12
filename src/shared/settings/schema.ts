@@ -159,7 +159,7 @@ export const DEFAULT_SETTINGS: Settings = {
     hideDelay: 1000,
     settingsInContextMenu: true,
     buttonPosition: 'first',
-    embeds: true,
+    embeds: false,
   },
   hotkeys: {
     keys: {},

@@ -1,4 +1,4 @@
-import { playerFromNode } from '../player/player';
+import { playerForInput } from '../player/player';
 import type { Settings } from '../settings/schema';
 
 /**
@@ -60,7 +60,9 @@ export function installContextMenuGuard(signal: AbortSignal, openOnRelease: () =
         return;
       }
       // While YouTube's menu is open, a second right click shows the browser menu: leave it alone.
-      if (rightDown && openOnRelease() && playerFromNode(e.target) && !youtubeMenuOpen()) {
+      // The newer embedded player has no menu of its own: a plain right click there shows none
+      // (Shift + right click still shows Firefox's).
+      if (rightDown && openOnRelease() && playerForInput(e.target) && !youtubeMenuOpen()) {
         e.preventDefault();
         e.stopImmediatePropagation();
         const { clientX, clientY, screenX, screenY } = e;

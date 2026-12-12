@@ -90,6 +90,19 @@ describe('player button position', () => {
     expect(moved).toBeLessThan(10);
   });
 
+  it('newer embedded player: left of its fullscreen button, in both positions', () => {
+    document.body.innerHTML = `
+      <div class="player-controls-bottom player-controls-bottom-right">
+        <div class="ytwPlayerBottomControlsFullscreenButtonWrapper"><button class="fullscreen-icon"></button></div>
+      </div>`;
+    const bar = document.querySelector('.player-controls-bottom-right')!;
+    const ours = container();
+    for (const pos of ['first', 'youtube'] as const) {
+      placeContainer(ours, bar, pos);
+      expect(order(bar)).toEqual(['ours', 'ytwPlayerBottomControlsFullscreenButtonWrapper']);
+    }
+  });
+
   it('an empty slot falls back to the end', () => {
     document.body.innerHTML = '<div class="ytp-right-controls"></div>';
     expect(buttonSlot(right(), 'youtube')).toEqual({ parent: right(), before: null });

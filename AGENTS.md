@@ -32,6 +32,7 @@ Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage na
 - Use the shared hotkey dispatcher and wheel stepper; they handle typing guards, trackpads and inversion.
 - YouTube is an SPA: handle navigation (`yt-navigate-finish`) and player re-creation; never assume the DOM exists once.
 - Optional host permissions (e.g. embedded players on other sites) are requested at runtime from a settings toggle.
+- Embedded players: decide for every feature whether it makes sense there. If so, its player button goes left of fullscreen (`addPlayerButton` does that); add steps to the browser test's embed block. YouTube's newer embed keeps its controls outside the player element: map them with `playerForInput` / `controlsOf`, not `closest()`.
 
 ## Code
 - Keep it minimal. No dependencies unless they clearly pay off.

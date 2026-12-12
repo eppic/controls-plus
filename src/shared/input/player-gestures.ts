@@ -1,4 +1,4 @@
-import { playerFromNode } from '../player/player';
+import { playerForInput } from '../player/player';
 import type { Settings, WheelModifier } from '../settings/schema';
 import { markRightButtonUsed } from './context-menu';
 import { WheelStepper, wheelModifiersMatch } from './wheel';
@@ -35,7 +35,7 @@ export function onPlayerWheel(signal: AbortSignal, o: PlayerWheelOptions): void 
     'wheel',
     (e) => {
       const target = e.target instanceof Element ? e.target : null;
-      const player = playerFromNode(target);
+      const player = playerForInput(target);
       if (!player || !target) return;
       const onControl = o.input().wheelOverControls && !!target.closest(o.hotSelector);
       if (!onControl) {
@@ -63,7 +63,7 @@ export function onPlayerModifierClick(
   const handler = (e: MouseEvent) => {
     if (e.button !== 0) return;
     const target = e.target instanceof Element ? e.target : null;
-    const player = playerFromNode(target);
+    const player = playerForInput(target);
     if (!player || !target || target.closest(CLICK_EXCLUDE)) return;
     if (!wheelModifiersMatch(e, modifiers())) return;
     e.preventDefault();

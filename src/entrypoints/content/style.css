@@ -18,6 +18,23 @@
   padding: 25%;
 }
 
+/* YouTube's newer embedded player: as big as its fullscreen button next to them, 24px icon. */
+.player-controls-bottom-right .yontrols-button {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+
+/* The translucent circle YouTube puts behind its fullscreen button there (.player-bottom-controls-fullscreen-icon-visible-area). */
+.player-controls-bottom-right .yontrols-button svg {
+  box-sizing: border-box;
+  width: 36px;
+  height: 36px;
+  padding: 6px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+}
+
 .yontrols-needle {
   transform-origin: 12px 14px;
   transform: rotate(var(--yontrols-needle-angle, 0deg));

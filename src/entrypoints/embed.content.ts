@@ -6,10 +6,10 @@ import './content/style.css';
 /**
  * YouTube players embedded in other websites, while the user allows it (`player.embeds`).
  * Firefox injects it only into frames with a matching URL, so other websites' own pages get
- * nothing. youtube-nocookie.com also needs its host permission (see options/embeds.ts).
+ * nothing. youtube-nocookie.com gets it registered at runtime (shared/nocookie.ts).
  */
 export default defineContentScript({
-  matches: ['*://www.youtube.com/embed/*', '*://www.youtube-nocookie.com/embed/*'],
+  matches: ['*://www.youtube.com/embed/*'],
   allFrames: true,
   runAt: 'document_end',
 

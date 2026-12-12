@@ -1,10 +1,13 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { registerNocookieEmbeds } from '@/shared/nocookie';
 import { handleOpenSettings } from '@/shared/open-settings';
 
 export default defineBackground(() => {
   // Content scripts can't open the settings page themselves (player's right-click menu, hotkey).
   handleOpenSettings();
+  // Players embedded from youtube-nocookie.com, once its permission is granted.
+  void registerNocookieEmbeds().catch((e: unknown) => console.error('Controls Plus: nocookie embeds', e));
 
   // Dev browser (pnpm start) only: open the settings page as second tab. Removed from builds.
   if (import.meta.env.COMMAND === 'serve') {
