@@ -75,35 +75,14 @@ function toHotkey(h: unknown): Hotkey | undefined {
 
 /**
  * Turns stored or imported `hotkeys` settings into a valid keymap: unknown ids and invalid keys
- * are dropped, and a key set twice stays with the later one.
- * Up to 0.3 there were own hotkeys (`custom`) and switched-off built-in ones (`disabled`):
- * an own hotkey becomes its action's key, a switched-off one has none.
+ * are dropped, and a key set twice (or set on another one's default key) stays with the later one.
  */
 export function normalizeKeymap(raw: unknown): Keymap {
   const keys: Keymap = {};
-  if (!isPlainObject(raw)) return keys;
-  const set = (id: string, value: unknown) => {
+  if (!isPlainObject(raw) || !isPlainObject(raw.keys)) return keys;
+  for (const [id, value] of Object.entries(raw.keys)) {
     const hotkey = value === null ? null : toHotkey(value);
     if (hotkey !== undefined && DEFS_BY_ID.has(id)) assignHotkey(keys, id, hotkey);
-  };
-  if (isPlainObject(raw.keys)) {
-    for (const [id, value] of Object.entries(raw.keys)) set(id, value);
-    return keys;
-  }
-  if (Array.isArray(raw.disabled)) {
-    for (const id of raw.disabled) {
-      if (id === 'youtube.digits') for (let d = 0; d <= 9; d++) set(`youtube.${d}`, null);
-      else if (typeof id === 'string') set(id, null);
-    }
-  }
-  if (Array.isArray(raw.custom)) {
-    // An action had several own hotkeys: the first one stays.
-    const done = new Set<string>();
-    for (const b of raw.custom) {
-      if (!isPlainObject(b) || typeof b.action !== 'string' || done.has(b.action) || !toHotkey(b.hotkey)) continue;
-      done.add(b.action);
-      set(b.action, b.hotkey);
-    }
   }
   return keys;
 }

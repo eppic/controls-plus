@@ -996,8 +996,8 @@ try {
     await openYouTube();
   });
 
-  await step('own hotkey on YouTube\'s K as stored by 0.3 still wins', async () => {
-    await changeSettings((s, h) => (s.hotkeys = { custom: h, disabled: [] }), [{ action: 'speed.toggle', hotkey: hotkey('k') }]);
+  await step('own hotkey on YouTube\'s K wins over YouTube', async () => {
+    await changeSettings((s, k) => (s.hotkeys = { keys: k }), { 'speed.toggle': hotkey('k') });
     await speedTo(1.5);
     await play();
     await sleep(300);
@@ -1013,7 +1013,7 @@ try {
 
   await step('new video starts with the default speed', async () => {
     await changeSettings((s) => {
-      s.speed = { defaultSpeed: 1.5 };
+      s.speed = { customDefault: true, defaultSpeed: 1.5 };
     });
     await speedTo(2);
     await nextVideo();
@@ -2257,7 +2257,7 @@ try {
   // Only without uBlock Origin; YouTube does not show an ad every time.
   await step('ads: the speed is right after the ad', async () => {
     if (!ublockDisabled()) return console.log('     skipped: needs NO_UBLOCK=1');
-    await changeSettings((s) => (s.speed = { defaultSpeed: 1.5 }));
+    await changeSettings((s) => (s.speed = { customDefault: true, defaultSpeed: 1.5 }));
     const p = await browser.newPage();
     try {
       // A popular music video gets ads more often than the default test video.
@@ -2317,7 +2317,7 @@ try {
       await pop.waitForSelector('#features input');
       await pop.screenshot({ path: path.join(SHOTS, 'popup-dark.png') });
       // Player: "System default" follows the browser's reduced motion.
-      await p.evaluate(`browser.storage.sync.set({ 'yontrols.settings': { speed: { defaultSpeed: 4 } } })`);
+      await p.evaluate(`browser.storage.sync.set({ 'yontrols.settings': { speed: { customDefault: true, defaultSpeed: 4 } } })`);
       const yt = await b2.newPage();
       await yt.goto('https://www.youtube.com/robots.txt');
       if (!ublockDisabled()) await sleep(5000);
