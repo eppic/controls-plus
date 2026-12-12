@@ -2,6 +2,7 @@ import { shortcutLabel } from '@/shared/hotkeys/bindings';
 import { isSentToYouTube } from '@/shared/hotkeys/dispatcher';
 import { formatPercent, t } from '@/shared/i18n';
 import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gestures';
+import { STEP_HOLD_MS, StepHold } from '@/shared/input/step-hold';
 import { ValueMemory, numberIn } from '@/shared/memory';
 import { attachToPlayers } from '@/shared/player/attach';
 import { currentVideoKey, getActivePlayer, isMainVideo, playerFromNode, videoOf } from '@/shared/player/player';
@@ -13,9 +14,7 @@ import { audioEffects } from './audio';
 import { BADGES_CLASS, MUTE_BUTTON, VOLUME_AREA, createBadges, onMonoClick, placeBadges, updateBadges } from './badges';
 import { volumeInfo } from './info';
 import {
-  FULL_HOLD_MS,
   FULL_VOLUME,
-  FullVolumeHold,
   MAX_STORED_VOLUME,
   clampVolume,
   clickTarget,
@@ -55,7 +54,8 @@ class VolumeController {
   private boosted = FULL_VOLUME;
   private mono = false;
   private lastNonFull: number | null = null;
-  private readonly fullHold = new FullVolumeHold();
+  /** Steps up wait at 100 % before going into the boost. */
+  private readonly fullHold = new StepHold(FULL_VOLUME, true);
   private videoKey: string | null = null;
   private persistTimer = 0;
   /** Counts effect changes, so a slow start of the audio graph can't undo a later change. */
@@ -189,7 +189,7 @@ class VolumeController {
     if (cur.muted && direction < 0) return this.toast(player, cur, atControl);
     const s = this.settings;
     const next = stepVolume(cur.volume, direction, s.step, maxVolume(s), s.fineSteps);
-    const wait = key ? FULL_HOLD_MS.key : FULL_HOLD_MS.wheel;
+    const wait = key ? STEP_HOLD_MS.key : STEP_HOLD_MS.wheel;
     if (this.fullHold.blocks(cur.volume, next, performance.now(), wait, key?.repeat)) {
       return this.toast(player, cur, atControl);
     }

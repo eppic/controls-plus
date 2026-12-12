@@ -17,8 +17,10 @@ export const formatSpeed = (s: number) => `${formatNumber(s)}×`;
 export const roundSpeed = (s: number) => Math.round(s * 100) / 100;
 export const clampSpeed = (s: number) => roundSpeed(Math.min(MAX_SPEED, Math.max(MIN_SPEED, s)));
 
+/** One step up or down. Crossing 1× stops there first. */
 export function stepSpeed(current: number, direction: number, step: number): number {
-  return clampSpeed(current + direction * step);
+  const next = clampSpeed(current + direction * step);
+  return (current < 1 && next > 1) || (current > 1 && next < 1) ? 1 : next;
 }
 
 /** Needle angle in degrees: MIN_SPEED far left, 1x straight up, GAUGE_MAX_SPEED (and above) far right. */
