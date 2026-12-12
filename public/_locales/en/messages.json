@@ -515,6 +515,9 @@
   "themePresetPaper": {
     "message": "Paper"
   },
+  "themePresetUnicorn": {
+    "message": "Unicorn"
+  },
   "themeColorBackground": {
     "message": "Background"
   },
