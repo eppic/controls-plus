@@ -11,6 +11,14 @@ import { getActivePlayer } from './player/player';
 export const QUICK_MESSAGE = 'yontrols:quick';
 /** Message from a content script: its quick state changed, the popup should ask again. */
 export const QUICK_CHANGED_MESSAGE = 'yontrols:quick-changed';
+/**
+ * Message from the popup to every frame of a tab (YouTube itself, embedded players): frames
+ * with a player report themselves with `QUICK_PLAYER_MESSAGE`, so the popup can count them.
+ */
+export const QUICK_PROBE_MESSAGE = 'yontrols:quick-probe';
+export const QUICK_PLAYER_MESSAGE = 'yontrols:quick-player';
+/** How long the popup waits for the frames' answers after the probe was delivered. */
+const PROBE_GRACE_MS = 100;
 
 export interface QuickRequest {
   feature?: string;
@@ -56,7 +64,14 @@ export async function handleQuickRequest(request: QuickRequest): Promise<QuickSt
 /** Content script: answers the popup. */
 export function installQuickControls(signal: AbortSignal): void {
   const listener = (message: unknown, sender: { id?: string }) => {
-    if (sender.id !== browser.runtime.id || !isMessage(message, QUICK_MESSAGE)) return;
+    if (sender.id !== browser.runtime.id) return;
+    if (isMessage(message, QUICK_PROBE_MESSAGE)) {
+      // Not as the answer: only the first frame's answer would arrive.
+      if (getActivePlayer()) browser.runtime.sendMessage({ type: QUICK_PLAYER_MESSAGE }).catch(() => {});
+      return;
+    }
+    // Sent to all frames: only the one with the player answers (see `queryTab`).
+    if (!isMessage(message, QUICK_MESSAGE) || !getActivePlayer()) return;
     return handleQuickRequest(message as QuickRequest);
   };
   browser.runtime.onMessage.addListener(listener);
@@ -71,17 +86,42 @@ export function notifyQuickChanged(): void {
 const isQuickState = (v: unknown): v is QuickState =>
   typeof v === 'object' && v !== null && typeof (v as QuickState).video === 'boolean' && typeof (v as QuickState).features === 'object';
 
-/** Popup: sends a request to the tab's content script; null if it doesn't answer (no YouTube page). */
+/**
+ * Popup: how many players the tab shows, YouTube itself or embedded in another website.
+ * Counted by their pages' addresses: an embedded player that is being replaced (YouTube or
+ * Firefox load it anew) shows up twice for a moment, with different frame ids.
+ */
+export async function countPlayers(tabId: number): Promise<number> {
+  const players = new Set<string>();
+  const listener = (message: unknown, sender: { id?: string; tab?: { id?: number }; url?: string }) => {
+    if (sender.id !== browser.runtime.id || sender.tab?.id !== tabId || !isMessage(message, QUICK_PLAYER_MESSAGE)) return;
+    players.add(sender.url ?? '');
+  };
+  browser.runtime.onMessage.addListener(listener);
+  try {
+    // Resolves once every frame's content script handled it (rejects if there is none).
+    await browser.tabs.sendMessage(tabId, { type: QUICK_PROBE_MESSAGE }).catch(() => {});
+    await new Promise((r) => setTimeout(r, PROBE_GRACE_MS));
+  } finally {
+    browser.runtime.onMessage.removeListener(listener);
+  }
+  return players.size;
+}
+
+/**
+ * Popup: sends a request to the tab's player; null if none answers. Goes to every frame and
+ * only the one with the player answers: frame ids are no lasting address (see `countPlayers`).
+ */
 export async function queryTab(tabId: number, request: QuickRequest = {}): Promise<QuickState | null> {
   try {
-    const answer: unknown = await browser.tabs.sendMessage(tabId, { type: QUICK_MESSAGE, ...request }, { frameId: 0 });
+    const answer: unknown = await browser.tabs.sendMessage(tabId, { type: QUICK_MESSAGE, ...request });
     return isQuickState(answer) ? answer : null;
   } catch {
     return null;
   }
 }
 
-/** Popup: calls `onChange` when the content script of `tabId` reports a change. */
+/** Popup: calls `onChange` when a content script in `tabId` (any frame) reports a change. */
 export function onQuickChanged(tabId: () => number | undefined, onChange: () => void): void {
   browser.runtime.onMessage.addListener((message: unknown, sender) => {
     if (sender.id === browser.runtime.id && isMessage(message, QUICK_CHANGED_MESSAGE) && sender.tab?.id === tabId()) {
