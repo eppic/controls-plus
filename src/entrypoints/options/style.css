@@ -159,13 +159,6 @@ fieldset:disabled { opacity: 0.5; }
   white-space: nowrap;
 }
 .hotkey-key.unset { font-family: inherit; color: var(--text-secondary); }
-/* Default key displaced by one the user set: struck through in yellow until it is free again. */
-.hotkey-key.displaced {
-  color: var(--caution-text);
-  text-decoration: line-through;
-  text-decoration-color: var(--caution-icon);
-  text-decoration-thickness: 2px;
-}
 .hotkey-key.capturing { background: var(--accent-strong); color: var(--accent-text) !important; }
 .hotkey-key.capturing + .clear { display: none; }
 .hotkey-field .icon-button { flex: none; width: 28px; height: 28px; }

@@ -285,13 +285,6 @@ const uniqueModifiers = (list: WheelModifier[]) => [...new Set(list)].filter((m)
 export function normalizeSettings(raw: unknown): Settings {
   const s = mergeTyped(DEFAULT_SETTINGS, raw);
   const d = DEFAULT_SETTINGS;
-  // Renamed in 0.1: 'keep' kept the speed within the tab.
-  if ((s.speed.onNewVideo as string) === 'keep') s.speed.onNewVideo = 'tab';
-  // Up to 0.3 the default speed was always in use: keep one other than 1× that the user had set.
-  const rawSpeed = isPlainObject(raw) && isPlainObject(raw.speed) ? raw.speed : {};
-  if (typeof rawSpeed.customDefault !== 'boolean' && typeof rawSpeed.defaultSpeed === 'number' && rawSpeed.defaultSpeed !== 1) {
-    s.speed.customDefault = true;
-  }
   // Not merged with the defaults: the keymap's keys are ids, not known in advance.
   s.hotkeys = { keys: normalizeKeymap(isPlainObject(raw) ? raw.hotkeys : undefined) };
   s.speed.wheelModifiers = uniqueModifiers(s.speed.wheelModifiers);

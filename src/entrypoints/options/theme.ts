@@ -1,6 +1,5 @@
-import { applyPageTheme, onSystemAccentChange } from '@/features/theme/page-theme';
-import { contrastIssues } from '@/features/theme/palette';
-import { fitAccent, readSystemAccent, toHex } from '@/shared/color';
+import { applyPageTheme } from '@/features/theme/page-theme';
+import { contrastIssues, readableAccent } from '@/features/theme/palette';
 import { el } from '@/shared/dom';
 import { t } from '@/shared/i18n';
 import { findTheme, MAX_USER_THEMES, type Settings, type ThemeColors, type UserTheme } from '@/shared/settings/schema';
@@ -85,17 +84,6 @@ export function setupTheme(state: SettingsState): void {
       'themeContrastWarning',
       issues.map((k) => t(COLOR_LABELS[k])).join(', '),
     );
-
-    const system = readSystemAccent();
-    const swatch = $('system-accent-swatch');
-    swatch.hidden = !system;
-    $('system-accent-unavailable').hidden = !!system;
-    if (system) {
-      const hex = toHex(fitAccent(system));
-      swatch.style.background = hex;
-      swatch.title = t('themeSystemAccentInUse', hex);
-      swatch.setAttribute('aria-label', swatch.title);
-    }
     applyPageTheme(s);
   };
 
@@ -132,7 +120,8 @@ export function setupTheme(state: SettingsState): void {
   });
   css.addEventListener('change', () => clearTimeout(cssTimer));
 
-  onSystemAccentChange(() => refresh(state.get()));
+  // The system's accent color as YouTube gets it; CSS keeps it up to date.
+  $('system-accent-swatch').style.background = readableAccent('AccentColor');
   state.subscribe(refresh);
   refresh(state.get());
 }

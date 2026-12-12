@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { activeBindings, blockedKeys, hotkeyEntries, shortcutLabel } from '@/shared/hotkeys/bindings';
 import { HotkeyDispatcher, type HotkeyBinding, isSentToYouTube, pressForYouTube } from '@/shared/hotkeys/dispatcher';
 import { formatHotkey, hotkeyFromEvent, plainKey, sameHotkey } from '@/shared/hotkeys/hotkey';
-import { assignHotkey, HOTKEY_DEFS, type Keymap, resetHotkey, resolveKeys } from '@/shared/hotkeys/keymap';
+import { assignHotkey, HOTKEY_DEFS, type Keymap, resetHotkey } from '@/shared/hotkeys/keymap';
 import { YOUTUBE_SHORTCUTS } from '@/shared/hotkeys/youtube-shortcuts';
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings/schema';
 
@@ -17,6 +17,7 @@ const settings = (keys: Keymap = {}, mutate?: (s: Settings) => void) => {
   return s;
 };
 const entry = (s: Settings, id: string) => hotkeyEntries(s).find((e) => e.id === id)!;
+const keyIn = (keys: Keymap, id: string) => entry(settings(keys), id).hotkey;
 
 describe('hotkeyFromEvent', () => {
   it('ignores lone modifiers', () => {
@@ -79,41 +80,32 @@ describe('assigning keys', () => {
     assignHotkey(keys, 'volume.mono', null);
     expect(keys).toEqual({});
   });
-  it('a default key is only displaced: it comes back once the key is free (your example: mono on F)', () => {
+  it('a default key is taken for good: the other one has none, also once the key is free (mono on F)', () => {
     const keys: Keymap = {};
-    expect(assignHotkey(keys, 'volume.mono', h('f'))).toEqual([]);
-    expect(keys).toEqual({ 'volume.mono': h('f') });
-    expect(resolveKeys(keys).get('youtube.f')).toEqual({ hotkey: null, changed: false, displacedBy: 'volume.mono' });
-    resetHotkey(keys, 'volume.mono');
-    expect(keys).toEqual({});
-    expect(resolveKeys(keys).get('youtube.f')).toEqual({ hotkey: h('f'), changed: false });
-  });
-  it('a key the user set elsewhere stays there when the other one moves on', () => {
-    const keys: Keymap = {};
-    assignHotkey(keys, 'volume.mono', h('f'));
-    assignHotkey(keys, 'youtube.f', h('g'));
-    assignHotkey(keys, 'volume.mono', h('q'));
-    expect(keys).toEqual({ 'volume.mono': h('q'), 'youtube.f': h('g') });
-    expect(resolveKeys(keys).get('youtube.f')!.hotkey).toEqual(h('g'));
+    expect(assignHotkey(keys, 'volume.mono', h('f'))).toEqual(['youtube.f']);
+    expect(keys).toEqual({ 'volume.mono': h('f'), 'youtube.f': null });
+    expect(resetHotkey(keys, 'volume.mono')).toEqual([]);
+    expect(keys).toEqual({ 'youtube.f': null });
+    expect(keyIn(keys, 'youtube.f')).toBeNull();
   });
   it('a key the user had set elsewhere moves: the other one has none, reset gives it its default', () => {
     const keys: Keymap = { 'speed.toggle': h('q') };
     expect(assignHotkey(keys, 'volume.mono', h('q'))).toEqual(['speed.toggle']);
     expect(keys).toEqual({ 'volume.mono': h('q'), 'speed.toggle': null });
-    resetHotkey(keys, 'speed.toggle');
-    expect(resolveKeys(keys).get('speed.toggle')!.hotkey).toEqual(h('r'));
+    expect(resetHotkey(keys, 'speed.toggle')).toEqual([]);
+    expect(keyIn(keys, 'speed.toggle')).toEqual(h('r'));
   });
-  it('a reset default key is displaced if the user gave it to another one', () => {
+  it('reset takes the default key back from whoever has it now', () => {
     const keys: Keymap = { 'speed.toggle': h('q'), 'volume.mono': h('r') };
-    resetHotkey(keys, 'speed.toggle');
-    expect(keys).toEqual({ 'volume.mono': h('r') });
-    expect(resolveKeys(keys).get('speed.toggle')).toEqual({ hotkey: null, changed: false, displacedBy: 'volume.mono' });
+    expect(resetHotkey(keys, 'speed.toggle')).toEqual(['volume.mono']);
+    expect(keys).toEqual({});
+    expect(keyIn(keys, 'speed.toggle')).toEqual(h('r'));
   });
   it('putting one on its own default key takes it back from whoever the user gave it', () => {
-    const keys: Keymap = { 'volume.mono': h('f') };
+    const keys: Keymap = { 'volume.mono': h('f'), 'youtube.f': null };
     expect(assignHotkey(keys, 'youtube.f', h('f'))).toEqual(['volume.mono']);
     expect(keys).toEqual({});
-    expect(resolveKeys(keys).get('youtube.f')!.hotkey).toEqual(h('f'));
+    expect(keyIn(keys, 'youtube.f')).toEqual(h('f'));
   });
   it('removing a key takes nothing from others', () => {
     const keys: Keymap = {};
@@ -141,20 +133,20 @@ describe('keys in effect', () => {
     expect(blockedKeys(settings({ 'youtube.j': h('q'), 'youtube.5': null, 'speed.increase': null }))).toEqual([plainKey('j'), plainKey('5')]);
     expect(blockedKeys(settings())).toEqual([]);
   });
-  it('entries tell the key, what is changed or displaced, and a switched-off feature', () => {
-    const s = settings({ 'speed.default': h('k') }, (x) => (x.speed.enabled = false));
+  it('entries tell the key, what is changed, and a switched-off feature', () => {
+    const s = settings({ 'speed.default': h('k'), 'youtube.k': null }, (x) => (x.speed.enabled = false));
     expect(entry(s, 'speed.default')).toMatchObject({ hotkey: h('k'), changed: true, atDefault: false, featureOff: { id: 'speed' } });
-    expect(entry(s, 'speed.default').displaces?.id).toBe('youtube.k');
-    expect(entry(s, 'youtube.k')).toMatchObject({ hotkey: null, changed: false, atDefault: false, featureOff: undefined });
-    expect(entry(s, 'youtube.k').displacedBy?.id).toBe('speed.default');
-    expect(entry(s, 'youtube.j')).toMatchObject({ hotkey: h('j'), changed: false, atDefault: true, displacedBy: undefined });
+    expect(entry(s, 'youtube.k')).toMatchObject({ hotkey: null, changed: true, atDefault: false, featureOff: undefined });
+    expect(entry(s, 'youtube.j')).toMatchObject({ hotkey: h('j'), changed: false, atDefault: true });
     expect(entry(s, 'volume.mono')).toMatchObject({ hotkey: null, changed: false, atDefault: false });
     // The feature is off: its key does nothing, but K still belongs to it, not to YouTube.
     expect(activeBindings(s).map((b) => b.action)).toEqual([]);
     expect(blockedKeys(s)).toEqual([plainKey('k')]);
   });
-  it('a displaced YouTube key goes to the action that has it', () => {
-    const s = settings({ 'volume.mono': h('f') });
+  it("a YouTube key taken by an action goes to that action, not to YouTube", () => {
+    const keys: Keymap = {};
+    assignHotkey(keys, 'volume.mono', h('f'));
+    const s = settings(keys);
     expect(activeBindings(s)).toContainEqual({ action: 'volume.mono', hotkey: h('f') });
     expect(activeBindings(s).map((b) => b.action)).not.toContain('youtube.f');
     expect(blockedKeys(s)).toEqual([plainKey('f')]);

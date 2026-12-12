@@ -1,5 +1,4 @@
 import { browser } from 'wxt/browser';
-import { readSystemAccent, type Rgb } from '@/shared/color';
 import type { Settings } from '@/shared/settings/schema';
 import { loadSettings, watchSettings } from '@/shared/settings/store';
 import { resolveTheme, themeVariablesCss, type ThemeState } from './palette';
@@ -73,9 +72,7 @@ export async function startTheme(signal: AbortSignal): Promise<void> {
 
   const [settings, cache] = await Promise.all([loadSettings(), loadCache()]);
   if (signal.aborted) return;
-  let current: Settings = settings;
-  let systemAccent: Rgb | null = readSystemAccent();
-  let state: ThemeState = resolveTheme(current, systemAccent);
+  let state: ThemeState = resolveTheme(settings);
 
   const render = () => {
     if (state.mode === 'off') {
@@ -135,13 +132,13 @@ export async function startTheme(signal: AbortSignal): Promise<void> {
     scanTimer = window.setTimeout(scan, SCAN_DELAY_MS);
   };
 
-  const update = () => {
-    state = resolveTheme(current, systemAccent);
+  const update = (s: Settings) => {
+    state = resolveTheme(s);
     render();
     scan();
   };
 
-  update();
+  update(settings);
   // Last in the document, so our rules win over YouTube's at equal specificity.
   document.addEventListener('DOMContentLoaded', () => style.isConnected && document.documentElement.append(style), { signal });
 
@@ -154,22 +151,7 @@ export async function startTheme(signal: AbortSignal): Promise<void> {
   document.addEventListener('yt-navigate-finish', scheduleScan, { signal });
   window.addEventListener('load', () => LATE_SCANS_MS.forEach((ms) => setTimeout(scan, ms)), { once: true, signal });
 
-  // The system accent color can change while YouTube is open.
-  window.addEventListener(
-    'focus',
-    () => {
-      const next = readSystemAccent();
-      if (next?.r === systemAccent?.r && next?.g === systemAccent?.g && next?.b === systemAccent?.b) return;
-      systemAccent = next;
-      update();
-    },
-    { signal },
-  );
-
-  const unwatch = watchSettings((s) => {
-    current = s;
-    update();
-  });
+  const unwatch = watchSettings(update);
 
   signal.addEventListener('abort', () => {
     observer.disconnect();

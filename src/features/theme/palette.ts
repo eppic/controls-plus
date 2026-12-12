@@ -1,17 +1,17 @@
-import { contrast, fitAccent, luminance, parseColor, toHex, type Rgb } from '@/shared/color';
+import { contrast, luminance, parseColor } from '@/shared/color';
 import { findTheme, type Settings, type ThemeColors } from '@/shared/settings/schema';
 
 /**
  * What gets applied to YouTube:
  * - `off`: nothing.
- * - `accent`: only YouTube's red is replaced (by the system's accent color).
+ * - `accent`: only YouTube's red is replaced (by the system's accent color, CSS `AccentColor`).
  * - `theme`: a theme recolors the whole site.
  * - `css`: the user's own CSS, as it is.
  */
 export interface ThemeState {
   mode: 'off' | 'accent' | 'theme' | 'css';
-  /** Replaces YouTube's red, in `accent` and `theme` mode. */
-  accent: Rgb | null;
+  /** Replaces YouTube's red, in `accent` and `theme` mode: any CSS color. */
+  accent: string | null;
   /** Set in `theme` mode. */
   colors: ThemeColors | null;
   /** Set in `css` mode. */
@@ -20,14 +20,23 @@ export interface ThemeState {
 
 const OFF: ThemeState = { mode: 'off', accent: null, colors: null, css: '' };
 
-/** What to apply, given the settings and the system's accent color (null if unknown). */
-export function resolveTheme(s: Settings, systemAccent: Rgb | null): ThemeState {
+/**
+ * `color` moved into a lightness range where it stands out on light and dark backgrounds alike
+ * (roughly 3:1 against white and YouTube's near-black), keeping its hue.
+ */
+export const readableAccent = (color: string) => `oklch(from ${color} clamp(0.55, l, 0.65) c h)`;
+
+/** A darker shade of `color` that carries white text. */
+export const accentForWhiteText = (color: string, darker = 0) => `oklch(from ${color} calc(min(l, 0.5) - ${darker}) c h)`;
+
+/** What to apply, given the settings. */
+export function resolveTheme(s: Settings): ThemeState {
   switch (s.theme.mode) {
     case 'accent':
-      return systemAccent ? { ...OFF, mode: 'accent', accent: fitAccent(systemAccent) } : OFF;
+      return { ...OFF, mode: 'accent', accent: readableAccent('AccentColor') };
     case 'custom': {
       const colors = findTheme(s, s.theme.selected);
-      return colors ? { ...OFF, mode: 'theme', accent: parseColor(colors.accent), colors } : OFF;
+      return colors ? { ...OFF, mode: 'theme', accent: colors.accent, colors } : OFF;
     }
     case 'css':
       return s.theme.css.trim() ? { ...OFF, mode: 'css', css: s.theme.css } : OFF;
@@ -55,9 +64,9 @@ export type ThemeVar = keyof typeof THEME_VARS;
 export function themeVariablesCss(state: ThemeState): string {
   if (!state.accent) return '';
   const decls: string[] = [
-    `${THEME_VARS.accent}: ${toHex(state.accent)}`,
+    `${THEME_VARS.accent}: ${state.accent}`,
     // YouTube's progress bar fades from red into pink; ours from the accent into a lighter shade.
-    `${THEME_VARS.accentEnd}: color-mix(in oklab, ${toHex(state.accent)} 70%, #fff)`,
+    `${THEME_VARS.accentEnd}: color-mix(in oklab, var(${THEME_VARS.accent}) 70%, #fff)`,
   ];
   if (state.colors) {
     const c = state.colors;

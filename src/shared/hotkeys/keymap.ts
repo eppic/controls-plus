@@ -27,37 +27,16 @@ export const HOTKEY_DEFS: HotkeyDef[] = [
 const DEFS_BY_ID = new Map(HOTKEY_DEFS.map((d) => [d.id, d]));
 
 /**
- * The keys the user set, by id: a key, or null for none. Everything not in it has its default key.
- * No key is in it twice (see `assignHotkey`).
+ * The keys the user changed, by id: a key, or null for none. Everything not in it has its default key.
+ * No key is in effect twice (see `assignHotkey`).
  */
 export type Keymap = Record<string, Hotkey | null>;
 
-/** A key in effect, or why there is none. */
-export interface ResolvedKey {
-  /** null: no key, or its default key is displaced. */
-  hotkey: Hotkey | null;
-  /** The user set it (it is in the keymap). */
-  changed: boolean;
-  /** Id of the one whose key, set by the user, displaces this one's default key. */
-  displacedBy?: string;
-}
-
 const sameOrNone = (a: Hotkey | null, b: Hotkey | null) => (a && b ? sameHotkey(a, b) : a === b);
 
-/**
- * The key of every action and YouTube shortcut. Keys the user set win over default keys:
- * a default key someone else got is displaced, and comes back once it is free again.
- */
-export function resolveKeys(keys: Keymap): Map<string, ResolvedKey> {
-  const set = Object.entries(keys).filter((e): e is [string, Hotkey] => e[1] !== null);
-  return new Map(
-    HOTKEY_DEFS.map((def): [string, ResolvedKey] => {
-      if (Object.hasOwn(keys, def.id)) return [def.id, { hotkey: keys[def.id]!, changed: true }];
-      const by = def.defaultHotkey && set.find(([, h]) => sameHotkey(h, def.defaultHotkey!));
-      return [def.id, by ? { hotkey: null, changed: false, displacedBy: by[0] } : { hotkey: def.defaultHotkey, changed: false }];
-    }),
-  );
-}
+/** The key in effect for `def`: the user's, else its default. */
+export const keyOf = (keys: Keymap, def: HotkeyDef): Hotkey | null =>
+  Object.hasOwn(keys, def.id) ? keys[def.id]! : def.defaultHotkey;
 
 /** Stores the key; the default is not stored, so later changes of a default apply. */
 function setKey(keys: Keymap, def: HotkeyDef, hotkey: Hotkey | null): void {
@@ -66,22 +45,22 @@ function setKey(keys: Keymap, def: HotkeyDef, hotkey: Hotkey | null): void {
 }
 
 /**
- * Puts `id` on `hotkey` (null: no key), in place. A default key of another one is only displaced
- * (see `resolveKeys`); another one the user had set to this key has none afterwards.
- * Returns the ids of those.
+ * Puts `id` on `hotkey` (null: no key), in place. Whoever had that key, also as its default,
+ * has none afterwards. Returns the ids of those.
  */
 export function assignHotkey(keys: Keymap, id: string, hotkey: Hotkey | null): string[] {
   const def = DEFS_BY_ID.get(id);
   if (!def) return [];
-  const taken = hotkey ? Object.keys(keys).filter((other) => other !== id && sameOrNone(keys[other]!, hotkey)) : [];
-  for (const other of taken) setKey(keys, DEFS_BY_ID.get(other)!, null);
+  const taken = hotkey ? HOTKEY_DEFS.filter((other) => other.id !== id && sameOrNone(keyOf(keys, other), hotkey)) : [];
+  for (const other of taken) setKey(keys, other, null);
   setKey(keys, def, hotkey);
-  return taken;
+  return taken.map((d) => d.id);
 }
 
-/** Back to the default key; it is displaced if the user gave it to another one. */
-export function resetHotkey(keys: Keymap, id: string): void {
-  delete keys[id];
+/** Back to the default key, taking it from whoever has it now. Returns the ids of those. */
+export function resetHotkey(keys: Keymap, id: string): string[] {
+  const def = DEFS_BY_ID.get(id);
+  return def ? assignHotkey(keys, id, def.defaultHotkey) : [];
 }
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -96,35 +75,14 @@ function toHotkey(h: unknown): Hotkey | undefined {
 
 /**
  * Turns stored or imported `hotkeys` settings into a valid keymap: unknown ids and invalid keys
- * are dropped, and a key set twice stays with the later one.
- * Up to 0.3 there were own hotkeys (`custom`) and switched-off built-in ones (`disabled`):
- * an own hotkey becomes its action's key, a switched-off one has none.
+ * are dropped, and a key set twice (or set on another one's default key) stays with the later one.
  */
 export function normalizeKeymap(raw: unknown): Keymap {
   const keys: Keymap = {};
-  if (!isPlainObject(raw)) return keys;
-  const set = (id: string, value: unknown) => {
+  if (!isPlainObject(raw) || !isPlainObject(raw.keys)) return keys;
+  for (const [id, value] of Object.entries(raw.keys)) {
     const hotkey = value === null ? null : toHotkey(value);
     if (hotkey !== undefined && DEFS_BY_ID.has(id)) assignHotkey(keys, id, hotkey);
-  };
-  if (isPlainObject(raw.keys)) {
-    for (const [id, value] of Object.entries(raw.keys)) set(id, value);
-    return keys;
-  }
-  if (Array.isArray(raw.disabled)) {
-    for (const id of raw.disabled) {
-      if (id === 'youtube.digits') for (let d = 0; d <= 9; d++) set(`youtube.${d}`, null);
-      else if (typeof id === 'string') set(id, null);
-    }
-  }
-  if (Array.isArray(raw.custom)) {
-    // An action had several own hotkeys: the first one stays.
-    const done = new Set<string>();
-    for (const b of raw.custom) {
-      if (!isPlainObject(b) || typeof b.action !== 'string' || done.has(b.action) || !toHotkey(b.hotkey)) continue;
-      done.add(b.action);
-      set(b.action, b.hotkey);
-    }
   }
   return keys;
 }

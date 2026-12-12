@@ -996,8 +996,8 @@ try {
     await openYouTube();
   });
 
-  await step('own hotkey on YouTube\'s K as stored by 0.3 still wins', async () => {
-    await changeSettings((s, h) => (s.hotkeys = { custom: h, disabled: [] }), [{ action: 'speed.toggle', hotkey: hotkey('k') }]);
+  await step('own hotkey on YouTube\'s K wins over YouTube', async () => {
+    await changeSettings((s, k) => (s.hotkeys = { keys: k }), { 'speed.toggle': hotkey('k') });
     await speedTo(1.5);
     await play();
     await sleep(300);
@@ -1013,7 +1013,7 @@ try {
 
   await step('new video starts with the default speed', async () => {
     await changeSettings((s) => {
-      s.speed = { defaultSpeed: 1.5 };
+      s.speed = { customDefault: true, defaultSpeed: 1.5 };
     });
     await speedTo(2);
     await nextVideo();
@@ -1840,18 +1840,15 @@ try {
     await resetSettings();
   });
 
-  await step('YouTube\'s K for an action: displaced (struck through, notices jump), K back to YouTube after reset', async () => {
+  await step('YouTube\'s K for an action: taken (notice jumps), reset on YouTube\'s shortcut takes K back', async () => {
     await resetSettings();
     await freshOptions('#hotkeys', { width: 900, height: 600 });
     await setKeyOnPage('speed.toggle', 'k');
-    assert.deepEqual((await stored()).hotkeys, { keys: { 'speed.toggle': hotkey('k') } }, 'YouTube\'s shortcut itself unchanged');
-    const yt = await opts.evaluate((r) => {
-      const key = document.querySelector(`${r} .hotkey-key`);
-      return { text: key.textContent, line: getComputedStyle(key).textDecorationLine, note: document.querySelector(`${r} .hotkey-note`)?.textContent };
-    }, row('youtube.k'));
-    assert.deepEqual(yt, { text: 'K', line: 'line-through', note: 'Overridden by “Toggle normal speed”' });
-    const notice = await opts.evaluate((r) => document.querySelector(`${r} .hotkey-note`)?.textContent, row('speed.toggle'));
-    assert.equal(notice, 'Overrides YouTube\'s “Play / pause”');
+    assert.deepEqual((await stored()).hotkeys, { keys: { 'speed.toggle': hotkey('k'), 'youtube.k': null } });
+    const note = (r) => opts.evaluate((sel) => document.querySelector(`${sel} .hotkey-note`)?.textContent ?? null, r);
+    assert.equal(await keyOf('youtube.k'), 'No key');
+    assert.equal(await note(row('youtube.k')), null);
+    assert.equal(await note(row('speed.toggle')), 'Taken from YouTube\'s “Play / pause”, which now has no key');
 
     const inView = (r) =>
       opts.evaluate((sel) => {
@@ -1863,12 +1860,9 @@ try {
     await opts.click(`${row('speed.toggle')} .hotkey-note`);
     await sleep(800);
     assert.deepEqual(await inView(row('youtube.k')), { visible: true, flash: true });
-    await opts.screenshot({ path: path.join(SHOTS, 'hotkeys-displaced.png') });
-    await opts.click(`${row('youtube.k')} .hotkey-note`);
-    await sleep(800);
-    assert.deepEqual(await inView(row('speed.toggle')), { visible: true, flash: true });
+    await opts.screenshot({ path: path.join(SHOTS, 'hotkeys-taken.png') });
     await sleep(1500);
-    assert.equal((await inView(row('speed.toggle'))).flash, false, 'the highlight goes away');
+    assert.equal((await inView(row('youtube.k'))).flash, false, 'the highlight goes away');
 
     // K toggles the speed, YouTube does not pause.
     await page.bringToFront();
@@ -1881,11 +1875,12 @@ try {
     assert.equal(await paused(), false, 'YouTube did not pause');
 
     await freshOptions('#hotkeys');
-    await opts.click(`${row('speed.toggle')} .reset`);
+    await opts.click(`${row('youtube.k')} .reset`);
     await sleep(300);
-    assert.deepEqual((await stored()).hotkeys, { keys: {} });
-    assert.equal(await keyOf('speed.toggle'), 'R');
-    assert.equal(await opts.evaluate((r) => document.querySelector(`${r} .hotkey-key`).classList.contains('displaced'), row('youtube.k')), false);
+    assert.deepEqual((await stored()).hotkeys, { keys: { 'speed.toggle': null } });
+    assert.equal(await keyOf('youtube.k'), 'K');
+    assert.equal(await keyOf('speed.toggle'), 'No key');
+    assert.equal(await note(row('youtube.k')), 'Taken from “Toggle normal speed”, which now has no key');
     await page.bringToFront();
     await blur();
     await press('k');
@@ -2114,16 +2109,51 @@ try {
       await p.waitForSelector('#theme-list .theme-preset');
       assert.equal(await p.evaluate(() => document.querySelector('[data-shows="theme.mode=custom"]').hidden), true, 'theme card hidden while off');
 
-      // System accent: Firefox' default accent (headless) already has enough contrast, so it is used as is.
+      // Accents are made readable in CSS: lightness clamped, roughly 3:1 on white and on YouTube's dark background.
+      const contrasts = await p.evaluate((colors) => {
+        const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const lum = (c) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => {
+            const x = v / 255;
+            return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        return colors.map((c) => {
+          const l = lum(`oklch(from ${c} clamp(0.55, l, 0.65) c h)`);
+          return [c, Math.min(ratio(l, 1), ratio(l, lum('#0f0f0f')))];
+        });
+      }, ['#ffffff', '#000000', '#b3e5fc', '#ffd700', '#1a0033', '#3daee9']);
+      for (const [c, r] of contrasts) assert.ok(r >= 2.5, `${c} made readable: ${r.toFixed(2)}`);
+
+      // System accent: the settings page and YouTube use the same readable version of it.
       const accent = await p.evaluate(() => {
         const probe = document.createElement('span');
-        probe.style.color = 'AccentColor';
+        probe.style.color = 'oklch(from AccentColor clamp(0.55, l, 0.65) c h)';
         document.body.append(probe);
         return getComputedStyle(probe).color;
       });
       await mode('accent');
       assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.page-title-plus')).color), accent, 'settings page uses the accent');
-      await page.waitForFunction((a) => getComputedStyle(document.querySelector('.ytp-play-progress')).backgroundImage.includes(a), { timeout: 10000 }, accent.slice(4, -1));
+      const swatch = await p.evaluate(() => {
+        const el = document.getElementById('system-accent-swatch');
+        return { bg: getComputedStyle(el).backgroundColor, title: el.title, hidden: el.hidden };
+      });
+      assert.deepEqual(swatch, { bg: accent, title: 'Accent color in use', hidden: false });
+      await page.waitForFunction(
+        () => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--yontrols-theme-accent)';
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return getComputedStyle(document.querySelector('.ytp-play-progress')).backgroundImage.includes(c);
+        },
+        { timeout: 10000 },
+      );
       await shot('accent');
 
       // Own theme: "+" copies the selected one; built-in themes can't be edited.
@@ -2227,7 +2257,7 @@ try {
   // Only without uBlock Origin; YouTube does not show an ad every time.
   await step('ads: the speed is right after the ad', async () => {
     if (!ublockDisabled()) return console.log('     skipped: needs NO_UBLOCK=1');
-    await changeSettings((s) => (s.speed = { defaultSpeed: 1.5 }));
+    await changeSettings((s) => (s.speed = { customDefault: true, defaultSpeed: 1.5 }));
     const p = await browser.newPage();
     try {
       // A popular music video gets ads more often than the default test video.
@@ -2287,7 +2317,7 @@ try {
       await pop.waitForSelector('#features input');
       await pop.screenshot({ path: path.join(SHOTS, 'popup-dark.png') });
       // Player: "System default" follows the browser's reduced motion.
-      await p.evaluate(`browser.storage.sync.set({ 'yontrols.settings': { speed: { defaultSpeed: 4 } } })`);
+      await p.evaluate(`browser.storage.sync.set({ 'yontrols.settings': { speed: { customDefault: true, defaultSpeed: 4 } } })`);
       const yt = await b2.newPage();
       await yt.goto('https://www.youtube.com/robots.txt');
       if (!ublockDisabled()) await sleep(5000);

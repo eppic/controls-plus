@@ -3,19 +3,15 @@ import type { FeatureInfo } from '@/features/types';
 import { getPath, type Hotkey, type Settings } from '../settings/schema';
 import type { HotkeyBinding } from './dispatcher';
 import { formatHotkey, sameHotkey } from './hotkey';
-import { HOTKEY_DEFS, type HotkeyDef, resolveKeys } from './keymap';
+import { HOTKEY_DEFS, type HotkeyDef, keyOf } from './keymap';
 
 export interface HotkeyEntry extends HotkeyDef {
-  /** The key in effect; null: none, or the default key is displaced. */
+  /** The key in effect; null: none. */
   hotkey: Hotkey | null;
-  /** The user set the key (or none). */
+  /** The user changed the key (or removed it). */
   changed: boolean;
   /** Its default key is in effect. */
   atDefault: boolean;
-  /** The one the user gave this one's default key; it comes back once that one moves. */
-  displacedBy?: HotkeyDef;
-  /** The one whose default key this one's key displaces. */
-  displaces?: HotkeyDef;
   /** The feature of the action, if it is switched off: the key then does nothing. */
   featureOff?: FeatureInfo;
 }
@@ -30,18 +26,14 @@ export function disabledFeature(s: Settings, action: string): FeatureInfo | unde
 
 /** Every action and YouTube shortcut with its key, in display order. */
 export function hotkeyEntries(s: Settings): HotkeyEntry[] {
-  const resolved = resolveKeys(s.hotkeys.keys);
-  const byId = new Map(HOTKEY_DEFS.map((d) => [d.id, d]));
-  const displaces = new Map([...resolved].flatMap(([id, r]) => (r.displacedBy ? [[r.displacedBy, byId.get(id)!] as const] : [])));
+  const keys = s.hotkeys.keys;
   return HOTKEY_DEFS.map((def) => {
-    const { hotkey, changed, displacedBy } = resolved.get(def.id)!;
+    const hotkey = keyOf(keys, def);
     return {
       ...def,
       hotkey,
-      changed,
+      changed: Object.hasOwn(keys, def.id),
       atDefault: !!hotkey && !!def.defaultHotkey && sameHotkey(hotkey, def.defaultHotkey),
-      displacedBy: displacedBy ? byId.get(displacedBy) : undefined,
-      displaces: displaces.get(def.id),
       featureOff: def.source === 'controlsPlus' ? disabledFeature(s, def.id) : undefined,
     };
   });
@@ -64,8 +56,8 @@ export function shortcutLabel(s: Settings, action: string): string | null {
 }
 
 /**
- * YouTube's own keys of shortcuts that are moved, removed or displaced: YouTube must not see them.
- * A displaced one's key belongs to another action, also while that action's feature is off.
+ * YouTube's own keys of shortcuts that are moved or removed: YouTube must not see them.
+ * Such a key may belong to another action, also while that action's feature is off.
  */
 export function blockedKeys(s: Settings): Hotkey[] {
   return hotkeyEntries(s)

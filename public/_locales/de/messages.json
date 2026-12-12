@@ -176,18 +176,6 @@
   "hotkeyTakenFromYouTube": {
     "message": "Von YouTubes „$1“ übernommen, das jetzt keine Taste hat"
   },
-  "hotkeyOverrides": {
-    "message": "Überdeckt „$1“"
-  },
-  "hotkeyOverridesYouTube": {
-    "message": "Überdeckt YouTubes „$1“"
-  },
-  "hotkeyOverriddenBy": {
-    "message": "Überdeckt von „$1“"
-  },
-  "hotkeyOverriddenByYouTube": {
-    "message": "Überdeckt von YouTubes „$1“"
-  },
   "hotkeysControlsPlus": {
     "message": "Controls Plus"
   },
@@ -539,11 +527,8 @@
   "themeContrastWarning": {
     "message": "Auf dem Hintergrund schwer lesbar: $1"
   },
-  "themeSystemAccentUnavailable": {
-    "message": "Dein Browser stellt keine Akzentfarbe bereit."
-  },
   "themeSystemAccentInUse": {
-    "message": "Verwendete Akzentfarbe: $1"
+    "message": "Verwendete Akzentfarbe"
   },
   "sectionTheme": {
     "message": "Theme"

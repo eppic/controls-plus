@@ -30,33 +30,11 @@ describe('normalizeSettings', () => {
     expect(s.hotkeys.keys).toEqual({ 'volume.mono': x, 'volume.toggle': { ...x, key: 'z' }, 'youtube.k': null });
     expect(s.speed.wheelModifiers).toEqual(['ctrl']);
   });
-  it('never keeps a key set twice: the later one gets it; default keys stay untouched', () => {
+  it('never keeps a key in effect twice: the later one gets it, also from a default key', () => {
     const k = (key: string) => ({ key, ctrl: false, alt: false, shift: false, meta: false });
     const s = normalizeSettings({ hotkeys: { keys: { 'volume.mono': k('x'), 'volume.full': k('x'), 'volume.toggle': k('d') } } });
-    // volume.mono is back at its default (no key); speed.increase's D is only displaced.
-    expect(s.hotkeys.keys).toEqual({ 'volume.full': k('x'), 'volume.toggle': k('d') });
-  });
-  it('turns the own and switched-off hotkeys of 0.3 into keys', () => {
-    const k = (key: string) => ({ key, ctrl: false, alt: false, shift: false, meta: false });
-    const s = normalizeSettings({
-      hotkeys: {
-        custom: [
-          { action: 'speed.toggle', hotkey: k('k') },
-          { action: 'speed.toggle', hotkey: k('q') },
-          { action: 'volume.mono', hotkey: k('w') },
-        ],
-        disabled: ['speed.increase', 'youtube.digits', 'youtube.j'],
-      },
-    });
-    const digitsOff = Object.fromEntries(Array.from({ length: 10 }, (_, d) => [`youtube.${d}`, null]));
-    expect(s.hotkeys.keys).toEqual({
-      'speed.increase': null,
-      ...digitsOff,
-      'youtube.j': null,
-      // The own hotkey on K displaces YouTube's; only an action's first own hotkey stays.
-      'speed.toggle': k('k'),
-      'volume.mono': k('w'),
-    });
+    // volume.mono is back at its default (no key); speed.increase loses its D.
+    expect(s.hotkeys.keys).toEqual({ 'volume.full': k('x'), 'volume.toggle': k('d'), 'speed.increase': null });
   });
   it('rejects unknown enum values and step sizes', () => {
     expect(normalizeSettings({ ui: { reducedMotion: 'maybe' } }).ui.reducedMotion).toBe('system');
@@ -100,31 +78,6 @@ describe('normalizeSettings', () => {
     expect(normalizeSettings({ theme: { mode: 'neon' } }).theme.mode).toBe('off');
     expect(normalizeSettings({ player: { buttonPosition: 'left' } }).player.buttonPosition).toBe('first');
     expect(normalizeSettings({ speed: { onNewVideo: 'youtube' } }).speed.onNewVideo).toBe('default');
-  });
-  it('keeps a default speed set before it needed switching on', () => {
-    expect(normalizeSettings({ speed: { defaultSpeed: 1.5 } }).speed.customDefault).toBe(true);
-    expect(normalizeSettings({ speed: { defaultSpeed: 1 } }).speed.customDefault).toBe(false);
-    expect(normalizeSettings({ speed: { customDefault: false, defaultSpeed: 1.5 } }).speed.customDefault).toBe(false);
-    expect(normalizeSettings({ speed: {} }).speed.customDefault).toBe(false);
-  });
-  it('drops the old volume-only wheel option; the wheel over controls is on by default', () => {
-    const s = normalizeSettings({ volume: { wheelOverSlider: false } });
-    expect(s.volume).not.toHaveProperty('wheelOverSlider');
-    expect(s.input.wheelOverControls).toBe(true);
-  });
-  it('drops the old "open the menu on release" option and fixed click values; keeps the fixed-stay click mode', () => {
-    const s = normalizeSettings({
-      input: { contextMenuOnRelease: false },
-      speed: { clickMode: 'fixedStay', clickSpeed: 2 },
-      volume: { clickVolume: 50 },
-    });
-    expect(s.input).not.toHaveProperty('contextMenuOnRelease');
-    expect(s.speed).not.toHaveProperty('clickSpeed');
-    expect(s.volume).not.toHaveProperty('clickVolume');
-    expect(s.speed.clickMode).toBe('fixedStay');
-  });
-  it('migrates the old "keep" option to per-tab', () => {
-    expect(normalizeSettings({ speed: { onNewVideo: 'keep' } }).speed.onNewVideo).toBe('tab');
   });
   it('validates and clamps the volume settings', () => {
     const s = normalizeSettings({
