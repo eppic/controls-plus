@@ -577,5 +577,17 @@
   },
   "themeCssHint": {
     "message": "Anything you enter here is added to YouTube as it is, while you type. Use !important where YouTube's own rules win. Your CSS is stored on this device only and is not synced by Firefox Sync; export and import include it."
+  },
+  "popupNoVideo": {
+    "message": "Open a YouTube video in this tab to use these controls."
+  },
+  "popupBoost": {
+    "message": "Booster"
+  },
+  "volumeStereoText": {
+    "message": "STEREO"
+  },
+  "popupMonoNeedsPlay": {
+    "message": "Available once the video has played"
   }
 }

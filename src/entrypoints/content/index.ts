@@ -11,6 +11,7 @@ import { installControlsAutohide } from '@/shared/player/autohide';
 import { setPlayerButtonPosition } from '@/shared/player/buttons';
 import { getActivePlayer } from '@/shared/player/player';
 import { installSettingsMenuItem } from '@/shared/player/settings-menu-item';
+import { installQuickControls, notifyQuickChanged } from '@/shared/quick-controls';
 import type { Settings } from '@/shared/settings/schema';
 import { loadSettings, watchSettings } from '@/shared/settings/store';
 import './style.css';
@@ -46,6 +47,8 @@ export default defineContentScript({
     }));
     // After the context menu guard, so a held-back menu event only reaches it when replayed.
     installSettingsMenuItem(root.signal, () => settings.player.settingsInContextMenu);
+    // The popup's controls for the video in this tab.
+    installQuickControls(root.signal);
 
     const settingsListeners = new Set<(s: Settings) => void>();
     const running = new Map<string, AbortController>();
@@ -86,6 +89,8 @@ export default defineContentScript({
       setPlayerButtonPosition(s.player.buttonPosition);
       syncFeatures();
       for (const listener of settingsListeners) listener(s);
+      // After the features followed the settings (e.g. the booster's maximum), so an open popup sees their state.
+      notifyQuickChanged();
     });
     root.signal.addEventListener('abort', unwatch);
   },

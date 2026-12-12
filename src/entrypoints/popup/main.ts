@@ -1,13 +1,16 @@
+import { browser } from 'wxt/browser';
 import { FEATURES } from '@/features/catalog';
+import { QUICK_SECTIONS } from '@/features/quick';
 import { applyPageTheme } from '@/features/theme/page-theme';
 import { el } from '@/shared/dom';
-import { localizeDocument, setLanguage, t } from '@/shared/i18n';
-import { getPath, setPath, type Settings } from '@/shared/settings/schema';
+import { localizeDocument, setLanguage } from '@/shared/i18n';
+import { onQuickChanged, queryTab, type QuickRequest, type QuickState } from '@/shared/quick-controls';
+import { getPath, type Settings } from '@/shared/settings/schema';
 import { loadSettings, updateSettings, watchSettings } from '@/shared/settings/store';
 import { openSettings } from '@/shared/open-settings';
-import { featureIcon } from '@/shared/ui/feature-sections';
 import { renderIcons } from '@/shared/ui/icons';
 import { applyMotionClass } from '@/shared/ui/motion';
+import type { QuickCard } from '@/shared/ui/quick-ui';
 import { showSaveError } from '@/shared/ui/save-error';
 import '@/shared/ui/page.css';
 import './style.css';
@@ -17,29 +20,73 @@ setLanguage(settings.ui.language);
 localizeDocument();
 renderIcons();
 
-const list = document.getElementById('features')!;
-const switches = new Map<string, HTMLInputElement>();
+/**
+ * The tab whose video the popup controls: the active one. `?tab=<id>` picks another, for the
+ * browser test, which opens the popup as a tab of its own.
+ */
+const tabId =
+  Number(new URLSearchParams(location.search).get('tab')) ||
+  (await browser.tabs.query({ active: true, currentWindow: true }))[0]?.id;
 
-for (const feature of FEATURES) {
-  const input = el('input', { className: 'switch', attrs: { type: 'checkbox' } });
-  input.addEventListener('change', () => {
-    // Not stored: show the switch as it was again.
-    updateSettings((s) => setPath(s, feature.enabledPath, input.checked)).catch(() => {
-      refresh(settings);
-      showSaveError();
-    });
-  });
-  switches.set(feature.enabledPath, input);
-  list.append(el('li', {}, el('label', {}, featureIcon(feature.id), el('span', { text: t(feature.labelKey) }), input)));
+let quick: QuickState | null = null;
+
+interface Card {
+  featureId: string;
+  enabledPath: string;
+  section: HTMLElement;
+  body: HTMLFieldSetElement;
+  card: QuickCard;
 }
 
-const refresh = (s: Settings) => {
-  for (const [path, input] of switches) input.checked = getPath(s, path) === true;
+const render = () => {
+  const video = quick?.video === true;
+  document.getElementById('no-video')!.hidden = video;
+  for (const c of cards) {
+    // Switched off in the settings: no card.
+    c.section.hidden = getPath(settings, c.enabledPath) !== true;
+    const state = video ? (quick!.features[c.featureId] ?? null) : null;
+    c.body.disabled = state === null;
+    c.card.update(state, settings);
+  }
+};
+
+// One request at a time, so fast wheel steps arrive in order and the last answer wins.
+let queue = Promise.resolve();
+const request = (req: QuickRequest = {}) => {
+  queue = queue.then(async () => {
+    quick = tabId === undefined ? null : await queryTab(tabId, req);
+    render();
+  });
+};
+
+const cards: Card[] = QUICK_SECTIONS.flatMap((s) => {
+  const info = FEATURES.find((f) => f.id === s.featureId);
+  if (!info) return [];
+  const card = s.create({
+    run: (command, value) => quick?.video && request({ feature: s.featureId, command, value }),
+    updateSettings: (mutate) => void updateSettings(mutate).catch(showSaveError),
+    settings: () => settings,
+  });
+  const body = el('fieldset', {}, card.root);
+  const section = el('section', { className: 'card', dataset: { feature: s.featureId } }, body);
+  return [{ featureId: s.featureId, enabledPath: info.enabledPath, section, body, card }];
+});
+document.getElementById('sections')!.append(...cards.map((c) => c.section));
+
+const applySettings = (s: Settings) => {
+  settings = s;
   applyMotionClass(s.ui);
   applyPageTheme(s);
+  render();
 };
-refresh(settings);
-watchSettings((s) => refresh((settings = s)));
+applySettings(settings);
+request();
+watchSettings((s) => {
+  applySettings(s);
+  request();
+});
+// The tab's features followed a settings change (e.g. the booster's maximum).
+onQuickChanged(() => tabId, () => request());
 
 document.getElementById('open-settings')!.addEventListener('click', () => {
   void openSettings().finally(() => window.close());

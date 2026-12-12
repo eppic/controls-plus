@@ -1,6 +1,20 @@
 import { NUMBER_RANGES, type Settings } from '@/shared/settings/schema';
 import { toggleTarget } from '@/shared/toggle';
 
+/**
+ * What the popup's quick controls show. Commands: `step` (value +1 or -1), `toggle`,
+ * `mono` (value true or false).
+ */
+export interface VolumeQuickState {
+  volume: number;
+  muted: boolean;
+  /** Highest volume allowed now (see `maxVolume`). */
+  max: number;
+  mono: boolean;
+  /** False until the video played once: mono can't be switched before. */
+  monoAvailable: boolean;
+}
+
 /** YouTube's own maximum; above it the booster amplifies. */
 export const FULL_VOLUME = 100;
 /** Below this volume, fine steps change by 1. */

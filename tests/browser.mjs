@@ -1541,10 +1541,10 @@ try {
   });
 
   await step('popup renders', async () => {
-    const p = await extPage('popup.html', { width: 300, height: 220 });
-    await p.waitForSelector('#features input');
-    assert.equal(await p.evaluate(() => document.querySelector('.popup-header h1 + .hint').textContent), 'by eppic');
-    await p.screenshot({ path: path.join(SHOTS, 'popup.png') });
+    const p = await extPage('popup.html', { width: 340, height: 340 });
+    await p.waitForSelector('#sections .card');
+    assert.equal(await p.evaluate(() => document.querySelector('.popup-header .hint').textContent), 'for YouTube™ · by eppic');
+    await p.close();
   });
   // ---- Settings page, popup ----
   /** Raw stored settings (only what differs from a reset is guaranteed to be there). */
@@ -2036,25 +2036,226 @@ try {
     assert.equal(await opts.evaluate(() => document.querySelector('#speed-step').value), '0.1', 'form updated');
   });
 
-  await step('popup switch turns the feature off and on, live', async () => {
-    const pop = await extPage('popup.html', { width: 300, height: 220 });
-    await pop.waitForSelector('#features input');
-    const sw = '#features input';
-    assert.equal(await pop.evaluate((s) => document.querySelector(s).checked, sw), true);
-    await pop.click(sw);
-    await sleep(500);
-    assert.equal((await stored()).speed.enabled, false);
-    assert.equal(await page.evaluate(() => document.querySelector('.yontrols-speed-button')), null, 'button gone');
-    await pop.click(sw);
-    await sleep(500);
-    assert.equal((await stored()).speed.enabled, true);
-    // Buttons are added on the next animation frame; the popup here is a tab, so YouTube is in the background.
+  // ---- Popup quick controls. The test opens the popup as a tab of its own: `?tab=` names the YouTube tab. ----
+  const youTubeTabId = () =>
+    settingsTab.evaluate(
+      `browser.tabs.query({ url: '*://www.youtube.com/*' }).then((t) => (t.find((x) => x.url === ${JSON.stringify(page.url())}) ?? t[0])?.id)`,
+    );
+  /** Opens the popup for the YouTube tab (or for `tab`) and waits for its first answer. */
+  const openPopup = async (tab) => {
+    const p = await extPage(`popup.html?tab=${tab ?? (await youTubeTabId())}`, { width: 340, height: 340 });
+    await p.waitForSelector('#sections .card');
+    await waitFor(async () => {
+      const st = await popupState(p);
+      return st.noVideo || st.speed.value !== '–' || st.volume.value !== '–';
+    }, 'popup state');
+    return p;
+  };
+  /** What the popup shows, per card. */
+  const popupState = (p) =>
+    p.evaluate(() => {
+      const card = (c) => ({
+        hidden: c.hidden,
+        disabled: c.querySelector('fieldset').disabled,
+        value: c.querySelector('.stepper-value').textContent,
+        canDown: !c.querySelector('.stepper-remove').disabled,
+        canUp: !c.querySelector('.stepper-add').disabled,
+        needle: c.querySelector('.card-icon').style.getPropertyValue('--yontrols-needle-angle'),
+        mono: c.querySelector('.text-switch')?.getAttribute('aria-checked') ?? null,
+        boost: c.querySelector('.boost-chip')?.getAttribute('aria-pressed') ?? null,
+      });
+      return {
+        noVideo: !document.getElementById('no-video').hidden,
+        speed: card(document.querySelector('[data-feature="speed"]')),
+        volume: card(document.querySelector('[data-feature="volume"]')),
+      };
+    });
+  const popupClick = async (p, sel) => {
+    await p.click(sel);
+    await sleep(400);
+  };
+  const closePopup = async (p) => {
+    await p.close();
     await page.bringToFront();
-    await page.waitForSelector('.yontrols-speed-button', { timeout: 3000 });
+  };
+
+  await step('popup: quick controls for the video in the tab, cards like the settings page, no on/off switches', async () => {
+    await resetSettings();
+    await setYtVolume(100);
+    const p = await openPopup();
+    const st = await popupState(p);
+    assert.equal(st.noVideo, false);
+    assert.equal(st.speed.disabled || st.volume.disabled, false);
+    assert.equal(st.volume.value, '100%');
+    assert.equal(await p.$('input.switch'), null, 'no on/off switches');
+    assert.equal(await p.$('.page-logo'), null, 'no control guy');
+    await p.screenshot({ path: path.join(SHOTS, 'popup.png') });
+    await closePopup(p);
+  });
+
+  await step('popup: without a video every control is greyed out, the settings button works', async () => {
+    // The popup's own tab has no video.
+    const p = await extPage('popup.html', { width: 340, height: 340 });
+    await p.waitForSelector('#sections .card');
+    await waitFor(async () => (await popupState(p)).noVideo, 'no-video hint');
+    const st = await popupState(p);
+    assert.equal(st.speed.disabled && st.volume.disabled, true, 'cards greyed out');
+    assert.equal(await p.evaluate(() => document.getElementById('open-settings').disabled), false);
+    await p.screenshot({ path: path.join(SHOTS, 'popup-no-video.png') });
+    await closePopup(p);
+  });
+
+  await step('popup: speed − / + / click on the value / wheel over the gauge change the speed of the video', async () => {
+    await resetSettings();
+    const p = await openPopup();
+    const SPEED = '[data-feature="speed"]';
+    if ((await rate()) !== 1) await popupClick(p, `${SPEED} .stepper-value`);
+    assert.equal(await rate(), 1);
+    await popupClick(p, `${SPEED} .stepper-add`);
+    assert.equal(await rate(), 1.1);
+    assert.equal((await popupState(p)).speed.value, '1.1×');
+    await popupClick(p, `${SPEED} .stepper-remove`);
+    assert.equal(await rate(), 1);
+    for (let i = 0; i < 2; i++) {
+      await p.evaluate((sel) =>
+        document.querySelector(sel).dispatchEvent(new WheelEvent('wheel', { deltaY: -3, deltaMode: 1, bubbles: true, cancelable: true })),
+      `${SPEED} .card-icon`);
+    }
+    await sleep(400);
+    assert.equal(await rate(), 1.2, 'wheel over the gauge, no modifier');
+    const st = await popupState(p);
+    assert.equal(st.speed.value, '1.2×');
+    assert.notEqual(st.speed.needle, '0deg', 'needle follows');
+    await popupClick(p, `${SPEED} .stepper-value`);
+    assert.equal(await rate(), 1, 'click on the value toggles to 1×');
+    await popupClick(p, `${SPEED} .stepper-value`);
+    assert.equal(await rate(), 1.2, 'and back');
+    await popupClick(p, `${SPEED} .stepper-value`);
+    await closePopup(p);
+  });
+
+  await step('popup: volume − / +, + greyed out at 100% until the booster button is on (saved globally)', async () => {
+    await resetSettings();
+    await setYtVolume(90);
+    const p = await openPopup();
+    const VOL = '[data-feature="volume"]';
+    assert.equal((await popupState(p)).volume.value, '90%');
+    await popupClick(p, `${VOL} .stepper-add`);
+    await popupClick(p, `${VOL} .stepper-add`);
+    assert.equal(await volume(), 100);
+    let st = await popupState(p);
+    assert.deepEqual([st.volume.value, st.volume.canUp, st.volume.boost], ['100%', false, 'false']);
+    await popupClick(p, `${VOL} .boost-chip`);
+    assert.equal((await stored()).volume.boost, true, 'booster saved in the settings');
+    await waitFor(async () => (await popupState(p)).volume.canUp, '+ enabled with the booster');
+    await popupClick(p, `${VOL} .stepper-add`);
+    assert.equal((await popupState(p)).volume.value, '105%');
+    await waitFor(async () => (await badges()).boost, 'boost badge');
+    await popupClick(p, `${VOL} .boost-chip`);
+    assert.equal((await stored()).volume.boost, false);
+    await waitFor(async () => (await popupState(p)).volume.value === '100%', 'back to 100% without the booster');
+    st = await popupState(p);
+    assert.deepEqual([st.volume.canUp, st.volume.boost], [false, 'false']);
+    await popupClick(p, `${VOL} .stepper-remove`);
+    assert.equal(await volume(), 95);
+    await popupClick(p, `${VOL} .stepper-value`);
+    assert.equal(await volume(), 100, 'click on the value toggles to 100%');
+    await closePopup(p);
+    await resetSettings();
+  });
+
+  await step('popup: MONO/STEREO switch puts the video into mono and back', async () => {
+    await resetSettings();
+    const p = await openPopup();
+    const SWITCH = '[data-feature="volume"] .text-switch';
+    assert.equal(await p.evaluate((s) => document.querySelector(s).textContent, SWITCH), 'STEREO');
+    await popupClick(p, SWITCH);
+    await waitFor(async () => (await badges()).mono, 'MONO badge in the player');
+    assert.equal((await popupState(p)).volume.mono, 'true');
+    assert.equal(await p.evaluate((s) => document.querySelector(s).textContent, SWITCH), 'MONO');
+    await p.screenshot({ path: path.join(SHOTS, 'popup-mono.png') });
+    await popupClick(p, SWITCH);
+    await waitFor(async () => !(await badges()).mono, 'stereo again');
+    assert.equal((await popupState(p)).volume.mono, 'false');
+    await closePopup(p);
+  });
+
+  await step('popup: MONO/STEREO is greyed out until the video played once (no interaction with the page before)', async () => {
+    // Firefox allows Web Audio only after the user interacted with the page; a click in the popup doesn't count.
+    // Puppeteer's evaluate counts as interaction, so the YouTube page is only looked at through the popup until it played.
+    const b2 = await launch({ 'media.autoplay.default': 1 });
+    try {
+      if (!ublockDisabled()) await b2.installExtension(await ensureUblock());
+      await b2.installExtension(EXT);
+      const ext = await b2.newPage();
+      await ext.goto(BASE + 'options.html', { timeout: 3000 }).catch(() => {});
+      const cookiePage = await b2.newPage();
+      await cookiePage.goto('https://www.youtube.com/robots.txt');
+      if (!ublockDisabled()) await sleep(5000);
+      await cookiePage.setCookie({ name: 'SOCS', value: 'CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg', domain: '.youtube.com' });
+      await cookiePage.close();
+      const tab = await ext.evaluate(`browser.tabs.create({ url: ${JSON.stringify(VIDEO)} }).then((t) => t.id)`);
+      const SWITCH = '[data-feature="volume"] .text-switch';
+      const pop = await b2.newPage();
+      await pop.setViewport({ width: 340, height: 340 });
+      const openPop = async () => {
+        for (let i = 0; i < 30; i++) {
+          await pop.goto(`${BASE}popup.html?tab=${tab}`, { timeout: 3000 }).catch(() => {});
+          await sleep(1000);
+          if (await pop.evaluate(() => !!document.querySelector('[data-feature="volume"] fieldset:not(:disabled)')).catch(() => false)) return;
+        }
+        throw new Error('popup never controlled the video');
+      };
+      const switchState = () =>
+        pop.evaluate((s) => {
+          const b = document.querySelector(s);
+          return { disabled: b.disabled, title: b.title };
+        }, SWITCH);
+      await openPop();
+      assert.deepEqual(await switchState(), { disabled: true, title: 'Available once the video has played' });
+      await pop.screenshot({ path: path.join(SHOTS, 'popup-mono-unavailable.png') });
+
+      // The user starts the video.
+      const yt = (await b2.pages()).find((x) => x.url().startsWith(VIDEO));
+      assert.equal(await yt.evaluate(() => document.querySelector('#movie_player video').paused), true, 'video not started');
+      await yt.bringToFront();
+      // Not started, the video element isn't laid out yet: click the middle of the player.
+      const play = await yt.evaluate(() => {
+        const r = document.querySelector('#movie_player').getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+      await yt.mouse.click(play.x, play.y);
+      await yt.waitForFunction(() => !document.querySelector('#movie_player video').paused, { timeout: 5000 });
+
+      await openPop();
+      assert.equal((await switchState()).disabled, false, 'mono available once the video played');
+      await pop.click(SWITCH);
+      await sleep(500);
+      assert.equal(await pop.evaluate((s) => document.querySelector(s).getAttribute('aria-checked'), SWITCH), 'true');
+      assert.equal(await yt.evaluate(() => !!document.querySelector('#movie_player .yontrols-badge--mono.yontrols-badge--on')), true, 'mono applied');
+    } finally {
+      await b2.close().catch(() => {});
+    }
+  });
+
+  await step('popup: a feature switched off in the settings is hidden, live', async () => {
+    await resetSettings();
+    const p = await openPopup();
+    await changeSettings((s) => {
+      s.speed = { enabled: false };
+    });
+    await waitFor(async () => (await popupState(p)).speed.hidden, 'speed card hidden');
+    assert.equal((await popupState(p)).volume.hidden, false);
+    await resetSettings();
+    await waitFor(async () => {
+      const st = await popupState(p);
+      return !st.speed.hidden && !st.speed.disabled;
+    }, 'speed card back and usable');
+    await closePopup(p);
   });
 
   await step('"Open settings" in the popup opens the settings page', async () => {
-    const pop = await extPage('popup.html', { width: 300, height: 220 });
+    const pop = await extPage('popup.html', { width: 340, height: 340 });
     await pop.waitForSelector('#open-settings');
     assert.ok(await pop.$('#open-settings .button-icon svg'), 'gear icon in the button');
     assert.equal(await visibleOptions(), false);
@@ -2323,13 +2524,13 @@ try {
       await sleep(300);
       await p.screenshot({ path: path.join(SHOTS, 'hotkeys-dark.png'), clip: { x: 0, y: 0, width: 900, height: 1200 } });
       const pop = await b2.newPage();
-      await pop.setViewport({ width: 300, height: 220 });
+      await pop.setViewport({ width: 340, height: 340 });
       await pop.goto(BASE + 'popup.html', { timeout: 3000 }).catch(() => {});
-      await pop.waitForSelector('#features input');
+      await pop.waitForSelector('#sections .card');
       await pop.screenshot({ path: path.join(SHOTS, 'popup-dark.png') });
       // Player: "System default" follows the browser's reduced motion.
       await p.evaluate(`browser.storage.sync.set({ 'yontrols.settings': { speed: { customDefault: true, defaultSpeed: 4 } } })`);
-      const yt = await b2.newPage();
+      let yt = await b2.newPage();
       await yt.goto('https://www.youtube.com/robots.txt');
       if (!ublockDisabled()) await sleep(5000);
       await yt.setCookie({ name: 'SOCS', value: 'CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg', domain: '.youtube.com' });

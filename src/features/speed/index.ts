@@ -1,5 +1,5 @@
 import { shortcutLabel } from '@/shared/hotkeys/bindings';
-import { formatNumber, t } from '@/shared/i18n';
+import { t } from '@/shared/i18n';
 import { svg } from '@/shared/dom';
 import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gestures';
 import { ValueMemory, numberIn } from '@/shared/memory';
@@ -12,6 +12,7 @@ import {
   isMainVideo,
   videoOf,
 } from '@/shared/player/player';
+import { registerQuickControls } from '@/shared/quick-controls';
 import { onSystemMotionChange, reduceMotion } from '@/shared/ui/motion';
 import { hideToast, showToast } from '@/shared/ui/toast';
 import type { Feature, FeatureContext } from '../types';
@@ -24,9 +25,11 @@ import {
   clampSpeed,
   clickTarget,
   defaultSpeed,
+  formatSpeed,
   needleAngle,
   speedForNewVideo,
   stepSpeed,
+  type SpeedQuickState,
 } from './logic';
 
 const BUTTON_CLASS = 'yontrols-speed-button';
@@ -43,8 +46,6 @@ export const speedFeature: Feature = {
   isEnabled: (s) => s.speed.enabled,
   start: (ctx) => new SpeedController(ctx).start(),
 };
-
-const formatSpeed = (s: number) => `${formatNumber(s)}×`;
 
 class SpeedController {
   private desired: number;
@@ -101,6 +102,17 @@ class SpeedController {
       'speed.toggle': () => this.toggle(),
       'speed.default': () => this.setSpeed(defaultSpeed(this.ctx.settings.speed)),
     });
+    registerQuickControls(
+      speedInfo.id,
+      {
+        state: (): SpeedQuickState => ({ speed: this.desired }),
+        run: (command, value) => {
+          if (command === 'step') step(value === -1 ? -1 : 1)();
+          else if (command === 'toggle') this.toggle();
+        },
+      },
+      signal,
+    );
 
     this.ctx.onSettingsChange(() => {
       this.syncButton();

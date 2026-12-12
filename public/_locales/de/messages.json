@@ -577,5 +577,17 @@
   },
   "themeCssHint": {
     "message": "Alles, was du hier eingibst, wird schon beim Tippen unverändert in YouTube eingefügt. Nutze !important, wo YouTubes eigene Regeln gewinnen. Dein CSS wird nur auf diesem Gerät gespeichert und nicht über Firefox Sync synchronisiert; Export und Import nehmen es mit."
+  },
+  "popupNoVideo": {
+    "message": "Öffne in diesem Tab ein YouTube-Video, um diese Steuerung zu nutzen."
+  },
+  "popupBoost": {
+    "message": "Booster"
+  },
+  "volumeStereoText": {
+    "message": "STEREO"
+  },
+  "popupMonoNeedsPlay": {
+    "message": "Verfügbar, sobald das Video gelaufen ist"
   }
 }
