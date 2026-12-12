@@ -527,11 +527,8 @@
   "themeContrastWarning": {
     "message": "Hard to read on the background: $1"
   },
-  "themeSystemAccentUnavailable": {
-    "message": "Your browser does not report an accent color."
-  },
   "themeSystemAccentInUse": {
-    "message": "Accent color in use: $1"
+    "message": "Accent color in use"
   },
   "sectionTheme": {
     "message": "Theme"

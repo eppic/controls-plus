@@ -1,6 +1,5 @@
-import { darken, fitAccent, readSystemAccent, shadeForWhiteText, toHex } from '@/shared/color';
 import type { Settings, ThemeColors } from '@/shared/settings/schema';
-import { isDark, resolveTheme } from './palette';
+import { accentForWhiteText, isDark, readableAccent, resolveTheme } from './palette';
 
 const ACCENT_PROPS = ['--accent', '--accent-strong', '--accent-strong-hover'] as const;
 const COLOR_PROPS = ['color-scheme', '--bg', '--surface', '--surface-hover', '--text', '--text-secondary', '--border'] as const;
@@ -25,7 +24,7 @@ function themeProps(c: ThemeColors): Record<(typeof COLOR_PROPS)[number], string
  * it stays readable in light and dark mode.
  */
 export function applyPageTheme(s: Settings, root: HTMLElement = document.documentElement): void {
-  const { accent, colors } = resolveTheme(s, readSystemAccent());
+  const { accent, colors } = resolveTheme(s);
   if (colors) for (const [prop, value] of Object.entries(themeProps(colors))) root.style.setProperty(prop, value);
   else for (const p of COLOR_PROPS) root.style.removeProperty(p);
 
@@ -33,14 +32,8 @@ export function applyPageTheme(s: Settings, root: HTMLElement = document.documen
     for (const p of ACCENT_PROPS) root.style.removeProperty(p);
     return;
   }
-  const fitted = fitAccent(accent);
-  const strong = shadeForWhiteText(fitted);
-  root.style.setProperty('--accent', toHex(fitted));
-  root.style.setProperty('--accent-strong', toHex(strong));
-  root.style.setProperty('--accent-strong-hover', toHex(darken(strong, 0.06)));
-}
-
-/** Calls `listener` when the system's accent color may have changed (the page regains focus). */
-export function onSystemAccentChange(listener: () => void, signal?: AbortSignal): void {
-  window.addEventListener('focus', listener, { signal });
+  const fitted = readableAccent(accent);
+  root.style.setProperty('--accent', fitted);
+  root.style.setProperty('--accent-strong', accentForWhiteText(fitted));
+  root.style.setProperty('--accent-strong-hover', accentForWhiteText(fitted, 0.06));
 }

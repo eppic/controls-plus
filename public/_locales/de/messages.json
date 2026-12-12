@@ -527,11 +527,8 @@
   "themeContrastWarning": {
     "message": "Auf dem Hintergrund schwer lesbar: $1"
   },
-  "themeSystemAccentUnavailable": {
-    "message": "Dein Browser stellt keine Akzentfarbe bereit."
-  },
   "themeSystemAccentInUse": {
-    "message": "Verwendete Akzentfarbe: $1"
+    "message": "Verwendete Akzentfarbe"
   },
   "sectionTheme": {
     "message": "Theme"

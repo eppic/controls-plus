@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyPageTheme } from '@/features/theme/page-theme';
-import { contrastIssues, resolveTheme, themeVariablesCss } from '@/features/theme/palette';
+import { accentForWhiteText, contrastIssues, readableAccent, resolveTheme, themeVariablesCss } from '@/features/theme/palette';
 import { accentRule, replaceReds, TokenCollector, tokenRole, tokenScope } from '@/features/theme/remap';
-import { contrast, fitAccent, parseColor, shadeForWhiteText, toHex, type Rgb } from '@/shared/color';
+import { contrast, parseColor } from '@/shared/color';
 import { DEFAULT_SETTINGS, findTheme, MAX_USER_THEMES, normalizeSettings, type Settings } from '@/shared/settings/schema';
 import { createSettingsState } from '@/shared/settings/state';
 import { loadSettings, saveSettings } from '@/shared/settings/store';
@@ -11,7 +11,6 @@ import { bindSettings } from '@/shared/ui/bind-settings';
 
 const rgb = (s: string) => parseColor(s)!;
 const WHITE = rgb('#fff');
-const DARK = rgb('#0f0f0f');
 const settings = (mutate: (s: Settings) => void = () => {}) => {
   const s = structuredClone(DEFAULT_SETTINGS);
   mutate(s);
@@ -34,29 +33,10 @@ describe('color', () => {
     expect(contrast(WHITE, WHITE)).toBeCloseTo(1);
   });
 
-  it('keeps accents that already contrast with light and dark backgrounds', () => {
-    expect(toHex(fitAccent(rgb('#ff0033')))).toBe('#ff0033');
-    expect(toHex(fitAccent(rgb('#0060df')))).toBe('#0060df');
-  });
-
-  it.each(['#3daee9', '#ffd700', '#b3e5fc', '#1a0033', '#ffffff', '#000000'])(
-    'adjusts %s to the nearest color with enough contrast',
-    (hex) => {
-      const fitted = fitAccent(rgb(hex));
-      expect(contrast(fitted, WHITE)).toBeGreaterThanOrEqual(3);
-      expect(contrast(fitted, DARK)).toBeGreaterThanOrEqual(3);
-    },
-  );
-
-  it('keeps the hue when adjusting', () => {
-    const fitted = fitAccent(rgb('#3daee9')); // light blue
-    expect(fitted.b).toBeGreaterThan(fitted.r);
-    expect(fitted.b).toBeGreaterThan(fitted.g);
-  });
-
-  it('finds a shade that carries white text', () => {
-    const shade = shadeForWhiteText(rgb('#3daee9'));
-    expect(contrast(shade, WHITE)).toBeGreaterThanOrEqual(4.5);
+  it('adjusts accents in CSS: lightness clamped, hue and chroma kept', () => {
+    expect(readableAccent('AccentColor')).toBe('oklch(from AccentColor clamp(0.55, l, 0.65) c h)');
+    expect(accentForWhiteText('#3daee9')).toBe('oklch(from #3daee9 calc(min(l, 0.5) - 0) c h)');
+    expect(accentForWhiteText('#3daee9', 0.06)).toBe('oklch(from #3daee9 calc(min(l, 0.5) - 0.06) c h)');
   });
 });
 
@@ -134,23 +114,19 @@ const midnight = THEME_PRESETS[0]!.colors;
 const own = (id: string, colors = midnight) => ({ id, name: 'Mine', colors: { ...colors } });
 
 describe('resolveTheme', () => {
-  const blue: Rgb = rgb('#3daee9');
   it('is off by default', () => {
-    expect(resolveTheme(settings(), blue).mode).toBe('off');
-    expect(themeVariablesCss(resolveTheme(settings(), blue))).toBe('');
+    expect(resolveTheme(settings()).mode).toBe('off');
+    expect(themeVariablesCss(resolveTheme(settings()))).toBe('');
   });
-  it('uses the fitted system accent color', () => {
-    const state = resolveTheme(settings((s) => (s.theme.mode = 'accent')), blue);
+  it("uses the system's accent color, made readable in CSS", () => {
+    const state = resolveTheme(settings((s) => (s.theme.mode = 'accent')));
     expect(state.mode).toBe('accent');
-    expect(state.accent).toEqual(fitAccent(blue));
-    expect(themeVariablesCss(state)).toContain(`--yontrols-theme-accent: ${toHex(fitAccent(blue))}`);
+    expect(state.accent).toBe(readableAccent('AccentColor'));
+    expect(themeVariablesCss(state)).toContain(`--yontrols-theme-accent: ${readableAccent('AccentColor')}`);
     expect(themeVariablesCss(state)).not.toContain('--yontrols-theme-bg');
   });
-  it('stays off without a system accent color', () => {
-    expect(resolveTheme(settings((s) => (s.theme.mode = 'accent')), null).mode).toBe('off');
-  });
   it('applies the selected built-in theme', () => {
-    const css = themeVariablesCss(resolveTheme(settings((s) => (s.theme.mode = 'custom')), blue));
+    const css = themeVariablesCss(resolveTheme(settings((s) => (s.theme.mode = 'custom'))));
     expect(css).toContain(`--yontrols-theme-bg: ${midnight.background}`);
     expect(css).toContain('color-scheme: dark');
   });
@@ -161,14 +137,13 @@ describe('resolveTheme', () => {
         s.theme.themes = [own('own-1', THEME_PRESETS[4]!.colors)];
         s.theme.selected = 'own-1';
       }),
-      blue,
     );
     expect(state.colors?.background).toBe('#f7f2e8');
     expect(themeVariablesCss(state)).toContain('color-scheme: light');
   });
   it('passes own CSS on, unless empty', () => {
-    expect(resolveTheme(settings((s) => ((s.theme.mode = 'css'), (s.theme.css = 'a { b: c }'))), blue)).toMatchObject({ mode: 'css', css: 'a { b: c }' });
-    expect(resolveTheme(settings((s) => ((s.theme.mode = 'css'), (s.theme.css = '  '))), blue).mode).toBe('off');
+    expect(resolveTheme(settings((s) => ((s.theme.mode = 'css'), (s.theme.css = 'a { b: c }'))))).toMatchObject({ mode: 'css', css: 'a { b: c }' });
+    expect(resolveTheme(settings((s) => ((s.theme.mode = 'css'), (s.theme.css = '  ')))).mode).toBe('off');
   });
 });
 
@@ -275,8 +250,10 @@ describe('applyPageTheme', () => {
       s.theme.selected = 'black';
     });
     applyPageTheme(black, root);
-    expect(root.style.getPropertyValue('--accent')).toBe('#ff0033');
-    expect(contrast(rgb(root.style.getPropertyValue('--accent-strong')), WHITE)).toBeGreaterThanOrEqual(4.5);
+    const accent = readableAccent('#ff0033');
+    expect(root.style.getPropertyValue('--accent')).toBe(accent);
+    expect(root.style.getPropertyValue('--accent-strong')).toBe(accentForWhiteText(accent));
+    expect(root.style.getPropertyValue('--accent-strong-hover')).toBe(accentForWhiteText(accent, 0.06));
     applyPageTheme(settings(), root);
     expect(root.style.getPropertyValue('--accent')).toBe('');
   });

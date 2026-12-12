@@ -2109,16 +2109,51 @@ try {
       await p.waitForSelector('#theme-list .theme-preset');
       assert.equal(await p.evaluate(() => document.querySelector('[data-shows="theme.mode=custom"]').hidden), true, 'theme card hidden while off');
 
-      // System accent: Firefox' default accent (headless) already has enough contrast, so it is used as is.
+      // Accents are made readable in CSS: lightness clamped, roughly 3:1 on white and on YouTube's dark background.
+      const contrasts = await p.evaluate((colors) => {
+        const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const lum = (c) => {
+          ctx.fillStyle = c;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => {
+            const x = v / 255;
+            return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+        return colors.map((c) => {
+          const l = lum(`oklch(from ${c} clamp(0.55, l, 0.65) c h)`);
+          return [c, Math.min(ratio(l, 1), ratio(l, lum('#0f0f0f')))];
+        });
+      }, ['#ffffff', '#000000', '#b3e5fc', '#ffd700', '#1a0033', '#3daee9']);
+      for (const [c, r] of contrasts) assert.ok(r >= 2.5, `${c} made readable: ${r.toFixed(2)}`);
+
+      // System accent: the settings page and YouTube use the same readable version of it.
       const accent = await p.evaluate(() => {
         const probe = document.createElement('span');
-        probe.style.color = 'AccentColor';
+        probe.style.color = 'oklch(from AccentColor clamp(0.55, l, 0.65) c h)';
         document.body.append(probe);
         return getComputedStyle(probe).color;
       });
       await mode('accent');
       assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.page-title-plus')).color), accent, 'settings page uses the accent');
-      await page.waitForFunction((a) => getComputedStyle(document.querySelector('.ytp-play-progress')).backgroundImage.includes(a), { timeout: 10000 }, accent.slice(4, -1));
+      const swatch = await p.evaluate(() => {
+        const el = document.getElementById('system-accent-swatch');
+        return { bg: getComputedStyle(el).backgroundColor, title: el.title, hidden: el.hidden };
+      });
+      assert.deepEqual(swatch, { bg: accent, title: 'Accent color in use', hidden: false });
+      await page.waitForFunction(
+        () => {
+          const probe = document.createElement('span');
+          probe.style.color = 'var(--yontrols-theme-accent)';
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return getComputedStyle(document.querySelector('.ytp-play-progress')).backgroundImage.includes(c);
+        },
+        { timeout: 10000 },
+      );
       await shot('accent');
 
       // Own theme: "+" copies the selected one; built-in themes can't be edited.

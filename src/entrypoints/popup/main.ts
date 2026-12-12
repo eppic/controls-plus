@@ -1,5 +1,5 @@
 import { FEATURES } from '@/features/catalog';
-import { applyPageTheme, onSystemAccentChange } from '@/features/theme/page-theme';
+import { applyPageTheme } from '@/features/theme/page-theme';
 import { el } from '@/shared/dom';
 import { localizeDocument, setLanguage, t } from '@/shared/i18n';
 import { getPath, setPath, type Settings } from '@/shared/settings/schema';
@@ -40,7 +40,6 @@ const refresh = (s: Settings) => {
 };
 refresh(settings);
 watchSettings((s) => refresh((settings = s)));
-onSystemAccentChange(() => applyPageTheme(settings));
 
 document.getElementById('open-settings')!.addEventListener('click', () => {
   void openSettings().finally(() => window.close());
