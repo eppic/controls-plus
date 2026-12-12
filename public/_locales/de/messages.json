@@ -589,5 +589,20 @@
   },
   "popupMonoNeedsPlay": {
     "message": "Verfügbar, sobald das Video gelaufen ist"
+  },
+  "popupSeveralPlayers": {
+    "message": "Diese Seite hat mehrere Player. Die Schnellsteuerung funktioniert auf Seiten mit nur einem."
+  },
+  "playerEmbeds": {
+    "message": "Eingebettete Player auf anderen Websites"
+  },
+  "playerEmbedsHint": {
+    "message": "Controls Plus funktioniert auch in YouTube-Playern, die andere Websites einbetten, auch von youtube-nocookie.com."
+  },
+  "playerEmbedsNocookieMissing": {
+    "message": "Der Zugriff auf youtube-nocookie.com ist nicht erlaubt, daher bekommen von dort eingebettete Player keine Steuerung."
+  },
+  "playerEmbedsAllow": {
+    "message": "Erlauben"
   }
 }

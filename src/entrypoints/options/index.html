@@ -78,6 +78,14 @@
           </label>
           <label class="row">
             <div>
+              <span data-i18n="playerEmbeds"></span>
+              <p class="hint" data-i18n="playerEmbedsHint"></p>
+            </div>
+            <input type="checkbox" class="switch" id="embeds" data-setting="player.embeds" />
+          </label>
+          <p class="caution" id="embeds-nocookie" role="status" hidden><span class="caution-icon" data-icon="warning"></span><span class="caution-text" data-i18n="playerEmbedsNocookieMissing"></span><button type="button" id="embeds-allow" class="caution-action" data-i18n="playerEmbedsAllow"></button></p>
+          <label class="row">
+            <div>
               <span data-i18n="playerCustomHideDelay"></span>
               <p class="hint" data-i18n="playerCustomHideDelayHint"></p>
             </div>

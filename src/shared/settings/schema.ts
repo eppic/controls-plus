@@ -92,6 +92,8 @@ export interface Settings {
     settingsInContextMenu: boolean;
     /** Where our player buttons go relative to other extensions' buttons. */
     buttonPosition: PlayerButtonPosition;
+    /** Also work in YouTube players embedded in other websites (see embed.content.ts). */
+    embeds: boolean;
   };
   hotkeys: HotkeySettings;
   speed: {
@@ -157,6 +159,7 @@ export const DEFAULT_SETTINGS: Settings = {
     hideDelay: 1000,
     settingsInContextMenu: true,
     buttonPosition: 'first',
+    embeds: true,
   },
   hotkeys: {
     keys: {},

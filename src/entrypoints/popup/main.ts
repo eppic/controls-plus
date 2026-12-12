@@ -4,7 +4,7 @@ import { QUICK_SECTIONS } from '@/features/quick';
 import { applyPageTheme } from '@/features/theme/page-theme';
 import { el } from '@/shared/dom';
 import { localizeDocument, setLanguage } from '@/shared/i18n';
-import { onQuickChanged, queryTab, type QuickRequest, type QuickState } from '@/shared/quick-controls';
+import { countPlayers, onQuickChanged, queryTab, type QuickRequest, type QuickState } from '@/shared/quick-controls';
 import { getPath, type Settings } from '@/shared/settings/schema';
 import { loadSettings, updateSettings, watchSettings } from '@/shared/settings/store';
 import { openSettings } from '@/shared/open-settings';
@@ -28,6 +28,10 @@ const tabId =
   Number(new URLSearchParams(location.search).get('tab')) ||
   (await browser.tabs.query({ active: true, currentWindow: true }))[0]?.id;
 
+/** Players in the tab: YouTube itself or embedded in another website. Only a single one is controlled. */
+let players = 0;
+/** Several players (e.g. embedded in another website): too many to choose from, nothing is controlled. */
+const severalPlayers = () => players > 1;
 let quick: QuickState | null = null;
 
 interface Card {
@@ -40,7 +44,8 @@ interface Card {
 
 const render = () => {
   const video = quick?.video === true;
-  document.getElementById('no-video')!.hidden = video;
+  document.getElementById('no-video')!.hidden = video || severalPlayers();
+  document.getElementById('several-players')!.hidden = !severalPlayers();
   for (const c of cards) {
     // Switched off in the settings: no card.
     c.section.hidden = getPath(settings, c.enabledPath) !== true;
@@ -54,9 +59,16 @@ const render = () => {
 let queue = Promise.resolve();
 const request = (req: QuickRequest = {}) => {
   queue = queue.then(async () => {
-    quick = tabId === undefined ? null : await queryTab(tabId, req);
+    quick = tabId === undefined || players !== 1 ? null : await queryTab(tabId, req);
     render();
   });
+};
+/** Looks for the player again (embedded players come and go), then asks for its state. */
+const findPlayer = () => {
+  queue = queue.then(async () => {
+    players = tabId === undefined ? 0 : await countPlayers(tabId);
+  });
+  request();
 };
 
 const cards: Card[] = QUICK_SECTIONS.flatMap((s) => {
@@ -80,13 +92,13 @@ const applySettings = (s: Settings) => {
   render();
 };
 applySettings(settings);
-request();
+findPlayer();
 watchSettings((s) => {
   applySettings(s);
-  request();
+  findPlayer();
 });
-// The tab's features followed a settings change (e.g. the booster's maximum).
-onQuickChanged(() => tabId, () => request());
+// The tab's features followed a settings change (e.g. the booster's maximum), or a video started.
+onQuickChanged(() => tabId, findPlayer);
 
 document.getElementById('open-settings')!.addEventListener('click', () => {
   void openSettings().finally(() => window.close());

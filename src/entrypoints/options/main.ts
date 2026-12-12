@@ -14,6 +14,7 @@ import { applyMotionClass, onSystemMotionChange } from '@/shared/ui/motion';
 import { showSaveError } from '@/shared/ui/save-error';
 import '@/shared/ui/page.css';
 import controlGuySvg from '@@/assets/control-guy.svg?raw';
+import { setupEmbeds } from './embeds';
 import { setupHotkeys } from './hotkeys';
 import { setupTheme } from './theme';
 import './style.css';
@@ -85,6 +86,7 @@ onSystemMotionChange(renderPage);
 bindSettings(document, state);
 setupHotkeys(state);
 setupTheme(state);
+setupEmbeds(state);
 watchSettings((s) => state.replace(s));
 
 // Backup

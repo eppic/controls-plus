@@ -14,6 +14,7 @@
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { ensureUblock, ublockDisabled } from '../scripts/addons.mjs';
@@ -25,7 +26,25 @@ const MANIFEST = JSON.parse(fs.readFileSync(path.join(EXT, 'manifest.json'), 'ut
 const ID = MANIFEST.browser_specific_settings.gecko.id;
 const UUID = 'e2e00000-0000-4000-8000-000000000002';
 const BASE = `moz-extension://${UUID}/`;
-const VIDEO = `https://www.youtube.com/watch?v=${process.env.VIDEO || 'jNQXAC9IVRw'}`;
+const VIDEO_ID = process.env.VIDEO || 'jNQXAC9IVRw';
+const VIDEO = `https://www.youtube.com/watch?v=${VIDEO_ID}`;
+
+/** Another website with embedded players, served locally (YouTube's embeds need a referrer). */
+const embed = (host, query = '') =>
+  `<iframe width="640" height="360" src="https://${host}/embed/${VIDEO_ID}${query}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+const SITE_PAGES = {
+  '/one.html': embed('www.youtube.com'),
+  '/nocookie.html': embed('www.youtube-nocookie.com'),
+  // Two different players (the popup counts players by their address).
+  '/two.html': embed('www.youtube.com') + embed('www.youtube.com', '?start=1'),
+};
+const site = http.createServer((req, res) => {
+  const body = SITE_PAGES[req.url];
+  res.writeHead(body ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(body ? `<!doctype html><title>Embed test</title><h1>Another website</h1>${body}` : 'not found');
+});
+await new Promise((r) => site.listen(0, '127.0.0.1', r));
+const SITE = `http://127.0.0.1:${site.address().port}`;
 const HEADLESS = process.env.HEADLESS !== '0';
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY, 'i') : null;
 const DOWNLOADS = path.join(SHOTS, 'downloads');
@@ -59,6 +78,8 @@ const launch = (prefs = {}) =>
       'browser.download.start_downloads_in_tmp_dir': false,
       // A "Leave page?" prompt would block the whole headless browser.
       'dom.disable_beforeunload': true,
+      // Permission requests (embedded players' switch) are granted without the prompt.
+      'extensions.webextOptionalPermissionPrompts': false,
       ...prefs,
     },
   });
@@ -2047,7 +2068,7 @@ try {
     await p.waitForSelector('#sections .card');
     await waitFor(async () => {
       const st = await popupState(p);
-      return st.noVideo || st.speed.value !== '–' || st.volume.value !== '–';
+      return st.noVideo || st.severalPlayers || st.speed.value !== '–' || st.volume.value !== '–';
     }, 'popup state');
     return p;
   };
@@ -2066,6 +2087,7 @@ try {
       });
       return {
         noVideo: !document.getElementById('no-video').hidden,
+        severalPlayers: !document.getElementById('several-players').hidden,
         speed: card(document.querySelector('[data-feature="speed"]')),
         volume: card(document.querySelector('[data-feature="volume"]')),
       };
@@ -2261,6 +2283,129 @@ try {
     assert.equal(await visibleOptions(), false);
     await pop.click('#open-settings');
     await waitFor(visibleOptions, 'settings tab');
+    await page.bringToFront();
+  });
+
+  block('embedded players on other websites');
+  /*
+   * YouTube's embeds have their own control bar (not the watch page's), so our player buttons and
+   * badges don't show there; wheel, hotkeys and the popup work.
+   */
+  /** The id of the tab in front, as the popup would see it. */
+  const frontTabId = () => settingsTab.evaluate(`browser.tabs.query({ active: true }).then((t) => t[0].id)`);
+  /** What our content script in the tab answers the popup (any frame), or null if none runs. */
+  const quickAnswer = (tab) =>
+    settingsTab.evaluate(`browser.tabs.sendMessage(${tab}, { type: 'yontrols:quick' }).then((a) => a ?? null, () => null)`);
+  /** Opens a page of the local website, in front, once our content script runs in its embedded players. */
+  const openSite = async (file, players = 1) => {
+    const p = await browser.newPage();
+    await p.goto(`${SITE}/${file}`, { waitUntil: 'domcontentloaded' });
+    await p.bringToFront();
+    await waitFor(async () => p.frames().filter((f) => f.url().includes('/embed/')).length === players, 'embedded players', 20000);
+    const frames = p.frames().filter((f) => f.url().includes('/embed/'));
+    const tab = await frontTabId();
+    await waitFor(async () => (await quickAnswer(tab))?.video === true, 'content script in the embedded player', 30000);
+    return { p, frames, tab };
+  };
+  const frameRate = (f) => f.evaluate(() => document.querySelector('.html5-video-player video').playbackRate);
+  const ctrlWheelIn = (f) =>
+    f.evaluate(() =>
+      document
+        .querySelector('.html5-video-player video')
+        .dispatchEvent(new WheelEvent('wheel', { deltaY: -3, deltaMode: 1, ctrlKey: true, bubbles: true, cancelable: true })),
+    );
+
+  await step('embedded player on another website: Ctrl + wheel and hotkeys work inside it', async () => {
+    await resetSettings();
+    const { p, frames } = await openSite('one.html');
+    const [f] = frames;
+    await ctrlWheelIn(f);
+    await sleep(300);
+    assert.equal(await frameRate(f), 1.1, 'Ctrl + wheel on the video');
+    // Keys reach the player while it has the focus: click into it (starts the video).
+    const box = await (await p.$('iframe')).boundingBox();
+    await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await sleep(1500);
+    await p.keyboard.press('d');
+    await sleep(300);
+    assert.equal(await frameRate(f), 1.2, 'hotkey D');
+    await p.screenshot({ path: path.join(SHOTS, 'embed.png') });
+    await p.close();
+    await page.bringToFront();
+  });
+
+  await step('embedded player from youtube-nocookie.com works too', async () => {
+    const { p, frames } = await openSite('nocookie.html');
+    assert.ok(frames[0].url().startsWith('https://www.youtube-nocookie.com/embed/'));
+    const before = await frameRate(frames[0]);
+    await ctrlWheelIn(frames[0]);
+    await sleep(300);
+    assert.equal(await frameRate(frames[0]), Math.round((before + 0.1) * 100) / 100);
+    await p.close();
+    await page.bringToFront();
+  });
+
+  await step('popup: controls the only embedded player of a website, greyed out with several', async () => {
+    await resetSettings();
+    const one = await openSite('one.html');
+    const pop = await openPopup(one.tab);
+    let st = await popupState(pop);
+    assert.equal(st.speed.disabled, false, 'controls the embedded player');
+    const before = await frameRate(one.frames[0]);
+    await popupClick(pop, '[data-feature="speed"] .stepper-add');
+    assert.equal(await frameRate(one.frames[0]), Math.round((before + 0.1) * 100) / 100);
+    await pop.screenshot({ path: path.join(SHOTS, 'popup-embed.png') });
+    await pop.close();
+    await one.p.close();
+
+    const two = await openSite('two.html', 2);
+    const pop2 = await openPopup(two.tab);
+    st = await popupState(pop2);
+    assert.equal(st.speed.disabled && st.volume.disabled, true, 'greyed out');
+    assert.equal(st.severalPlayers, true, 'several players hint');
+    assert.equal(st.noVideo, false, 'not the no-video hint');
+    await pop2.screenshot({ path: path.join(SHOTS, 'popup-several-players.png') });
+    await pop2.close();
+    await two.p.close();
+    await page.bringToFront();
+  });
+
+  await step('switching embedded players off stops them live and gives up youtube-nocookie.com; on asks for it again', async () => {
+    await resetSettings();
+    const { p, frames, tab } = await openSite('one.html');
+    const nocookieAllowed = () => settingsTab.evaluate(`browser.permissions.contains({ origins: ['*://www.youtube-nocookie.com/*'] })`);
+    assert.equal(await nocookieAllowed(), true, 'granted with the extension');
+    await freshOptions('');
+    assert.equal(await opts.evaluate(() => document.querySelector('#embeds').checked), true, 'on by default');
+    await opts.click('#embeds');
+    await sleep(800);
+    assert.equal((await stored()).player.embeds, false);
+    assert.equal(await nocookieAllowed(), false, 'permission given up');
+    assert.equal(await opts.evaluate(() => document.querySelector('#embeds-nocookie').hidden), true, 'no notice while off');
+    await waitFor(async () => (await quickAnswer(tab)) === null, 'embedded player no longer answers');
+    const rate = await frameRate(frames[0]);
+    await ctrlWheelIn(frames[0]);
+    await sleep(300);
+    assert.equal(await frameRate(frames[0]), rate, 'wheel left alone');
+
+    await opts.click('#embeds');
+    await sleep(800);
+    assert.equal((await stored()).player.embeds, true);
+    assert.equal(await nocookieAllowed(), true, 'permission asked for again');
+    assert.equal(await opts.evaluate(() => document.querySelector('#embeds-nocookie').hidden), true);
+    await waitFor(async () => (await quickAnswer(tab))?.video === true, 'embedded player back');
+    await ctrlWheelIn(frames[0]);
+    await sleep(300);
+    assert.equal(await frameRate(frames[0]), Math.round((rate + 0.1) * 100) / 100, 'wheel works again');
+
+    // Taken away in Firefox's add-on manager: the notice offers it again.
+    await settingsTab.evaluate(`browser.permissions.remove({ origins: ['*://www.youtube-nocookie.com/*'] })`);
+    await waitFor(() => opts.evaluate(() => !document.querySelector('#embeds-nocookie').hidden), 'notice');
+    const notice = await opts.evaluate(() => JSON.parse(JSON.stringify(document.querySelector('#embeds-nocookie').closest('.card').getBoundingClientRect())));
+    await opts.screenshot({ path: path.join(SHOTS, 'settings-embeds-notice.png'), clip: { x: notice.x, y: notice.y, width: notice.width, height: notice.height } });
+    await opts.click('#embeds-allow');
+    await waitFor(async () => (await nocookieAllowed()) && opts.evaluate(() => document.querySelector('#embeds-nocookie').hidden), 'allowed again');
+    await p.close();
     await page.bringToFront();
   });
 
@@ -2545,6 +2690,7 @@ try {
   });
 } finally {
   await browser?.close();
+  site.close();
 }
 
 console.log(failures ? `\n${failures} step(s) failed` : '\nall steps passed');
