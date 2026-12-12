@@ -458,10 +458,10 @@
   "volumeOnNewVideoGlobal": {
     "message": "Lautstärke global behalten"
   },
-  "volumeMonoOnRightClick": {
-    "message": "Rechtsklick auf das Lautsprecher-Symbol schaltet Mono / Stereo um"
+  "volumeMonoOnRightOrMiddleClick": {
+    "message": "Rechts- oder Mittelklick auf das Lautsprecher-Symbol schaltet Mono / Stereo um"
   },
-  "volumeMonoOnRightClickHint": {
+  "volumeMonoOnRightOrMiddleClickHint": {
     "message": "Bei Mono steht MONO neben dem Symbol; ein Klick darauf schaltet zurück auf Stereo."
   },
   "volumeMono": {
