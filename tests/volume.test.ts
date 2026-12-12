@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FullVolumeHold,
   clickTarget,
   defaultVolume,
   maxVolume,
@@ -50,6 +51,39 @@ describe('stepVolume', () => {
     expect(stepVolume(100, 1, 5, 300)).toBe(105);
     expect(stepVolume(103, -1, 5, 300)).toBe(100);
     expect(stepVolume(100, -1, 5, 300)).toBe(95);
+  });
+});
+
+describe('FullVolumeHold', () => {
+  it('stops steps up at 100% after reaching it from below, until a pause', () => {
+    const hold = new FullVolumeHold();
+    expect(hold.blocks(95, 100, 0, 400)).toBe(false);
+    expect(hold.blocks(100, 105, 100, 400)).toBe(true);
+    // Each stopped step starts the wait again.
+    expect(hold.blocks(100, 105, 450, 400)).toBe(true);
+    expect(hold.blocks(100, 105, 900, 400)).toBe(false);
+    expect(hold.blocks(105, 110, 950, 400)).toBe(false);
+  });
+  it('lets steps down and steps that start at 100% through', () => {
+    const hold = new FullVolumeHold();
+    expect(hold.blocks(95, 100, 0, 400)).toBe(false);
+    expect(hold.blocks(100, 95, 10, 400)).toBe(false);
+    expect(hold.blocks(95, 100, 20, 400)).toBe(false);
+    expect(hold.blocks(100, 95, 30, 400)).toBe(false);
+    expect(hold.blocks(95, 90, 40, 400)).toBe(false);
+    // Already at 100% (not reached by a step up): no wait.
+    expect(hold.blocks(100, 105, 50, 400)).toBe(false);
+    // Coming down from the boost to 100% doesn't arm it.
+    expect(hold.blocks(105, 100, 60, 400)).toBe(false);
+    expect(hold.blocks(100, 105, 70, 400)).toBe(false);
+  });
+  it('a held key stays at 100% until released, a new press goes on after the short wait', () => {
+    const hold = new FullVolumeHold();
+    expect(hold.blocks(95, 100, 0, 150, true)).toBe(false);
+    expect(hold.blocks(100, 105, 500, 150, true)).toBe(true);
+    expect(hold.blocks(100, 105, 530, 150, true)).toBe(true);
+    expect(hold.blocks(100, 105, 600, 150)).toBe(true);
+    expect(hold.blocks(100, 105, 800, 150)).toBe(false);
   });
 });
 

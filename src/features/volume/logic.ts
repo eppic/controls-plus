@@ -42,6 +42,30 @@ export function stepVolume(current: number, direction: number, step: number, max
   return crosses ? FULL_VOLUME : next;
 }
 
+/** How long steps up wait at 100 % before going into the boost (see `FullVolumeHold`). */
+export const FULL_HOLD_MS = { wheel: 400, key: 150 } as const;
+
+/**
+ * Stops steps up at 100 % for a moment after reaching it from below, so fast scrolling or a
+ * held key lands exactly there. Every step it stops starts the wait again: only a pause
+ * (or, for keys, a new press after releasing) goes on into the boost.
+ */
+export class FullVolumeHold {
+  private armed = false;
+  private last = -Infinity;
+
+  /** True if the step from `current` to `next` must not happen yet. `repeat`: a held key. */
+  blocks(current: number, next: number, now: number, wait: number, repeat = false): boolean {
+    if (this.armed && current === FULL_VOLUME && next > FULL_VOLUME && (repeat || now - this.last < wait)) {
+      this.last = now;
+      return true;
+    }
+    this.armed = current < FULL_VOLUME && next === FULL_VOLUME;
+    this.last = now;
+    return false;
+  }
+}
+
 /**
  * Volume for a click (modifier click, toggle hotkey), or null to do nothing.
  * The fixed modes jump to the default volume (see `defaultVolume`).
