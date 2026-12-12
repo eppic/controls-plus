@@ -1,4 +1,5 @@
 import { t } from '@/shared/i18n';
+import { playerFromNode } from '@/shared/player/player';
 
 /** YouTube's mute button and volume slider. */
 export const VOLUME_AREA = '.ytp-volume-area';
@@ -14,7 +15,7 @@ export interface BadgeState {
 }
 
 export interface BadgeHandlers {
-  /** Left click on the MONO badge (right clicks: see monoAfterRightClick). */
+  /** Left click on the MONO badge (right and middle clicks: see monoAfterRightOrMiddleClick). */
   onMonoClick: () => void;
   onMonoHover: (badge: HTMLElement, hovering: boolean) => void;
 }
@@ -58,13 +59,40 @@ export function createBadges(handlers: BadgeHandlers, signal: AbortSignal): HTML
 }
 
 /**
- * What a right click on `target` does to mono: the new state, or null to leave the click to YouTube.
+ * What a right or middle click on `target` does to mono: the new state, or null to leave the click to YouTube.
  * MONO always goes back to stereo, like a left click; the speaker icon switches only with `onSpeaker`.
  */
-export function monoAfterRightClick(target: Element, mono: boolean, onSpeaker: boolean): boolean | null {
+export function monoAfterRightOrMiddleClick(target: Element, mono: boolean, onSpeaker: boolean): boolean | null {
   if (target.closest(MONO_BADGE)) return false;
   if (onSpeaker && target.closest(MUTE_BUTTON)) return !mono;
   return null;
+}
+
+/**
+ * Right and middle clicks on the speaker icon and MONO (see monoAfterRightOrMiddleClick): calls
+ * `onMono` with the new state. Handled clicks are swallowed: no menu for the right button, and
+ * press and release of the middle one too (no autoscroll).
+ */
+export function onMonoClick(
+  signal: AbortSignal,
+  state: () => { mono: boolean; onSpeaker: boolean },
+  onMono: (mono: boolean, player: HTMLElement) => void,
+): void {
+  const handler = (e: MouseEvent) => {
+    if (e.type !== 'contextmenu' && e.button !== 1) return;
+    const target = e.target instanceof Element ? e.target : null;
+    const player = playerFromNode(target);
+    if (!player || !target) return;
+    const { mono, onSpeaker } = state();
+    const next = monoAfterRightOrMiddleClick(target, mono, onSpeaker);
+    if (next === null) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.type === 'contextmenu' || e.type === 'auxclick') onMono(next, player);
+  };
+  for (const type of ['contextmenu', 'mousedown', 'mouseup', 'auxclick'] as const) {
+    window.addEventListener(type, handler, { capture: true, signal });
+  }
 }
 
 /** Puts the badges right after the speaker icon. Returns false while the player has none. */

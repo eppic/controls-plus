@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { createBadges, monoAfterRightClick, placeBadges, updateBadges } from '@/features/volume/badges';
+import { createBadges, monoAfterRightOrMiddleClick, onMonoClick, placeBadges, updateBadges } from '@/features/volume/badges';
 
 beforeEach(() => {
   vi.spyOn(fakeBrowser.i18n, 'getMessage').mockImplementation((key: string) => `msg:${key}`);
@@ -45,15 +45,44 @@ describe('volume badges', () => {
     expect(onMonoClick).toHaveBeenCalledOnce();
   });
 
-  it('a right click on MONO goes back to stereo, on the speaker icon it switches only when enabled', () => {
+  it('a right or middle click on MONO goes back to stereo, on the speaker icon it switches only when enabled', () => {
     const { badges, player } = setup();
     placeBadges(player, badges);
     const mono = badges.querySelector('button')!;
     const icon = player.querySelector('.ytp-mute-button button')!;
-    for (const onSpeaker of [true, false]) expect(monoAfterRightClick(mono, true, onSpeaker)).toBe(false);
-    expect(monoAfterRightClick(icon, false, true)).toBe(true);
-    expect(monoAfterRightClick(icon, true, true)).toBe(false);
-    expect(monoAfterRightClick(icon, true, false)).toBeNull();
-    expect(monoAfterRightClick(player.querySelector('.ytp-volume-panel')!, true, true)).toBeNull();
+    for (const onSpeaker of [true, false]) expect(monoAfterRightOrMiddleClick(mono, true, onSpeaker)).toBe(false);
+    expect(monoAfterRightOrMiddleClick(icon, false, true)).toBe(true);
+    expect(monoAfterRightOrMiddleClick(icon, true, true)).toBe(false);
+    expect(monoAfterRightOrMiddleClick(icon, true, false)).toBeNull();
+    expect(monoAfterRightOrMiddleClick(player.querySelector('.ytp-volume-panel')!, true, true)).toBeNull();
+  });
+
+  it('middle clicks are handled like right clicks, press and release included', () => {
+    const { badges, player } = setup();
+    placeBadges(player, badges);
+    const icon = player.querySelector('.ytp-mute-button button')!;
+    const onMono = vi.fn();
+    const ac = new AbortController();
+    onMonoClick(ac.signal, () => ({ mono: false, onSpeaker: true }), onMono);
+    const fire = (target: Element, type: string, button: number) => {
+      const e = new MouseEvent(type, { bubbles: true, cancelable: true, button });
+      target.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+
+    expect(fire(icon, 'contextmenu', 2)).toBe(true);
+    expect(onMono).toHaveBeenLastCalledWith(true, player);
+    for (const type of ['mousedown', 'mouseup']) expect(fire(icon, type, 1)).toBe(true);
+    expect(onMono).toHaveBeenCalledTimes(1);
+    expect(fire(icon, 'auxclick', 1)).toBe(true);
+    expect(onMono).toHaveBeenCalledTimes(2);
+    expect(onMono).toHaveBeenLastCalledWith(true, player);
+
+    // Other buttons and places are left alone.
+    expect(fire(icon, 'mousedown', 0)).toBe(false);
+    expect(fire(icon, 'auxclick', 3)).toBe(false);
+    expect(fire(player.querySelector('.ytp-volume-panel')!, 'auxclick', 1)).toBe(false);
+    expect(onMono).toHaveBeenCalledTimes(2);
+    ac.abort();
   });
 });

@@ -1428,7 +1428,7 @@ try {
     await resetSettings();
   });
 
-  await step('mono: right click on the speaker icon switches to mono and shows MONO; left or right click on it goes back to stereo; a new video is stereo', async () => {
+  await step('mono: right or middle click on the speaker icon switches to mono and shows MONO; left, right or middle click on it goes back to stereo; a new video is stereo', async () => {
     const mute = await center('#movie_player .ytp-mute-button');
     const rightClickIcon = async () => {
       await page.mouse.move(mute.x, mute.y);
@@ -1439,7 +1439,7 @@ try {
     };
     // Switched off: YouTube's menu as usual.
     await changeSettings((s) => {
-      s.volume = { monoOnRightClick: false };
+      s.volume = { monoOnRightOrMiddleClick: false };
     });
     await showControls();
     await rightClickIcon();
@@ -1473,6 +1473,17 @@ try {
     await sleep(500);
     assert.equal((await badges()).mono, false, 'stereo after a right click on MONO');
     assert.equal(await ytMenuOpen(), false, 'no menu on MONO');
+    // A middle click works like a right click, on the icon and on MONO.
+    await showControls();
+    await page.mouse.click(mute.x, mute.y, { button: 'middle' });
+    await sleep(500);
+    assert.equal((await badges()).mono, true, 'mono after a middle click on the icon');
+    assert.equal((await toastState()).text, 'Mono audio');
+    const middleBadge = await center('#movie_player .yontrols-badge--mono button');
+    await page.mouse.click(middleBadge.x, middleBadge.y, { button: 'middle' });
+    await sleep(500);
+    assert.equal((await badges()).mono, false, 'stereo after a middle click on MONO');
+    assert.equal(await ytMenuOpen(), false, 'no menu after middle clicks');
     // Never kept for the next video, not even in a playlist.
     await showControls();
     await rightClickIcon();

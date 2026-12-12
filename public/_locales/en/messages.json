@@ -458,10 +458,10 @@
   "volumeOnNewVideoGlobal": {
     "message": "Keep volume globally"
   },
-  "volumeMonoOnRightClick": {
-    "message": "Right click on the speaker icon switches mono / stereo"
+  "volumeMonoOnRightOrMiddleClick": {
+    "message": "Right or middle click on the speaker icon switches mono / stereo"
   },
-  "volumeMonoOnRightClickHint": {
+  "volumeMonoOnRightOrMiddleClickHint": {
     "message": "While mono, MONO is shown next to the icon; click it to go back to stereo."
   },
   "volumeMono": {

@@ -9,7 +9,7 @@ import { onSystemMotionChange, reduceMotion } from '@/shared/ui/motion';
 import { hideToast, showToast } from '@/shared/ui/toast';
 import type { Feature, FeatureContext } from '../types';
 import { audioEffects } from './audio';
-import { BADGES_CLASS, MUTE_BUTTON, VOLUME_AREA, createBadges, monoAfterRightClick, placeBadges, updateBadges } from './badges';
+import { BADGES_CLASS, MUTE_BUTTON, VOLUME_AREA, createBadges, onMonoClick, placeBadges, updateBadges } from './badges';
 import { volumeInfo } from './info';
 import {
   FULL_VOLUME,
@@ -81,7 +81,11 @@ class VolumeController {
       onStep: (dir, player, onControl) => this.step(dir, player, onControl),
     });
     onPlayerModifierClick(signal, () => this.settings.wheelModifiers, (player) => this.toggle(player));
-    window.addEventListener('contextmenu', (e) => this.onContextMenu(e), capture);
+    onMonoClick(
+      signal,
+      () => ({ mono: this.mono, onSpeaker: this.settings.monoOnRightOrMiddleClick }),
+      (mono, player) => this.setMono(mono, player, true),
+    );
 
     for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) {
       window.addEventListener(type, (e) => this.onUserInput(e), passive);
@@ -207,18 +211,6 @@ class VolumeController {
     this.boosted = cur && cur.volume >= FULL_VOLUME ? pending.boosted : FULL_VOLUME;
     this.mono = pending.mono;
     this.applyEffects(pending.player);
-  }
-
-  /** Right click on MONO goes back to stereo; on YouTube's speaker icon it switches mono and stereo (optional). */
-  private onContextMenu(e: MouseEvent): void {
-    const target = e.target instanceof Element ? e.target : null;
-    const player = playerFromNode(target);
-    if (!player || !target) return;
-    const mono = monoAfterRightClick(target, this.mono, this.settings.monoOnRightClick);
-    if (mono === null) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    this.setMono(mono, player, true);
   }
 
   /** Follows changes made with YouTube's own controls. */

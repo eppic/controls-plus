@@ -127,8 +127,8 @@ export interface Settings {
     /** Allow going above 100 % (amplified with Web Audio). */
     boost: boolean;
     boostMax: number;
-    /** Right click on YouTube's speaker icon switches between mono and stereo. */
-    monoOnRightClick: boolean;
+    /** Right or middle click on YouTube's speaker icon switches between mono and stereo. */
+    monoOnRightOrMiddleClick: boolean;
   };
   theme: {
     mode: ThemeMode;
@@ -184,7 +184,7 @@ export const DEFAULT_SETTINGS: Settings = {
     wheelModifiers: ['rightButton'],
     boost: false,
     boostMax: 300,
-    monoOnRightClick: true,
+    monoOnRightOrMiddleClick: true,
   },
   theme: {
     mode: 'off',
