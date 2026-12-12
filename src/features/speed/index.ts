@@ -2,6 +2,7 @@ import { shortcutLabel } from '@/shared/hotkeys/bindings';
 import { t } from '@/shared/i18n';
 import { svg } from '@/shared/dom';
 import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gestures';
+import { STEP_HOLD_MS, StepHold } from '@/shared/input/step-hold';
 import { ValueMemory, numberIn } from '@/shared/memory';
 import { addPlayerButton, createPlayerButton } from '@/shared/player/buttons';
 import {
@@ -34,6 +35,13 @@ import {
 } from './logic';
 
 const BUTTON_CLASS = 'yontrols-speed-button';
+
+interface SetOptions {
+  toast?: boolean;
+  player?: HTMLElement;
+  /** Toast at the speed button (input on it) instead of centered near the top. */
+  atButton?: boolean;
+}
 /** A rate change this soon after using YouTube's own controls is accepted as the user's choice. */
 const YOUTUBE_INPUT_WINDOW_MS = 1500;
 /** Loop guard: give in to YouTube after this many resets within REAPPLY_WINDOW_MS. */
@@ -51,6 +59,8 @@ export const speedFeature: Feature = {
 class SpeedController {
   private desired: number;
   private lastNonNormal: number | null = null;
+  /** Steps wait at 1× before going on. */
+  private readonly normalHold = new StepHold(1);
   private videoKey: string | null = null;
   private playlistId: string | null = null;
   private reapplyTimes: number[] = [];
@@ -80,8 +90,7 @@ class SpeedController {
       modifiers: () => speed().wheelModifiers,
       input: () => this.ctx.settings.input,
       // Over the button the toast shows at the button, elsewhere in the video centered.
-      onStep: (dir, player, onControl) =>
-        this.setSpeed(stepSpeed(this.desired, dir, speed().step), { player, atButton: onControl }),
+      onStep: (dir, player, onControl) => this.step(dir, { player, atButton: onControl }),
     });
     // Modifier + left click on the video works like clicking the button.
     onPlayerModifierClick(signal, () => speed().wheelModifiers, (player) => this.toggle(player));
@@ -96,10 +105,9 @@ class SpeedController {
     );
     window.addEventListener('keydown', (e) => (e.key === '<' || e.key === '>') && this.markYouTubeInput(), capture);
 
-    const step = (dir: number) => () => this.setSpeed(stepSpeed(this.desired, dir, this.ctx.settings.speed.step));
     hotkeys.registerAll(signal, {
-      'speed.increase': step(1),
-      'speed.decrease': step(-1),
+      'speed.increase': (e) => this.step(1, {}, e),
+      'speed.decrease': (e) => this.step(-1, {}, e),
       'speed.toggle': () => this.toggle(),
       'speed.default': () => this.setSpeed(defaultSpeed(this.ctx.settings.speed)),
     });
@@ -108,7 +116,7 @@ class SpeedController {
       {
         state: (): SpeedQuickState => ({ speed: this.desired }),
         run: (command, value) => {
-          if (command === 'step') step(value === -1 ? -1 : 1)();
+          if (command === 'step') this.step(value === -1 ? -1 : 1);
           else if (command === 'toggle') this.toggle();
         },
       },
@@ -192,10 +200,15 @@ class SpeedController {
     if (target !== null) this.setSpeed(target, { player, atButton });
   }
 
-  private setSpeed(
-    speed: number,
-    { toast = true, player, atButton = false }: { toast?: boolean; player?: HTMLElement; atButton?: boolean } = {},
-  ): void {
+  /** `key`: the hotkey's event; otherwise the step comes from a wheel. */
+  private step(direction: number, options: SetOptions = {}, key?: KeyboardEvent): void {
+    const next = stepSpeed(this.desired, direction, this.ctx.settings.speed.step);
+    const wait = key ? STEP_HOLD_MS.key : STEP_HOLD_MS.wheel;
+    const held = this.normalHold.blocks(this.desired, next, performance.now(), wait, key?.repeat);
+    this.setSpeed(held ? this.desired : next, options);
+  }
+
+  private setSpeed(speed: number, { toast = true, player, atButton = false }: SetOptions = {}): void {
     this.desired = clampSpeed(speed);
     if (this.desired !== 1) this.lastNonNormal = this.desired;
     this.memory.save(this.desired);

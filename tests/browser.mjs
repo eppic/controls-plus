@@ -133,6 +133,13 @@ try {
     await page.keyboard.press(key);
     await sleep(200);
   };
+  /** The keydown of a letter key: its first one, or (`repeat`) one sent while the key is held. */
+  const keydown = (key, repeat) =>
+    page.evaluate(
+      (k, r) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: `Key${k.toUpperCase()}`, repeat: r, bubbles: true, cancelable: true })),
+      key,
+      repeat,
+    );
   const hoverButton = async () => {
     const buttonCenter = () =>
       page.evaluate(() => {
@@ -366,7 +373,10 @@ try {
     });
     await sleep(500);
     await wheelSteps('.yontrols-speed-button', 1);
-    assert.equal(await rate(), 1.15);
+    assert.equal(await rate(), 1, 'from 0.9×, crossing 1× stops there first');
+    await sleep(500); // the wait at 1×
+    await wheelSteps('.yontrols-speed-button', 1);
+    assert.equal(await rate(), 1.25);
     await clickButton();
     assert.equal(await rate(), 2);
     await clickButton();
@@ -538,6 +548,12 @@ try {
     const current = await rate();
     // Off the 0.1 grid (e.g. 1.25): a click goes back to 1× first.
     if (Math.abs(current * 10 - Math.round(current * 10)) > 1e-6) await clickButton();
+    const from = await rate();
+    if ((from - 1) * (target - 1) < 0) {
+      // Steps wait at 1× before going on.
+      await wheelSteps('.yontrols-speed-button', Math.round((1 - from) * 10));
+      await sleep(500);
+    }
     await wheelSteps('.yontrols-speed-button', Math.round((target - (await rate())) * 10));
     assert.equal(await rate(), target);
   };
@@ -651,6 +667,39 @@ try {
     assert.equal(reduce, false, 'this browser does not ask for reduced motion');
     assert.deepEqual(await motion(), { shake: 'yontrols-shake', needle: '0.15s' }, 'system follows the browser');
     await resetSettings();
+    await press('r');
+  });
+
+  await step('speed: steps wait at 1× in both directions, with the wheel and a held hotkey', async () => {
+    const VIDEO = '#movie_player video';
+    await showControls();
+    await speedTo(0.8);
+    await wheelSteps(VIDEO, 4, { ctrlKey: true });
+    assert.equal(await rate(), 1, 'wheel up waits at 1×');
+    await sleep(500);
+    await wheelSteps(VIDEO, 2, { ctrlKey: true });
+    assert.equal(await rate(), 1.2);
+    await wheelSteps(VIDEO, -4, { ctrlKey: true });
+    assert.equal(await rate(), 1, 'wheel down waits at 1×');
+    await sleep(500);
+    await wheelSteps(VIDEO, -1, { ctrlKey: true });
+    assert.equal(await rate(), 0.9);
+    // Held D: the first press, then key repeats.
+    await blur();
+    await keydown('d', false);
+    await keydown('d', true);
+    await sleep(300);
+    await keydown('d', true);
+    await sleep(200);
+    assert.equal(await rate(), 1, 'held key waits at 1×');
+    await press('d');
+    assert.equal(await rate(), 1.1, 'a new press goes on');
+    await press('s');
+    await keydown('s', true);
+    await sleep(200);
+    assert.equal(await rate(), 1, 'held key waits at 1× going down');
+    await press('s');
+    assert.equal(await rate(), 0.9);
     await press('r');
   });
 
@@ -1416,13 +1465,11 @@ try {
     await setYtVolume(90);
     await blur();
     // Held: the first press, then key repeats.
-    const keydown = (repeat) =>
-      page.evaluate((r) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'u', code: 'KeyU', repeat: r, bubbles: true, cancelable: true })), repeat);
-    await keydown(false);
-    await keydown(true);
+    await keydown('u', false);
+    await keydown('u', true);
     await sleep(300);
-    await keydown(true);
-    await keydown(true);
+    await keydown('u', true);
+    await keydown('u', true);
     await sleep(200);
     assert.equal((await toastState()).text, '100%', 'held key stays at 100%');
     await press('u');

@@ -10,6 +10,12 @@ describe('stepSpeed', () => {
     expect(stepSpeed(1.2, -1, 0.1)).toBe(1.1);
     expect(stepSpeed(0.7, 1, 0.1)).toBe(0.8);
   });
+  it('stops at 1× when crossing it', () => {
+    expect(stepSpeed(0.75, 1, 0.5)).toBe(1);
+    expect(stepSpeed(1, 1, 0.5)).toBe(1.5);
+    expect(stepSpeed(1.25, -1, 0.5)).toBe(1);
+    expect(stepSpeed(1, -1, 0.5)).toBe(0.5);
+  });
   it('clamps to 0.1–16', () => {
     expect(stepSpeed(0.1, -1, 0.1)).toBe(0.1);
     expect(stepSpeed(16, 1, 0.1)).toBe(16);
