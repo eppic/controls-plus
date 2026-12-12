@@ -13,7 +13,9 @@ import { audioEffects } from './audio';
 import { BADGES_CLASS, MUTE_BUTTON, VOLUME_AREA, createBadges, onMonoClick, placeBadges, updateBadges } from './badges';
 import { volumeInfo } from './info';
 import {
+  FULL_HOLD_MS,
   FULL_VOLUME,
+  FullVolumeHold,
   MAX_STORED_VOLUME,
   clampVolume,
   clickTarget,
@@ -53,6 +55,7 @@ class VolumeController {
   private boosted = FULL_VOLUME;
   private mono = false;
   private lastNonFull: number | null = null;
+  private readonly fullHold = new FullVolumeHold();
   private videoKey: string | null = null;
   private persistTimer = 0;
   /** Counts effect changes, so a slow start of the audio graph can't undo a later change. */
@@ -110,8 +113,8 @@ class VolumeController {
     document.addEventListener('yt-navigate-finish', () => this.checkVideo(), { signal });
 
     hotkeys.registerAll(signal, {
-      'volume.increase': () => this.step(1),
-      'volume.decrease': () => this.step(-1),
+      'volume.increase': (e) => this.step(1, undefined, false, e),
+      'volume.decrease': (e) => this.step(-1, undefined, false, e),
       'volume.toggle': () => this.toggle(),
       'volume.full': () => this.setVolume(FULL_VOLUME),
       'volume.default': () => this.setVolume(defaultVolume(this.settings)),
@@ -177,14 +180,20 @@ class VolumeController {
     };
   }
 
-  private step(direction: number, player = getActivePlayer(), atControl = false): void {
+  /** `key`: the hotkey's event; otherwise the step comes from a wheel. */
+  private step(direction: number, player = getActivePlayer(), atControl = false, key?: KeyboardEvent): void {
     if (!player) return;
     const cur = this.current(player);
     if (!cur) return;
     // Turning down a muted player keeps it muted.
     if (cur.muted && direction < 0) return this.toast(player, cur, atControl);
     const s = this.settings;
-    this.setVolume(stepVolume(cur.volume, direction, s.step, maxVolume(s), s.fineSteps), { player, atControl });
+    const next = stepVolume(cur.volume, direction, s.step, maxVolume(s), s.fineSteps);
+    const wait = key ? FULL_HOLD_MS.key : FULL_HOLD_MS.wheel;
+    if (this.fullHold.blocks(cur.volume, next, performance.now(), wait, key?.repeat)) {
+      return this.toast(player, cur, atControl);
+    }
+    this.setVolume(next, { player, atControl });
   }
 
   private toggle(player = getActivePlayer(), atControl = false): void {

@@ -1360,6 +1360,10 @@ try {
     await setYtVolume(90);
     await wheelSteps(VOLUME_AREA, 1);
     assert.equal(await volume(), 100, 'stops at 100% first');
+    // Scrolling on without a pause stays at 100%.
+    await wheelSteps(VOLUME_AREA, 3);
+    assert.equal((await toastState()).text, '100%', 'waits at 100%');
+    await sleep(500);
     await wheelSteps(VOLUME_AREA, 3);
     await sleep(800); // a failed boost falls back to 100%
     assert.equal((await toastState()).text, '160%');
@@ -1388,6 +1392,7 @@ try {
   });
 
   await step('booster: switching it off comes back to 100%', async () => {
+    await sleep(500); // the wait at 100%
     await wheelSteps(VOLUME_AREA, 2);
     await sleep(500);
     assert.equal((await toastState()).text, '140%');
@@ -1397,6 +1402,33 @@ try {
     await wheelSteps(VOLUME_AREA, 1);
     assert.equal((await toastState()).text, '100%');
     assert.equal((await badges()).boost, false, '"!" gone');
+    await resetSettings();
+  });
+
+  await step('booster: a held volume hotkey stops at 100%, a new press goes on', async () => {
+    await changeSettings(
+      (s, h) => {
+        s.hotkeys = { keys: h };
+        s.volume = { boost: true, boostMax: 200 };
+      },
+      { 'volume.increase': hotkey('u') },
+    );
+    await setYtVolume(90);
+    await blur();
+    // Held: the first press, then key repeats.
+    const keydown = (repeat) =>
+      page.evaluate((r) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'u', code: 'KeyU', repeat: r, bubbles: true, cancelable: true })), repeat);
+    await keydown(false);
+    await keydown(true);
+    await sleep(300);
+    await keydown(true);
+    await keydown(true);
+    await sleep(200);
+    assert.equal((await toastState()).text, '100%', 'held key stays at 100%');
+    await press('u');
+    assert.equal((await toastState()).text, '105%', 'a new press goes on');
+    await sleep(800); // a failed boost falls back to 100%
+    assert.equal((await badges()).boost, true, 'boosted');
     await resetSettings();
   });
 
