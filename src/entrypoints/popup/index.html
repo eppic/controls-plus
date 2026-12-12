@@ -9,11 +9,13 @@
     <header class="popup-header">
       <img src="/icon.svg" alt="" width="32" height="32" />
       <div>
-        <h1 data-i18n="extName"></h1>
-        <p class="hint" data-i18n="byAuthor"></p>
+        <h1 class="popup-title"><span data-i18n="extNameMain"></span> <span class="popup-title-plus" data-i18n="extNamePlus"></span></h1>
+        <p class="hint"><span data-i18n="extNameSuffix"></span> · <span data-i18n="byAuthor"></span></p>
       </div>
     </header>
-    <ul id="features" class="features"></ul>
+    <!-- One card per feature (see features/quick.ts), for the video in the active tab. -->
+    <p id="no-video" class="hint no-video" data-i18n="popupNoVideo" hidden></p>
+    <div id="sections"></div>
     <button type="button" id="open-settings" class="primary">
       <span class="button-icon" data-icon="settings"></span>
       <span data-i18n="openSettings"></span>

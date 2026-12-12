@@ -1,3 +1,4 @@
+import { formatNumber } from '@/shared/i18n';
 import { NUMBER_RANGES, type Settings } from '@/shared/settings/schema';
 import { toggleTarget } from '@/shared/toggle';
 
@@ -5,6 +6,13 @@ export const { min: MIN_SPEED, max: MAX_SPEED } = NUMBER_RANGES['speed.defaultSp
 /** Speed at which the gauge needle is fully right and the shake starts. */
 export const GAUGE_MAX_SPEED = 4;
 const NEEDLE_MAX_ANGLE = 85;
+
+/** What the popup's quick controls show. Commands: `step` (value +1 or -1), `toggle`. */
+export interface SpeedQuickState {
+  speed: number;
+}
+
+export const formatSpeed = (s: number) => `${formatNumber(s)}×`;
 
 export const roundSpeed = (s: number) => Math.round(s * 100) / 100;
 export const clampSpeed = (s: number) => roundSpeed(Math.min(MAX_SPEED, Math.max(MIN_SPEED, s)));

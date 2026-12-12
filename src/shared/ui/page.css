@@ -150,6 +150,49 @@ input.switch:checked::after { transform: translateX(16px); }
   transition: none !important;
 }
 
+/* Round button with just an icon (settings page and popup). */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.icon-button svg { width: 20px; height: 20px; }
+.icon-button:hover { background: var(--surface-hover); }
+
+/* Cards like on the settings page; the popup uses them too. */
+.card {
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+fieldset:disabled { opacity: 0.5; }
+
+/* Card header: icon, title and controls on the right (settings: the feature's on/off switch). */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -20px 6px;
+  padding: 0 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.card-header h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 700; }
+.card-header .card-icon { width: 28px; height: 28px; }
+
 /* Section and feature icons (Material icons, feature SVGs). */
 .card-icon {
   display: inline-flex;
@@ -162,6 +205,14 @@ input.switch:checked::after { transform: translateX(16px); }
 .card-icon .yontrols-needle {
   transform-origin: 12px 14px;
   transform: rotate(var(--yontrols-needle-angle, 0deg));
+  transition: transform 0.15s ease-out;
+}
+/* The speed gauge at 4× and above, like the player button (see content/style.css). */
+:root:not(.reduce-motion) .yontrols-shake svg { animation: yontrols-shake 0.25s linear infinite; }
+@keyframes yontrols-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(0.5px, -0.5px) rotate(-1.5deg); }
+  75% { transform: translate(-0.5px, 0.5px) rotate(1.5deg); }
 }
 
 /* Message at the bottom left, like YouTube's snackbars: inverted colors, no animation. */

@@ -5,6 +5,7 @@ import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gest
 import { ValueMemory, numberIn } from '@/shared/memory';
 import { attachToPlayers } from '@/shared/player/attach';
 import { currentVideoKey, getActivePlayer, isMainVideo, playerFromNode, videoOf } from '@/shared/player/player';
+import { notifyQuickChanged, registerQuickControls } from '@/shared/quick-controls';
 import { onSystemMotionChange, reduceMotion } from '@/shared/ui/motion';
 import { hideToast, showToast } from '@/shared/ui/toast';
 import type { Feature, FeatureContext } from '../types';
@@ -21,6 +22,7 @@ import {
   splitVolume,
   stepVolume,
   volumeForNewVideo,
+  type VolumeQuickState,
 } from './logic';
 import { type PlayerVolume, persistVolume, readVolume, writeVolume } from './youtube';
 
@@ -95,7 +97,16 @@ class VolumeController {
 
     document.addEventListener('volumechange', (e) => isMainVideo(e.target) && this.onVolumeChange(e.target), capture);
     document.addEventListener('loadedmetadata', (e) => isMainVideo(e.target) && this.checkVideo(e.target), capture);
-    document.addEventListener('play', (e) => isMainVideo(e.target) && void audioEffects.resume(), capture);
+    document.addEventListener(
+      'play',
+      (e) => {
+        if (!isMainVideo(e.target)) return;
+        void audioEffects.resume();
+        // An open popup enables mono once the video plays.
+        notifyQuickChanged();
+      },
+      capture,
+    );
     document.addEventListener('yt-navigate-finish', () => this.checkVideo(), { signal });
 
     hotkeys.registerAll(signal, {
@@ -106,6 +117,18 @@ class VolumeController {
       'volume.default': () => this.setVolume(defaultVolume(this.settings)),
       'volume.mono': () => this.setMono(!this.mono),
     });
+    registerQuickControls(
+      volumeInfo.id,
+      {
+        state: () => this.quickState(),
+        run: (command, value) => {
+          if (command === 'step') this.step(value === -1 ? -1 : 1);
+          else if (command === 'toggle') this.toggle();
+          else if (command === 'mono') return this.setMono(value === true);
+        },
+      },
+      signal,
+    );
     const removeBadges = attachToPlayers({
       id: 'volume-badges',
       create: (player) => this.createBadges(player),
@@ -137,6 +160,21 @@ class VolumeController {
     const v = readVolume(player);
     if (!v) return null;
     return { volume: v.volume >= FULL_VOLUME ? this.boosted : v.volume, muted: v.muted };
+  }
+
+  private quickState(): VolumeQuickState | null {
+    const player = getActivePlayer();
+    const cur = player && this.current(player);
+    const video = player && videoOf(player);
+    if (!cur || !video) return null;
+    return {
+      volume: cur.volume,
+      muted: cur.muted,
+      max: maxVolume(this.settings),
+      mono: this.mono,
+      // Before, the page usually had no interaction yet, which Web Audio needs; a click in the popup doesn't count.
+      monoAvailable: video.played.length > 0 || !video.paused,
+    };
   }
 
   private step(direction: number, player = getActivePlayer(), atControl = false): void {
@@ -173,21 +211,26 @@ class VolumeController {
     if (toast) this.toast(player, undefined, atControl);
   }
 
-  private setMono(mono: boolean, player = getActivePlayer(), atControl = false): void {
-    if (!player) return;
+  /** Resolves once the effects are applied (or refused, see `applyEffects`). */
+  private setMono(mono: boolean, player = getActivePlayer(), atControl = false): Promise<void> {
+    if (!player) return Promise.resolve();
     this.mono = mono;
     this.pending = null;
-    this.applyEffects(player, true);
+    const applied = this.applyEffects(player, true);
     this.toastText(player, t(mono ? 'volumeMono' : 'volumeStereo'), null, atControl);
+    return applied;
   }
 
   /** Routes the player's audio through the booster and mono mix when needed. */
-  private applyEffects(player: HTMLElement, toast = false, atControl = false): void {
+  private applyEffects(player: HTMLElement, toast = false, atControl = false): Promise<void> {
     const generation = ++this.generation;
     const video = videoOf(player);
     const effects = { gain: splitVolume(this.boosted).gain, mono: this.mono };
-    if (!video || (!audioEffects.isRouted(video) && effects.gain <= 1 && !effects.mono)) return this.updateBadges();
-    void audioEffects.apply(video, effects).then((ok) => {
+    if (!video || (!audioEffects.isRouted(video) && effects.gain <= 1 && !effects.mono)) {
+      this.updateBadges();
+      return Promise.resolve();
+    }
+    return audioEffects.apply(video, effects).then((ok) => {
       if (generation !== this.generation) return;
       if (!ok) {
         // Not allowed before any interaction with the page: stay unchanged, retry on the next one.
