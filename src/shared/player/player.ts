@@ -1,11 +1,28 @@
 /** YouTube's player root class, used on watch pages, Shorts and embeds. */
 export const PLAYER_SELECTOR = '.html5-video-player';
+/**
+ * YouTube's newer embedded player puts its controls in an overlay next to the player element,
+ * not inside it. An embed holds a single player, so the overlay belongs to that one.
+ */
+const EMBED_CONTROLS = '.ytPlayerControlsContainerHost';
 
 const isVisible = (el: Element) => el.getClientRects().length > 0;
 
 /** The player the given node belongs to, if any. */
 export function playerFromNode(node: EventTarget | null): HTMLElement | null {
   return node instanceof Element ? node.closest<HTMLElement>(PLAYER_SELECTOR) : null;
+}
+
+/** The player that mouse input on this node acts on: the one the node is in, or the embed's player for its controls overlay. */
+export function playerForInput(node: EventTarget | null): HTMLElement | null {
+  const player = playerFromNode(node);
+  if (player || !(node instanceof Element) || !node.closest(EMBED_CONTROLS)) return player;
+  return document.querySelector<HTMLElement>(PLAYER_SELECTOR);
+}
+
+/** Where the player's controls are: in the player, or in the overlay of the newer embedded player. */
+export function controlsOf(player: HTMLElement): HTMLElement {
+  return player.ownerDocument.querySelector<HTMLElement>(EMBED_CONTROLS) ?? player;
 }
 
 export function videoOf(player: Element): HTMLVideoElement | null {

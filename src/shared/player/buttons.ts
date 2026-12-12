@@ -1,5 +1,5 @@
 import type { PlayerButtonPosition } from '../settings/schema';
-import { PLAYER_SELECTOR } from './player';
+import { PLAYER_SELECTOR, controlsOf } from './player';
 import { checkPlayersSoon, onPlayersChanged } from './watch';
 
 export interface PlayerButtonSpec {
@@ -14,6 +14,11 @@ const CONTAINER_CLASS = 'yontrols-controls';
 const NATIVE_CONTROL =
   '.ytp-autonav-toggle-button, .ytp-subtitles-button, .ytp-settings-button, .ytp-miniplayer-button, ' +
   '.ytp-pip-button, .ytp-size-button, .ytp-remote-button, .ytp-fullscreen-button';
+/** Right side of the control bar in YouTube's newer embedded player, and its fullscreen button. */
+const EMBED_RIGHT = '.player-controls-bottom-right';
+const EMBED_FULLSCREEN = '.ytwPlayerBottomControlsFullscreenButtonWrapper';
+/** Where buttons go in any layout: the classic right controls or the embed bar's right side. */
+const RIGHT_CONTROLS = `.ytp-right-controls, ${EMBED_RIGHT}`;
 /** Moves of one container within MOVE_WINDOW_MS before we stop fighting another extension over the spot. */
 const MAX_MOVES = 10;
 const MOVE_WINDOW_MS = 2000;
@@ -28,6 +33,7 @@ let stopWatching: (() => void) | null = null;
  * Other extensions (SponsorBlock, Enhancer for YouTube) put theirs at the start of `.ytp-right-controls`.
  * - `first`: before everything, so left of other extensions' buttons.
  * - `youtube`: right before YouTube's own buttons, so right of other extensions' buttons.
+ * The newer embedded player has only a fullscreen button there: ours go left of it, either way.
  */
 export function buttonSlot(
   right: Element,
@@ -35,6 +41,7 @@ export function buttonSlot(
   container?: Element | null,
 ): { parent: Element; before: Element | null } {
   const children = [...right.children].filter((c) => c !== container);
+  if (right.matches(EMBED_RIGHT)) return { parent: right, before: right.querySelector(`:scope > ${EMBED_FULLSCREEN}`) };
   if (pos === 'first') return { parent: right, before: children[0] ?? null };
   // Newer layouts split the right controls into groups; join the left one.
   const group = right.querySelector(':scope > .ytp-right-controls-left');
@@ -58,12 +65,14 @@ export function placeContainer(container: Element, right: Element, pos: PlayerBu
 
 function ensureButtons(): void {
   for (const player of document.querySelectorAll<HTMLElement>(PLAYER_SELECTOR)) {
-    const right = player.querySelector('.ytp-right-controls');
+    const right = controlsOf(player).querySelector(RIGHT_CONTROLS);
     if (!right) continue;
     let container = right.querySelector<HTMLElement>(`.${CONTAINER_CLASS}`);
     if (!container) {
       container = document.createElement('div');
       container.className = CONTAINER_CLASS;
+      // The newer embedded player pauses on clicks that reach its controls overlay.
+      if (right.matches(EMBED_RIGHT)) container.addEventListener('click', (e) => e.stopPropagation());
     }
     placeContainer(container, right, position);
 

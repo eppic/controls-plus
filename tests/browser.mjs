@@ -2288,8 +2288,9 @@ try {
 
   block('embedded players on other websites');
   /*
-   * YouTube's embeds have their own control bar (not the watch page's), so our player buttons and
-   * badges don't show there; wheel, hotkeys and the popup work.
+   * YouTube's newer embeds have their own control bar, in an overlay next to the player element:
+   * our buttons go left of its fullscreen button. It has no volume button of its own, so no volume
+   * badges there, and no right-click menu, so no settings entry.
    */
   /** The id of the tab in front, as the popup would see it. */
   const frontTabId = () => settingsTab.evaluate(`browser.tabs.query({ active: true }).then((t) => t[0].id)`);
@@ -2315,8 +2316,75 @@ try {
         .dispatchEvent(new WheelEvent('wheel', { deltaY: -3, deltaMode: 1, ctrlKey: true, bubbles: true, cancelable: true })),
     );
 
+  /** Embedded players are off by default (experimental). */
+  const embedsOn = () =>
+    changeSettings((s) => {
+      s.player = { embeds: true };
+    });
+  const nocookieAllowed = () => settingsTab.evaluate(`browser.permissions.contains({ origins: ['*://www.youtube-nocookie.com/*'] })`);
+
+  await step('embedded players: off by default; on asks for youtube-nocookie.com and starts them live, off stops them and gives it up', async () => {
+    await resetSettings();
+    const p = await browser.newPage();
+    await p.goto(`${SITE}/one.html`, { waitUntil: 'domcontentloaded' });
+    await p.bringToFront();
+    await waitFor(async () => p.frames().some((f) => f.url().includes('/embed/')), 'embedded player', 20000);
+    const f = p.frames().find((x) => x.url().includes('/embed/'));
+    await f.waitForSelector('.html5-video-player video', { timeout: 20000 });
+    await sleep(1500);
+    const tab = await frontTabId();
+    assert.equal(await quickAnswer(tab), null, 'off by default: nothing runs in the embedded player');
+    assert.equal(await nocookieAllowed(), false, 'youtube-nocookie.com not granted at install');
+    await freshOptions('');
+    assert.equal(await opts.evaluate(() => document.querySelector('#embeds').checked), false, 'switch off');
+    assert.equal(await opts.evaluate(() => document.querySelector('#embeds').closest('.row').querySelector('.experimental')?.textContent), 'Experimental');
+
+    await opts.click('#embeds');
+    await sleep(800);
+    assert.equal((await stored()).player.embeds, true);
+    assert.equal(await nocookieAllowed(), true, 'permission asked for');
+    assert.equal(await opts.evaluate(() => document.querySelector('#embeds-nocookie').hidden), true, 'no notice');
+    const row = await opts.evaluate(() => JSON.parse(JSON.stringify(document.querySelector('#embeds').closest('.row').getBoundingClientRect())));
+    await opts.screenshot({ path: path.join(SHOTS, 'settings-embeds.png'), clip: { x: row.x, y: row.y, width: row.width, height: row.height } });
+    await waitFor(async () => (await quickAnswer(tab))?.video === true, 'started live in the open embedded player', 30000);
+    const rate = await frameRate(f);
+    await ctrlWheelIn(f);
+    await sleep(300);
+    assert.equal(await frameRate(f), Math.round((rate + 0.1) * 100) / 100, 'wheel works');
+
+    await opts.click('#embeds');
+    await sleep(800);
+    assert.equal((await stored()).player.embeds, false);
+    assert.equal(await nocookieAllowed(), false, 'permission given up');
+    assert.equal(await opts.evaluate(() => document.querySelector('#embeds-nocookie').hidden), true, 'no notice while off');
+    await waitFor(async () => (await quickAnswer(tab)) === null, 'embedded player no longer answers');
+    const off = await frameRate(f);
+    await ctrlWheelIn(f);
+    await sleep(300);
+    assert.equal(await frameRate(f), off, 'wheel left alone');
+
+    await opts.click('#embeds');
+    await sleep(800);
+    assert.equal(await nocookieAllowed(), true, 'asked for again');
+    await waitFor(async () => (await quickAnswer(tab))?.video === true, 'embedded player back');
+    // Taken away in Firefox's add-on manager: the notice offers it again.
+    await settingsTab.evaluate(`browser.permissions.remove({ origins: ['*://www.youtube-nocookie.com/*'] })`);
+    await waitFor(() => opts.evaluate(() => !document.querySelector('#embeds-nocookie').hidden), 'notice');
+    const notice = await opts.evaluate(() => JSON.parse(JSON.stringify(document.querySelector('#embeds-nocookie').closest('.card').getBoundingClientRect())));
+    await opts.screenshot({ path: path.join(SHOTS, 'settings-embeds-notice.png'), clip: { x: notice.x, y: notice.y, width: notice.width, height: notice.height } });
+    // No button of its own (Firefox stacks a prompt per click): off and on asks again.
+    assert.equal(await opts.evaluate(() => document.querySelector('#embeds-nocookie button')), null, 'no button in the notice');
+    await opts.click('#embeds');
+    await sleep(500);
+    await opts.click('#embeds');
+    await waitFor(async () => (await nocookieAllowed()) && opts.evaluate(() => document.querySelector('#embeds-nocookie').hidden), 'allowed again');
+    await p.close();
+    await page.bringToFront();
+  });
+
   await step('embedded player on another website: Ctrl + wheel and hotkeys work inside it', async () => {
     await resetSettings();
+    await embedsOn();
     const { p, frames } = await openSite('one.html');
     const [f] = frames;
     await ctrlWheelIn(f);
@@ -2335,6 +2403,11 @@ try {
   });
 
   await step('embedded player from youtube-nocookie.com works too', async () => {
+    await resetSettings();
+    // Switched on in the settings, so youtube-nocookie.com is asked for.
+    await freshOptions('');
+    await opts.click('#embeds');
+    await waitFor(nocookieAllowed, 'youtube-nocookie.com allowed');
     const { p, frames } = await openSite('nocookie.html');
     assert.ok(frames[0].url().startsWith('https://www.youtube-nocookie.com/embed/'));
     const before = await frameRate(frames[0]);
@@ -2345,8 +2418,110 @@ try {
     await page.bringToFront();
   });
 
+  /** Page coordinates of the center of an element in the embedded player. */
+  const centerIn = async (p, f, sel) => {
+    const box = await (await p.$('iframe')).boundingBox();
+    const r = await f.evaluate((s) => {
+      const b = document.querySelector(s).getBoundingClientRect();
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    }, sel);
+    return { x: box.x + r.x, y: box.y + r.y };
+  };
+  /** Starts the embedded video with a real click and leaves the mouse on it, so its controls show. */
+  const startEmbed = async (p) => {
+    const box = await (await p.$('iframe')).boundingBox();
+    await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await sleep(2000);
+    await p.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 + 10);
+    await sleep(300);
+  };
+
+  await step('embedded player: speed button left of fullscreen with YouTube\'s circle; real wheel over it, Ctrl + wheel on the video and a click (without pausing) change the speed', async () => {
+    await resetSettings();
+    await embedsOn();
+    const { p, frames } = await openSite('one.html');
+    const [f] = frames;
+    await startEmbed(p);
+    const layout = await f.evaluate(() => {
+      const b = document.querySelector('.yontrols-speed-button');
+      const r = b?.getBoundingClientRect();
+      const fs = document.querySelector('.fullscreen-icon').getBoundingClientRect();
+      const circle = (e) => {
+        const c = getComputedStyle(e);
+        const q = e.getBoundingClientRect();
+        return [c.backgroundColor, c.borderRadius, q.width, q.height];
+      };
+      return {
+        next: b?.closest('.yontrols-controls').nextElementSibling?.matches('.ytwPlayerBottomControlsFullscreenButtonWrapper'),
+        size: r && [r.width, r.height],
+        fs: [fs.width, fs.height],
+        row: r && Math.abs(r.top - fs.top),
+        circle: b && circle(b.querySelector('svg')),
+        fsCircle: circle(document.querySelector('.player-bottom-controls-fullscreen-icon-visible-area')),
+      };
+    });
+    assert.equal(layout.next, true, 'right before the fullscreen button');
+    assert.deepEqual(layout.size, layout.fs, 'as big as the fullscreen button');
+    assert.equal(layout.row, 0, 'same row');
+    assert.deepEqual(layout.circle, layout.fsCircle, 'the same translucent circle as the fullscreen button');
+
+    const button = await centerIn(p, f, '.yontrols-speed-button');
+    await p.mouse.move(button.x, button.y);
+    await sleep(500);
+    assert.equal(await f.evaluate(() => document.querySelector('.yontrols-toast')?.textContent.includes('Speed: 1×')), true, 'tooltip at the button');
+    await p.screenshot({ path: path.join(SHOTS, 'embed-speed-button.png'), clip: await (await p.$('iframe')).boundingBox() });
+    await p.mouse.wheel({ deltaY: 100 });
+    await sleep(400);
+    assert.equal(await frameRate(f), 1.1, 'wheel over the button');
+    // The controls overlay lies over the video: the wheel still reaches the player.
+    const box = await (await p.$('iframe')).boundingBox();
+    await p.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 - 40);
+    await p.keyboard.down('Control');
+    await p.mouse.wheel({ deltaY: 100 });
+    await p.keyboard.up('Control');
+    await sleep(400);
+    assert.equal(await frameRate(f), 1.2, 'Ctrl + wheel on the video');
+    assert.equal(await p.evaluate(() => devicePixelRatio), 1, 'no zoom');
+    assert.equal(await f.evaluate(() => document.querySelector('video').paused), false, 'playing');
+    await p.mouse.click(button.x, button.y);
+    await sleep(500);
+    assert.equal(await frameRate(f), 1, 'click toggles to 1×');
+    assert.equal(await f.evaluate(() => document.querySelector('video').paused), false, 'the click does not pause');
+    await p.close();
+    await page.bringToFront();
+  });
+
+  await step('embedded player: right button + wheel changes the volume, also over YouTube\'s controls', async () => {
+    await resetSettings();
+    await embedsOn();
+    const { p, frames } = await openSite('one.html');
+    const [f] = frames;
+    await startEmbed(p);
+    const volume = () => f.evaluate(() => Math.round(document.querySelector('.html5-video-player video').volume * 100));
+    const before = await volume();
+    // Over the video, where YouTube's controls overlay lies. Puppeteer's wheel carries no buttons
+    // and its menu event comes on release, so both are dispatched while the right button is down.
+    const box = await (await p.$('iframe')).boundingBox();
+    await p.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2 - 40);
+    await p.mouse.down({ button: 'right' });
+    await sleep(200);
+    const target = '.player-controls-background';
+    const shown = await f.evaluate((sel) => document.querySelector(sel).dispatchEvent(new MouseEvent('contextmenu', { button: 2, buttons: 2, bubbles: true, cancelable: true })), target);
+    assert.equal(shown, false, 'the menu on press is held back');
+    for (let i = 0; i < 2; i++) {
+      await f.evaluate((sel) => document.querySelector(sel).dispatchEvent(new WheelEvent('wheel', { deltaY: 3, deltaMode: 1, buttons: 2, bubbles: true, cancelable: true })), target);
+    }
+    await p.mouse.up({ button: 'right' });
+    await sleep(400);
+    assert.equal(await volume(), before - 10, 'two steps down');
+    assert.equal(await f.evaluate(() => document.querySelector('video').paused), false, 'still playing');
+    await p.close();
+    await page.bringToFront();
+  });
+
   await step('popup: controls the only embedded player of a website, greyed out with several', async () => {
     await resetSettings();
+    await embedsOn();
     const one = await openSite('one.html');
     const pop = await openPopup(one.tab);
     let st = await popupState(pop);
@@ -2367,45 +2542,6 @@ try {
     await pop2.screenshot({ path: path.join(SHOTS, 'popup-several-players.png') });
     await pop2.close();
     await two.p.close();
-    await page.bringToFront();
-  });
-
-  await step('switching embedded players off stops them live and gives up youtube-nocookie.com; on asks for it again', async () => {
-    await resetSettings();
-    const { p, frames, tab } = await openSite('one.html');
-    const nocookieAllowed = () => settingsTab.evaluate(`browser.permissions.contains({ origins: ['*://www.youtube-nocookie.com/*'] })`);
-    assert.equal(await nocookieAllowed(), true, 'granted with the extension');
-    await freshOptions('');
-    assert.equal(await opts.evaluate(() => document.querySelector('#embeds').checked), true, 'on by default');
-    await opts.click('#embeds');
-    await sleep(800);
-    assert.equal((await stored()).player.embeds, false);
-    assert.equal(await nocookieAllowed(), false, 'permission given up');
-    assert.equal(await opts.evaluate(() => document.querySelector('#embeds-nocookie').hidden), true, 'no notice while off');
-    await waitFor(async () => (await quickAnswer(tab)) === null, 'embedded player no longer answers');
-    const rate = await frameRate(frames[0]);
-    await ctrlWheelIn(frames[0]);
-    await sleep(300);
-    assert.equal(await frameRate(frames[0]), rate, 'wheel left alone');
-
-    await opts.click('#embeds');
-    await sleep(800);
-    assert.equal((await stored()).player.embeds, true);
-    assert.equal(await nocookieAllowed(), true, 'permission asked for again');
-    assert.equal(await opts.evaluate(() => document.querySelector('#embeds-nocookie').hidden), true);
-    await waitFor(async () => (await quickAnswer(tab))?.video === true, 'embedded player back');
-    await ctrlWheelIn(frames[0]);
-    await sleep(300);
-    assert.equal(await frameRate(frames[0]), Math.round((rate + 0.1) * 100) / 100, 'wheel works again');
-
-    // Taken away in Firefox's add-on manager: the notice offers it again.
-    await settingsTab.evaluate(`browser.permissions.remove({ origins: ['*://www.youtube-nocookie.com/*'] })`);
-    await waitFor(() => opts.evaluate(() => !document.querySelector('#embeds-nocookie').hidden), 'notice');
-    const notice = await opts.evaluate(() => JSON.parse(JSON.stringify(document.querySelector('#embeds-nocookie').closest('.card').getBoundingClientRect())));
-    await opts.screenshot({ path: path.join(SHOTS, 'settings-embeds-notice.png'), clip: { x: notice.x, y: notice.y, width: notice.width, height: notice.height } });
-    await opts.click('#embeds-allow');
-    await waitFor(async () => (await nocookieAllowed()) && opts.evaluate(() => document.querySelector('#embeds-nocookie').hidden), 'allowed again');
-    await p.close();
     await page.bringToFront();
   });
 

@@ -5,6 +5,7 @@ import { onPlayerModifierClick, onPlayerWheel } from '@/shared/input/player-gest
 import { ValueMemory, numberIn } from '@/shared/memory';
 import { addPlayerButton, createPlayerButton } from '@/shared/player/buttons';
 import {
+  controlsOf,
   currentPlaylistId,
   currentVideoKey,
   getActivePlayer,
@@ -179,7 +180,7 @@ class SpeedController {
   private toast(player: HTMLElement, atButton: boolean, persistent = false): void {
     const speed = formatSpeed(this.desired);
     showToast(player, speed, this.ctx.settings.ui, {
-      anchor: atButton ? player.querySelector<HTMLElement>(`.${BUTTON_CLASS}`) : null,
+      anchor: atButton ? controlsOf(player).querySelector<HTMLElement>(`.${BUTTON_CLASS}`) : null,
       anchorText: t('speedTooltip', speed),
       persistent,
       shortcut: shortcutLabel(this.ctx.settings, CLICK_ACTION),
@@ -203,7 +204,7 @@ class SpeedController {
     this.updateButtons();
     if (toast && target) {
       // With the mouse on the button (e.g. a hotkey while hovering) its tooltip stays there.
-      const hovering = target.querySelector(`.${BUTTON_CLASS}:hover`) !== null;
+      const hovering = controlsOf(target).querySelector(`.${BUTTON_CLASS}:hover`) !== null;
       this.toast(target, atButton || hovering, hovering);
     }
   }

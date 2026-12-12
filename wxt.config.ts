@@ -38,9 +38,10 @@ export default defineConfig({
     default_locale: 'en',
     icons: { 48: 'icon.svg', 96: 'icon.svg', 128: 'icon.svg' },
     action: { default_icon: 'icon.svg', default_title: '__MSG_extName__' },
-    permissions: ['storage'],
-    // youtube-nocookie.com: players embedded in other websites; the user can give it up (options/embeds.ts).
-    host_permissions: ['*://www.youtube.com/*', '*://www.youtube-nocookie.com/*'],
+    permissions: ['storage', 'scripting'],
+    host_permissions: ['*://www.youtube.com/*'],
+    // Players embedded from youtube-nocookie.com: asked for when embeds are switched on (options/embeds.ts).
+    optional_host_permissions: ['*://www.youtube-nocookie.com/*'],
     browser_specific_settings: {
       gecko: {
         // Fixed once released: changing the ID or update_url breaks updates for installed copies.

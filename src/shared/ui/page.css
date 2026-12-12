@@ -61,8 +61,6 @@ h3 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
 .caution-icon { display: inline-flex; flex: none; color: var(--caution-icon); }
 .caution-icon svg { width: 16px; height: 16px; }
 /* A button that fixes what the notice is about, at its end. */
-.caution-action { flex: none; margin-left: auto; padding: 4px 12px; background: var(--caution-icon); color: #000; }
-.caution-action:hover { background: var(--caution-icon); filter: brightness(1.1); }
 
 button,
 select,
@@ -112,6 +110,19 @@ input[type="number"] { width: 90px; }
   text-decoration: none;
 }
 .chip:hover { background: var(--surface-hover); }
+
+/* Small outlined label after a setting's name, e.g. "Experimental". */
+.experimental {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--text-secondary);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  vertical-align: 1px;
+}
 .chip[aria-current="page"],
 .chip[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 

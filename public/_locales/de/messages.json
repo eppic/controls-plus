@@ -596,13 +596,13 @@
   "playerEmbeds": {
     "message": "Eingebettete Player auf anderen Websites"
   },
+  "experimental": {
+    "message": "Experimentell"
+  },
   "playerEmbedsHint": {
     "message": "Controls Plus funktioniert auch in YouTube-Playern, die andere Websites einbetten, auch von youtube-nocookie.com."
   },
   "playerEmbedsNocookieMissing": {
-    "message": "Der Zugriff auf youtube-nocookie.com ist nicht erlaubt, daher bekommen von dort eingebettete Player keine Steuerung."
-  },
-  "playerEmbedsAllow": {
-    "message": "Erlauben"
+    "message": "Der Zugriff auf youtube-nocookie.com ist nicht erlaubt, daher bekommen von dort eingebettete Player keine Steuerung. Schalte eingebettete Player aus und wieder an, um erneut gefragt zu werden."
   }
 }

@@ -596,13 +596,13 @@
   "playerEmbeds": {
     "message": "Embedded players on other websites"
   },
+  "experimental": {
+    "message": "Experimental"
+  },
   "playerEmbedsHint": {
     "message": "Controls Plus also works in YouTube players that other websites embed, including youtube-nocookie.com."
   },
   "playerEmbedsNocookieMissing": {
-    "message": "Access to youtube-nocookie.com is not allowed, so players embedded from there get no controls."
-  },
-  "playerEmbedsAllow": {
-    "message": "Allow"
+    "message": "Access to youtube-nocookie.com is not allowed, so players embedded from there get no controls. Switch embedded players off and on again to be asked once more."
   }
 }

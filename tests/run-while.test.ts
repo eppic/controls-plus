@@ -18,6 +18,7 @@ describe('runWhile', () => {
   it('starts while the setting is on and stops when it goes off, again and again', async () => {
     const signals: AbortSignal[] = [];
     const root = new AbortController();
+    await setEmbeds(true);
     await runWhile((s) => s.player.embeds, (signal) => signals.push(signal), root.signal);
     expect(signals).toHaveLength(1);
     await setEmbeds(true);
