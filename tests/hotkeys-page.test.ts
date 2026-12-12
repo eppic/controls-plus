@@ -104,45 +104,22 @@ describe('hotkeys page', () => {
     expect(control('youtube.k', 'key')!.textContent).toBe('K');
   });
 
-  it('a default key in use is displaced: struck through, notices jump between both, back once free', () => {
+  it('a default key in use is taken: the other one has none, with a notice that jumps to it', () => {
     mount();
     setKey('volume.mono', 'f');
-    expect(settings.hotkeys.keys).toEqual({ 'volume.mono': h('f') });
-    const yt = control('youtube.f', 'key')!;
-    expect(yt.textContent).toBe('F');
-    expect(yt.classList.contains('displaced')).toBe(true);
-    const own = row('volume.mono').querySelector<HTMLButtonElement>('.hotkey-note')!;
-    expect(own.textContent).toBe('hotkeyOverridesYouTube:ytFullscreen');
-    own.click();
-    expect(row('youtube.f').classList.contains('flash')).toBe(true);
-    const back = row('youtube.f').querySelector<HTMLButtonElement>('.hotkey-note')!;
-    expect(back.textContent).toBe('hotkeyOverriddenBy:actionVolumeMono');
-    back.click();
-    expect(row('volume.mono').classList.contains('flash')).toBe(true);
-    // YouTube's shortcut itself is unchanged: no reset there.
-    expect(control('youtube.f', 'reset')!.disabled).toBe(true);
-
-    control('volume.mono', 'reset')!.click();
-    expect(settings.hotkeys.keys).toEqual({});
-    expect(control('youtube.f', 'key')!.classList.contains('displaced')).toBe(false);
-    expect(document.querySelector('.hotkey-note')).toBeNull();
-  });
-
-  it('a YouTube shortcut put elsewhere meanwhile stays there', () => {
-    mount();
-    setKey('volume.mono', 'f');
-    setKey('youtube.f', 'g');
-    setKey('volume.mono', 'q');
-    expect(settings.hotkeys.keys).toEqual({ 'volume.mono': h('q'), 'youtube.f': h('g') });
-    expect(control('youtube.f', 'key')!.textContent).toBe('G');
-  });
-
-  it('× on a displaced key: no key, also once it is free', () => {
-    mount({ 'volume.mono': h('f') });
-    control('youtube.f', 'clear')!.click();
     expect(settings.hotkeys.keys).toEqual({ 'volume.mono': h('f'), 'youtube.f': null });
-    control('volume.mono', 'reset')!.click();
     expect(control('youtube.f', 'key')!.textContent).toBe('hotkeyNone');
+    const notice = row('volume.mono').querySelector<HTMLButtonElement>('.hotkey-note')!;
+    expect(notice.textContent).toBe('hotkeyTakenFromYouTube:ytFullscreen');
+    notice.click();
+    expect(row('youtube.f').classList.contains('flash')).toBe(true);
+
+    // Reset on YouTube's shortcut takes F back.
+    control('youtube.f', 'reset')!.click();
+    expect(settings.hotkeys.keys).toEqual({});
+    expect(control('youtube.f', 'key')!.textContent).toBe('F');
+    expect(control('volume.mono', 'key')!.textContent).toBe('hotkeyNone');
+    expect(row('youtube.f').querySelector('.hotkey-note')!.textContent).toBe('hotkeyTakenFrom:actionVolumeMono');
   });
 
   it('a key set for another action moves here; that one has none, with a notice until the next change', () => {

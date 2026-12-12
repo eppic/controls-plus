@@ -1840,18 +1840,15 @@ try {
     await resetSettings();
   });
 
-  await step('YouTube\'s K for an action: displaced (struck through, notices jump), K back to YouTube after reset', async () => {
+  await step('YouTube\'s K for an action: taken (notice jumps), reset on YouTube\'s shortcut takes K back', async () => {
     await resetSettings();
     await freshOptions('#hotkeys', { width: 900, height: 600 });
     await setKeyOnPage('speed.toggle', 'k');
-    assert.deepEqual((await stored()).hotkeys, { keys: { 'speed.toggle': hotkey('k') } }, 'YouTube\'s shortcut itself unchanged');
-    const yt = await opts.evaluate((r) => {
-      const key = document.querySelector(`${r} .hotkey-key`);
-      return { text: key.textContent, line: getComputedStyle(key).textDecorationLine, note: document.querySelector(`${r} .hotkey-note`)?.textContent };
-    }, row('youtube.k'));
-    assert.deepEqual(yt, { text: 'K', line: 'line-through', note: 'Overridden by “Toggle normal speed”' });
-    const notice = await opts.evaluate((r) => document.querySelector(`${r} .hotkey-note`)?.textContent, row('speed.toggle'));
-    assert.equal(notice, 'Overrides YouTube\'s “Play / pause”');
+    assert.deepEqual((await stored()).hotkeys, { keys: { 'speed.toggle': hotkey('k'), 'youtube.k': null } });
+    const note = (r) => opts.evaluate((sel) => document.querySelector(`${sel} .hotkey-note`)?.textContent ?? null, r);
+    assert.equal(await keyOf('youtube.k'), 'No key');
+    assert.equal(await note(row('youtube.k')), null);
+    assert.equal(await note(row('speed.toggle')), 'Taken from YouTube\'s “Play / pause”, which now has no key');
 
     const inView = (r) =>
       opts.evaluate((sel) => {
@@ -1863,12 +1860,9 @@ try {
     await opts.click(`${row('speed.toggle')} .hotkey-note`);
     await sleep(800);
     assert.deepEqual(await inView(row('youtube.k')), { visible: true, flash: true });
-    await opts.screenshot({ path: path.join(SHOTS, 'hotkeys-displaced.png') });
-    await opts.click(`${row('youtube.k')} .hotkey-note`);
-    await sleep(800);
-    assert.deepEqual(await inView(row('speed.toggle')), { visible: true, flash: true });
+    await opts.screenshot({ path: path.join(SHOTS, 'hotkeys-taken.png') });
     await sleep(1500);
-    assert.equal((await inView(row('speed.toggle'))).flash, false, 'the highlight goes away');
+    assert.equal((await inView(row('youtube.k'))).flash, false, 'the highlight goes away');
 
     // K toggles the speed, YouTube does not pause.
     await page.bringToFront();
@@ -1881,11 +1875,12 @@ try {
     assert.equal(await paused(), false, 'YouTube did not pause');
 
     await freshOptions('#hotkeys');
-    await opts.click(`${row('speed.toggle')} .reset`);
+    await opts.click(`${row('youtube.k')} .reset`);
     await sleep(300);
-    assert.deepEqual((await stored()).hotkeys, { keys: {} });
-    assert.equal(await keyOf('speed.toggle'), 'R');
-    assert.equal(await opts.evaluate((r) => document.querySelector(`${r} .hotkey-key`).classList.contains('displaced'), row('youtube.k')), false);
+    assert.deepEqual((await stored()).hotkeys, { keys: { 'speed.toggle': null } });
+    assert.equal(await keyOf('youtube.k'), 'K');
+    assert.equal(await keyOf('speed.toggle'), 'No key');
+    assert.equal(await note(row('youtube.k')), 'Taken from “Toggle normal speed”, which now has no key');
     await page.bringToFront();
     await blur();
     await press('k');

@@ -176,18 +176,6 @@
   "hotkeyTakenFromYouTube": {
     "message": "Taken from YouTube's “$1”, which now has no key"
   },
-  "hotkeyOverrides": {
-    "message": "Overrides “$1”"
-  },
-  "hotkeyOverridesYouTube": {
-    "message": "Overrides YouTube's “$1”"
-  },
-  "hotkeyOverriddenBy": {
-    "message": "Overridden by “$1”"
-  },
-  "hotkeyOverriddenByYouTube": {
-    "message": "Overridden by YouTube's “$1”"
-  },
   "hotkeysControlsPlus": {
     "message": "Controls Plus"
   },

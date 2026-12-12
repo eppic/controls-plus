@@ -176,18 +176,6 @@
   "hotkeyTakenFromYouTube": {
     "message": "Von YouTubes „$1“ übernommen, das jetzt keine Taste hat"
   },
-  "hotkeyOverrides": {
-    "message": "Überdeckt „$1“"
-  },
-  "hotkeyOverridesYouTube": {
-    "message": "Überdeckt YouTubes „$1“"
-  },
-  "hotkeyOverriddenBy": {
-    "message": "Überdeckt von „$1“"
-  },
-  "hotkeyOverriddenByYouTube": {
-    "message": "Überdeckt von YouTubes „$1“"
-  },
   "hotkeysControlsPlus": {
     "message": "Controls Plus"
   },

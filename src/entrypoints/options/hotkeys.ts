@@ -61,7 +61,7 @@ function note(text: string, onClick: () => void): HTMLButtonElement {
 
 /**
  * The hotkeys page: every action of Controls Plus and every YouTube shortcut, each with one key
- * or none. Keys the user sets win over default keys (see `resolveKeys`). It follows every change of `state`.
+ * or none. A key set here is taken from whoever had it (see `assignHotkey`). It follows every change of `state`.
  */
 export function setupHotkeys(state: SettingsState): void {
   const lists = {
@@ -94,25 +94,21 @@ export function setupHotkeys(state: SettingsState): void {
   const noteAbout = (other: HotkeyDef, key: string) =>
     note(t(other.source === 'youtube' ? `${key}YouTube` : key, label(other)), () => jumpTo(other.id));
 
-  /** Notices about keys taken from or displaced by others, and a switched-off feature. */
+  /** Notices about keys taken from others, and a switched-off feature. */
   const notes = (entry: HotkeyEntry): HTMLElement[] => {
     const out: HTMLElement[] = [];
     if (takeover?.id === entry.id) {
       for (const id of takeover.from) out.push(noteAbout(HOTKEY_DEFS.find((d) => d.id === id)!, 'hotkeyTakenFrom'));
     }
-    if (entry.displaces) out.push(noteAbout(entry.displaces, 'hotkeyOverrides'));
-    if (entry.displacedBy) out.push(noteAbout(entry.displacedBy, 'hotkeyOverriddenBy'));
     if (entry.featureOff) out.push(el('p', { className: 'hint hotkey-hint', text: t('hotkeyFeatureOff', t(entry.featureOff.labelKey)) }));
     return out;
   };
 
   const row = (entry: HotkeyEntry) => {
     const name = label(entry);
-    // A displaced default key is shown struck through: it comes back once it is free.
-    const shown = entry.displacedBy ? entry.defaultHotkey : entry.hotkey;
     const key = el('button', {
-      className: `hotkey-key${shown ? '' : ' unset'}${entry.displacedBy ? ' displaced' : ''}`,
-      text: keyText(shown),
+      className: `hotkey-key${entry.hotkey ? '' : ' unset'}`,
+      text: keyText(entry.hotkey),
       attrs: { title: t('hotkeyChange'), 'aria-label': `${name}: ${keyText(entry.hotkey)}` },
       dataset: { control: 'key' },
     });
@@ -122,20 +118,14 @@ export function setupHotkeys(state: SettingsState): void {
       }),
     );
     const field = el('span', 'hotkey-field', key);
-    // Also on a displaced key: then it stays without one when it is free again.
-    if (shown) {
+    if (entry.hotkey) {
       const clear = iconButton('close', t('hotkeyClear'), 'clear');
       clear.addEventListener('click', () => change(entry.id, (keys) => assignHotkey(keys, entry.id, null)));
       field.append(clear);
     }
     const reset = iconButton('reset', t('hotkeyReset', keyText(entry.defaultHotkey)), 'reset');
     reset.disabled = !entry.changed;
-    reset.addEventListener('click', () =>
-      change(entry.id, (keys) => {
-        resetHotkey(keys, entry.id);
-        return [];
-      }),
-    );
+    reset.addEventListener('click', () => change(entry.id, (keys) => resetHotkey(keys, entry.id)));
 
     const r = el('div', { className: 'hotkey-row', dataset: { hotkeyId: entry.id } }, field, el('span', { className: 'hotkey-label', text: name }), reset, ...notes(entry));
     r.classList.toggle('off', !!entry.featureOff);

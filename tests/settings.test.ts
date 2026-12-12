@@ -30,11 +30,11 @@ describe('normalizeSettings', () => {
     expect(s.hotkeys.keys).toEqual({ 'volume.mono': x, 'volume.toggle': { ...x, key: 'z' }, 'youtube.k': null });
     expect(s.speed.wheelModifiers).toEqual(['ctrl']);
   });
-  it('never keeps a key set twice: the later one gets it; default keys stay untouched', () => {
+  it('never keeps a key in effect twice: the later one gets it, also from a default key', () => {
     const k = (key: string) => ({ key, ctrl: false, alt: false, shift: false, meta: false });
     const s = normalizeSettings({ hotkeys: { keys: { 'volume.mono': k('x'), 'volume.full': k('x'), 'volume.toggle': k('d') } } });
-    // volume.mono is back at its default (no key); speed.increase's D is only displaced.
-    expect(s.hotkeys.keys).toEqual({ 'volume.full': k('x'), 'volume.toggle': k('d') });
+    // volume.mono is back at its default (no key); speed.increase loses its D.
+    expect(s.hotkeys.keys).toEqual({ 'volume.full': k('x'), 'volume.toggle': k('d'), 'speed.increase': null });
   });
   it('turns the own and switched-off hotkeys of 0.3 into keys', () => {
     const k = (key: string) => ({ key, ctrl: false, alt: false, shift: false, meta: false });
@@ -53,7 +53,8 @@ describe('normalizeSettings', () => {
       'speed.increase': null,
       ...digitsOff,
       'youtube.j': null,
-      // The own hotkey on K displaces YouTube's; only an action's first own hotkey stays.
+      // The own hotkey on K takes it from YouTube; only an action's first own hotkey stays.
+      'youtube.k': null,
       'speed.toggle': k('k'),
       'volume.mono': k('w'),
     });
