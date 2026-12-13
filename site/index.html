@@ -3,9 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{NAME}} – Firefox extension</title>
-  <meta name="description" content="Firefox extension that adds advanced controls to the YouTube player: speed and volume by mouse wheel, volume booster, mono audio, themes, hotkeys and more.">
-  <link rel="icon" href="icon.svg">
+  <title>{{NAME}} – Firefox add-on for speed, volume and quality</title>
+  <meta name="description" content="Free Firefox add-on for YouTube: change speed and volume with the mouse wheel, boost quiet videos above 100%, set a default quality, let theater mode fill the window and put everything on your own hotkeys.">
+  <meta name="author" content="eppic">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="{{URL}}">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">
+  <!-- Link previews (Open Graph, also read by Mastodon, Discord, Signal, Slack …) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="eppic">
+  <meta property="og:title" content="{{NAME}} – Firefox add-on">
+  <meta property="og:description" content="Speed and volume by mouse wheel, volume booster, default quality, a theater mode that fills the window, themes and your own hotkeys for the YouTube player.">
+  <meta property="og:url" content="{{URL}}">
+  <meta property="og:image" content="{{URL}}og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{NAME}}: a YouTube player with a speed gauge, volume booster and quality controls">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "{{NAME}}",
+    "alternateName": "Controls Plus",
+    "description": "Firefox add-on that adds advanced controls to the YouTube player: speed and volume by mouse wheel, volume booster, default quality, mono audio, a window-filling theater mode, themes and freely configurable hotkeys.",
+    "url": "{{URL}}",
+    "downloadUrl": "{{URL}}{{XPI}}",
+    "image": "{{URL}}og-image.png",
+    "screenshot": "{{URL}}og-image.png",
+    "softwareVersion": "{{VERSION}}",
+    "applicationCategory": "BrowserApplication",
+    "applicationSubCategory": "Firefox add-on",
+    "operatingSystem": "Windows, macOS, Linux",
+    "browserRequirements": "Requires Firefox {{MIN_FIREFOX}} or later",
+    "inLanguage": ["en", "de"],
+    "isAccessibleForFree": true,
+    "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+    "author": { "@type": "Person", "name": "eppic", "url": "https://github.com/eppic" },
+    "codeRepository": "https://github.com/eppic/controls-plus",
+    "featureList": [
+      "Speed button and mouse wheel speed control",
+      "Volume by mouse wheel with fine steps below 10%",
+      "Volume booster up to 300%",
+      "Default video quality, also from screen or player size",
+      "Mono audio",
+      "Theater mode that fills the window",
+      "Quick controls in the toolbar popup",
+      "Open Shorts as normal videos",
+      "Themes and system accent color",
+      "Every hotkey remappable, YouTube's included"
+    ]
+  }
+  </script>
   <style>
     /* Modeled after YouTube's watch page: same colors, radii and type scale. No bundled fonts. */
     :root {
@@ -231,15 +286,19 @@
       transition: transform 0.1s;
     }
     .progress:hover .progress-knob { transform: none; }
-    .controls { display: flex; align-items: center; height: 48px; padding: 0 12px; }
-    .controls-right { display: flex; margin-left: auto; }
+    /* Controls in translucent pills, like YouTube's current player. */
+    .controls { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px 8px; }
+    .pill { display: flex; align-items: center; height: 40px; border-radius: 20px; background: rgba(0, 0, 0, 0.3); }
+    .controls-right { margin-left: auto; padding: 0 4px; }
     .ytbtn {
+      position: relative;
       display: grid;
       place-items: center;
-      width: 48px;
-      height: 48px;
+      width: 40px;
+      height: 40px;
       padding: 0;
       border: 0;
+      border-radius: 20px;
       background: none;
       color: #fff;
       opacity: 0.9;
@@ -248,6 +307,18 @@
     .ytbtn:hover { opacity: 1; }
     .ytbtn svg { width: 24px; height: 24px; }
     .ytbtn.deco { cursor: default; }
+    .controls-right .ytbtn { width: 44px; }
+    /* Red "HD" / "4K" badge on the gear, like YouTube's. */
+    .q-badge {
+      position: absolute;
+      top: 7px;
+      right: 5px;
+      padding: 0 2px;
+      border-radius: 2px;
+      background: var(--player-accent, #f03);
+      color: #fff;
+      font: 700 8px/10px Roboto, Arial, sans-serif;
+    }
     .vol { display: flex; align-items: center; }
     .badges { display: flex; align-items: center; }
     .badge {
@@ -273,11 +344,11 @@
       letter-spacing: 0.5px;
       cursor: pointer;
     }
-    .vol-slider { position: relative; width: 64px; height: 48px; margin: 0 8px 0 2px; cursor: pointer; }
+    .vol-slider { position: relative; width: 64px; height: 40px; margin: 0 14px 0 2px; cursor: pointer; }
     .vol-track { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: rgba(255, 255, 255, 0.2); }
     .vol-fill { position: absolute; inset: 0 auto 0 0; background: #fff; }
     .vol-knob { position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #fff; }
-    .time { padding: 0 8px; font-size: 13px; white-space: nowrap; text-shadow: 0 0 2px rgba(0, 0, 0, 0.5); }
+    .time { padding: 0 16px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .needle { transform-origin: 12px 14px; transform: rotate(var(--needle, 0deg)); transition: transform 0.15s ease-out; }
     .shake svg { animation: shake 0.25s linear infinite; }
     @keyframes shake {
@@ -288,7 +359,7 @@
     /* Tooltip, like YouTube's .ytp-tooltip */
     .tip {
       position: absolute;
-      bottom: 62px;
+      bottom: 78px;
       max-width: 300px;
       padding: 5px 9px;
       border-radius: 4px;
@@ -333,12 +404,65 @@
     .ctx-item { display: flex; align-items: center; gap: 15px; height: 40px; padding: 0 20px 0 12px; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer; }
     .ctx-item:hover, .ctx-item:focus-visible { background: rgba(255, 255, 255, 0.1); outline: none; }
     .ctx-item svg { width: 24px; height: 24px; }
+    .ctx-item .ctx-check { margin-left: auto; margin-right: -8px; }
+    /* Loop: always on in this demo, so it can't be switched off. */
+    .ctx-item[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+    .ctx-item[aria-disabled="true"]:hover { background: none; }
+
+    /* Stats for nerds, like YouTube's .html5-video-info-panel */
+    .stats {
+      position: absolute;
+      z-index: 1;
+      left: 10px;
+      top: 10px;
+      max-width: calc(100% - 20px);
+      padding: 6px 30px 6px 8px;
+      border-radius: 4px;
+      background: rgba(28, 28, 28, 0.8);
+      font-size: 11px;
+      line-height: 15px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .stats dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 8px; margin: 0; }
+    .stats dt { font-weight: 500; text-align: right; white-space: nowrap; }
+    .stats dd { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .stats-close {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      padding: 0 4px;
+      border: 0;
+      background: none;
+      color: #fff;
+      font: 700 12px/16px Roboto, Arial, sans-serif;
+      cursor: pointer;
+    }
     @container (max-width: 560px) {
       .center-msg span { padding: 6px 14px; font-size: 130%; }
       .deco-wide, .time { display: none; }
       .vol-slider { width: 48px; }
+      .controls { gap: 4px; padding: 0 8px 6px; }
+      .stats .stats-wide { display: none; }
     }
-    @container (max-width: 380px) { .ytbtn { width: 40px; } }
+    @container (max-width: 380px) { .controls-right .ytbtn { width: 36px; } }
+
+    /* Fullscreen and theater mode of the demo player. */
+    .player:fullscreen { aspect-ratio: auto; border-radius: 0; }
+    .player:focus { outline: none; } /* focused on click, for the arrow keys */
+    .theater-slot { display: none; }
+    html.theater .theater-slot { display: block; }
+    html.theater .theater-slot .player {
+      /* Like the extension: the window's height below the top bar, or below the strip left of it. */
+      aspect-ratio: auto;
+      height: calc(100vh - 14px);
+      min-height: 240px;
+      border-radius: 0;
+    }
+    html.theater .masthead { position: fixed; left: 0; right: 0; transition: transform 0.2s; }
+    html.theater .theater-slot { margin-top: 14px; }
+    /* At the very top, the top bar slides up and leaves its lowest quarter; the mouse brings it back. */
+    html.theater.page-top .masthead:not(:hover):not(:focus-within) { transform: translateY(-75%); transition-delay: 0.25s; }
 
     /* ---------- Under the player ---------- */
     h1 { margin: 12px 0 0; font-size: 20px; line-height: 28px; font-weight: 700; }
@@ -425,6 +549,117 @@
     .rec p { color: var(--muted); font-size: 12px; line-height: 18px; }
     @media (max-width: 420px) { .rec .tile { width: 120px; height: 68px; } }
 
+    /* The toolbar popup's quick controls, connected to the demo player. Looks like the extension's popup. */
+    .side-sub { margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 18px; }
+    .popup {
+      max-width: 364px;
+      margin-top: 8px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--bg);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+    }
+    .popup-head { display: flex; align-items: center; gap: 10px; margin: 0 4px 12px; }
+    .popup-head img { width: 32px; height: 32px; }
+    .popup-head b { display: block; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+    .popup-head b span { color: var(--accent); }
+    .popup-head small { color: var(--muted); font-size: 12px; }
+    .qcard { margin-bottom: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface); }
+    .qcard-head { display: flex; align-items: center; gap: 10px; }
+    .qcard-head svg { width: 26px; height: 26px; margin: 3px; }
+    .qcard-head h3 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: 14px; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+    .qstep { display: inline-flex; align-items: center; flex: none; }
+    .qbtn {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: var(--text);
+      font: 500 20px/1 Roboto, Arial, sans-serif;
+      cursor: pointer;
+    }
+    .qbtn:hover { background: var(--surface-hover); }
+    .qbtn:disabled { opacity: 0.3; cursor: default; background: none; }
+    .qvalue {
+      min-width: 64px;
+      padding: 4px 8px;
+      border: 0;
+      border-radius: 8px;
+      background: none;
+      color: var(--text);
+      font: 600 14px Roboto, Arial, sans-serif;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      cursor: pointer;
+    }
+    .qvalue:hover { background: var(--surface-hover); }
+    .qvalue.static { cursor: default; }
+    .qvalue.static:hover { background: none; }
+    .qrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .qchip {
+      height: 28px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--surface-hover);
+      color: var(--text);
+      font: 500 13px Roboto, Arial, sans-serif;
+      cursor: pointer;
+    }
+    .qchip[aria-pressed="true"] { background: var(--chip-on-bg); color: var(--chip-on-text); }
+    .qrow.chips-row { justify-content: flex-start; }
+    /* "STEREO ●" off, "● MONO" on in the accent color, like the popup's switch. */
+    .qswitch {
+      position: relative;
+      width: 84px;
+      height: 24px;
+      padding: 0 8px 0 26px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--surface-hover);
+      color: var(--text);
+      font: 700 11px/24px Roboto, Arial, sans-serif;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: padding 0.15s, background 0.15s;
+    }
+    .qswitch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+      transition: transform 0.15s;
+    }
+    .qswitch[aria-checked="true"] { padding: 0 26px 0 8px; background: var(--accent-strong); color: #fff; }
+    .qswitch[aria-checked="true"]::after { transform: translateX(60px); }
+    .popup-settings {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 36px;
+      margin-top: 4px;
+      border: 0;
+      border-radius: 18px;
+      background: var(--accent-strong);
+      color: #fff;
+      font: 700 14px Roboto, Arial, sans-serif;
+      cursor: pointer;
+    }
+    .popup-settings:hover { background: var(--accent-strong-hover); }
+    .popup-settings svg { width: 18px; height: 18px; }
+
     /* ---------- Sections ---------- */
     section.shelf { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
     .shelf-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
@@ -439,6 +674,21 @@
     .feature h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
     .feature p { color: var(--muted); }
     .feature .how { margin-top: auto; padding-top: 4px; color: var(--text); font-size: 13px; }
+    .feature .how + .how { margin-top: 0; padding-top: 0; }
+    /* Filter chips above the features, like YouTube's chip bar. */
+    .filters { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: -4px 0 16px; }
+    .filters .chip { border: 0; font: 500 14px Roboto, Arial, sans-serif; cursor: pointer; }
+    .tag {
+      display: inline-block;
+      padding: 0 6px;
+      border-radius: 4px;
+      background: var(--surface-hover);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 20px;
+      white-space: nowrap;
+    }
     .new {
       display: inline-block;
       margin-left: auto;
@@ -486,6 +736,34 @@
     .version ul { margin: 0; padding-left: 20px; }
     .version li + li { margin-top: 4px; }
     .version .new { margin-left: 0; }
+    .version.latest { grid-column: 1 / -1; }
+    .version.latest > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 32px; }
+    .version.latest > div > div > h4:first-child { margin-top: 0; }
+    @media (max-width: 760px) { .version.latest > div > div + div > h4:first-child { margin-top: 12px; } }
+    .version .notice { margin: 4px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); }
+    .older-toggle { margin-top: 16px; }
+    .older-toggle .btn { border: 0; font: 500 14px Roboto, Arial, sans-serif; cursor: pointer; }
+
+    /* FAQ: one expandable row per question. */
+    .faq { display: flex; flex-direction: column; gap: 8px; max-width: 860px; }
+    .faq details { border-radius: 12px; background: var(--surface); }
+    .faq summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 22px;
+      list-style: none;
+      cursor: pointer;
+    }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary svg { width: 24px; height: 24px; transition: transform 0.15s; }
+    .faq details[open] summary svg { transform: rotate(180deg); }
+    .faq details > div { padding: 0 16px 14px; color: var(--muted); }
+    .faq details > div > * + * { margin-top: 8px; }
 
     footer {
       display: flex;
@@ -549,6 +827,19 @@
     <symbol id="i-new" viewBox="0 0 24 24"><path fill="currentColor" d="M23 12l-2.44-2.78.34-3.68-3.61-.82-1.89-3.18L12 3 8.6 1.54 6.71 4.72l-3.61.81.34 3.68L1 12l2.44 2.78-.34 3.69 3.61.82 1.89 3.18L12 21l3.4 1.46 1.89-3.18 3.61-.82-.34-3.68L23 12zm-10 5h-2v-2h2v2zm0-4h-2V7h2v6z"/></symbol>
     <symbol id="i-info-outline" viewBox="0 0 24 24"><path fill="currentColor" d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></symbol>
     <symbol id="i-info" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+    <symbol id="i-fullscreen-exit" viewBox="0 0 24 24"><path fill="currentColor" d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"/></symbol>
+    <symbol id="i-theater" viewBox="0 0 24 24"><path fill="currentColor" d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></symbol>
+    <symbol id="i-theater-exit" viewBox="0 0 24 24"><path fill="currentColor" d="M17 8H7c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2v-4c0-1.1-.9-2-2-2zm0 6H7v-4h10v4z"/></symbol>
+    <symbol id="i-hd" viewBox="0 0 24 24"><path fill="currentColor" d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 12H9.5v-2h-2v2H6V9h1.5v2.5h2V9H11v6zm2-6h4c.55 0 1 .45 1 1v4c0 .55-.45 1-1 1h-4V9zm1.5 4.5h2v-3h-2v3z"/></symbol>
+    <symbol id="i-shorts" viewBox="0 0 24 24"><path fill="currentColor" d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM9.5 16.5v-9l7 4.5-7 4.5z"/></symbol>
+    <symbol id="i-public" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><path fill="currentColor" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></symbol>
+    <symbol id="i-block" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1C19.37 8.45 20 10.15 20 12c0 4.42-3.58 8-8 8z"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path fill="currentColor" d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path fill="currentColor" d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></symbol>
+    <!-- The compact SponsorBlock button's shield (src/features/sponsorblock/shield.svg). -->
+    <symbol id="i-sponsorblock" viewBox="0 0 24 24"><path fill="currentColor" d="M12,22q-4.12-0.88-6.83-3.99T2.5,11.1V5l9.5-3l9.5,3v6.1q0,3.8-2.68,6.91T12,22Zm0-2.1q3.09-0.82 5.1-3.3T19.5,11.1V6.38L12,4.13L4.5,6.38V11.1q0,3.03 2.13,5.5T12,19.9ZM12,12Z"/><path fill="currentColor" d="M9.5,8.5v7L15.5,12Z"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></symbol>
   </svg>
 
@@ -562,6 +853,7 @@
       <a class="chip on" href="#top"><span lang="en">Install</span><span lang="de">Installieren</span></a>
       <a class="chip" href="#features"><span lang="en">Features</span><span lang="de">Funktionen</span></a>
       <a class="chip" href="#changes"><span lang="en">What's new</span><span lang="de">Neuigkeiten</span></a>
+      <a class="chip" href="#faq"><span lang="en">FAQ</span><span lang="de">FAQ</span></a>
     </nav>
     <div class="masthead-end">
       <label class="lang">
@@ -576,11 +868,14 @@
     </div>
   </header>
 
-  <div class="page" id="top">
+  <!-- The demo player moves here in theater mode, to fill the window like the extension's theater mode. -->
+  <div class="theater-slot" id="theater-slot"></div>
+
+  <main class="page" id="top">
     <div class="watch">
       <div class="primary">
         <!-- Demo player: behaves like the extension does on YouTube. -->
-        <div class="player" id="player">
+        <div class="player" id="player" tabindex="-1">
           <div class="scene" id="scene" aria-hidden="true">
             <div class="scene-title"><b>{{NAME_MAIN}} <span>{{NAME_PLUS}}</span></b><i>{{NAME_SUFFIX}}</i></div>
             <div class="scene-guy"></div>
@@ -588,8 +883,10 @@
           <div class="top">
             <p class="hint-title" lang="en">Try it: scroll over the speed or volume button</p>
             <p class="hint-title" lang="de">Probier's aus: scroll über dem Tempo- oder Lautstärke-Button</p>
-            <p class="hint-sub" lang="en">Click the gauge for 1× · Ctrl or right button + wheel anywhere · right click the speaker for mono, the video for the menu · keys D, S, R</p>
-            <p class="hint-sub" lang="de">Klick aufs Tacho für 1× · Strg oder rechte Taste + Mausrad überall · Rechtsklick auf den Lautsprecher für Mono, aufs Video fürs Menü · Tasten D, S, R</p>
+            <p class="hint-sub" lang="en">Click the gauge: 1× · Ctrl or right button + wheel anywhere · right click the speaker: mono, the video: menu</p>
+            <p class="hint-sub" lang="de">Klick aufs Tacho: 1× · Strg oder rechte Taste + Mausrad überall · Rechtsklick auf den Lautsprecher: Mono, aufs Video: Menü</p>
+            <p class="hint-sub" lang="en">Keys: <b>D S R</b> speed · <b>↑ ↓</b> volume · <b>N B G</b> quality · <b>T</b> theater mode · <b>F</b> fullscreen</p>
+            <p class="hint-sub" lang="de">Tasten: <b>D S R</b> Tempo · <b>↑ ↓</b> Lautstärke · <b>N B G</b> Qualität · <b>T</b> Kinomodus · <b>F</b> Vollbild</p>
           </div>
           <div class="bezel" id="bezel"><svg width="36" height="36"><use id="bezel-icon" href="#i-play"/></svg></div>
           <div class="chrome">
@@ -600,9 +897,8 @@
               </div>
             </div>
             <div class="controls">
-              <button class="ytbtn" id="play" type="button" aria-label="Pause"><svg><use id="play-icon" href="#i-pause"/></svg></button>
-              <span class="ytbtn deco deco-wide" aria-hidden="true"><svg><use href="#i-next"/></svg></span>
-              <div class="vol" id="vol">
+              <div class="pill"><button class="ytbtn" id="play" type="button" aria-label="Pause"><svg><use id="play-icon" href="#i-pause"/></svg></button></div>
+              <div class="pill vol" id="vol">
                 <button class="ytbtn" id="mute" type="button" aria-label="Mute"><svg><use id="mute-icon" href="#i-vol-up"/></svg></button>
                 <div class="badges">
                   <span class="badge badge-boost" id="badge-boost" aria-hidden="true">!</span>
@@ -612,28 +908,33 @@
                   <div class="vol-track"><div class="vol-fill" id="vol-fill"><div class="vol-knob"></div></div></div>
                 </div>
               </div>
-              <span class="time" id="time">0:42 / 10:04</span>
-              <div class="controls-right">
+              <div class="pill time" id="time">0:42 / 10:04</div>
+              <div class="pill controls-right">
                 <button class="ytbtn" id="speed" type="button" aria-label="Playback speed"><svg><use href="#i-gauge"/></svg></button>
                 <span class="ytbtn deco deco-wide" aria-hidden="true"><svg><use href="#i-cc"/></svg></span>
-                <span class="ytbtn deco" aria-hidden="true"><svg><use href="#i-settings"/></svg></span>
-                <span class="ytbtn deco" aria-hidden="true"><svg><use href="#i-fullscreen"/></svg></span>
+                <span class="ytbtn deco" id="gear" aria-hidden="true"><svg><use href="#i-settings"/></svg><span class="q-badge" id="q-badge">HD</span></span>
+                <button class="ytbtn deco-wide" id="theater" type="button" aria-label="Theater mode"><svg><use id="theater-icon" href="#i-theater"/></svg></button>
+                <button class="ytbtn" id="fullscreen" type="button" aria-label="Full screen"><svg><use id="fullscreen-icon" href="#i-fullscreen"/></svg></button>
               </div>
             </div>
           </div>
           <div class="tip" id="tip" hidden></div>
           <div class="center-msg" id="center" aria-live="polite" hidden><span></span></div>
+          <div class="stats" id="stats" hidden>
+            <button class="stats-close" id="stats-close" type="button" aria-label="Close">[x]</button>
+            <dl id="stats-list"></dl>
+          </div>
           <div class="ctx" id="ctx" role="menu" hidden>
-            <div class="ctx-item" role="menuitem" tabindex="-1"><svg><use href="#i-loop"/></svg><span lang="en">Loop</span><span lang="de">Schleife</span></div>
-            <div class="ctx-item" role="menuitem" tabindex="-1"><svg><use href="#i-link"/></svg><span lang="en">Copy video URL</span><span lang="de">Video-URL kopieren</span></div>
-            <div class="ctx-item" role="menuitem" tabindex="-1"><svg><use href="#i-info"/></svg><span lang="en">Stats for nerds</span><span lang="de">Statistiken für Interessierte</span></div>
+            <div class="ctx-item" role="menuitemcheckbox" aria-checked="true" aria-disabled="true" tabindex="-1" id="ctx-loop"><svg><use href="#i-loop"/></svg><span lang="en">Loop</span><span lang="de">Schleife</span><svg class="ctx-check"><use href="#i-check"/></svg></div>
+            <div class="ctx-item" role="menuitem" tabindex="-1" id="ctx-copy"><svg><use href="#i-link"/></svg><span lang="en">Copy video URL</span><span lang="de">Video-URL kopieren</span></div>
+            <div class="ctx-item" role="menuitem" tabindex="-1" id="ctx-stats"><svg><use href="#i-info-outline"/></svg><span lang="en">Stats for nerds</span><span lang="de">Statistiken für Interessierte</span></div>
             <div class="ctx-item" id="ctx-settings" role="menuitem" tabindex="-1"><svg><use href="#i-settings-link"/></svg><span lang="en">Controls Plus Settings</span><span lang="de">Controls Plus Einstellungen</span></div>
           </div>
         </div>
 
         <h1>{{NAME_MAIN}} <span class="plus">{{NAME_PLUS}}</span> {{NAME_SUFFIX}}
-          <span lang="en">– speed and volume by mouse wheel, volume booster, mono, themes, hotkeys</span>
-          <span lang="de">– Tempo und Lautstärke per Mausrad, Lautstärke-Booster, Mono, Themes, Tastenkürzel</span>
+          <span lang="en">– speed and volume by mouse wheel, volume booster, default quality, theater mode, hotkeys</span>
+          <span lang="de">– Tempo und Lautstärke per Mausrad, Lautstärke-Booster, Standardqualität, Kinomodus, Tastenkürzel</span>
         </h1>
 
         <div class="owner">
@@ -669,31 +970,37 @@
           <p class="desc-meta">
             <span lang="en">Version {{VERSION}} · Firefox {{MIN_FIREFOX}}+ · free and open source</span>
             <span lang="de">Version {{VERSION}} · Firefox {{MIN_FIREFOX}}+ · kostenlos und Open Source</span>
-            &nbsp;<a href="#features">#speed</a> <a href="#volume">#volume</a> <a href="#hotkeys">#hotkeys</a>
+            &nbsp;<a href="#features">#speed</a> <a href="#volume">#volume</a> <a href="#quality">#quality</a> <a href="#hotkeys">#hotkeys</a>
           </p>
           <p lang="en">
             Adds advanced controls to the YouTube player that look and feel like YouTube's own. Change speed and volume
-            with the mouse wheel, boost quiet videos above 100%, switch to mono, set defaults for new videos, give
-            YouTube a new look and put everything on hotkeys you choose yourself.
+            with the mouse wheel, boost quiet videos above 100%, pick the quality that suits your screen, switch to mono,
+            let theater mode fill the window, set defaults for new videos, give YouTube a new look and put everything on
+            hotkeys you choose yourself.
           </p>
           <p lang="de">
             Ergänzt den YouTube-Player um erweiterte Steuerelemente, die aussehen und sich anfühlen wie die von YouTube
-            selbst. Tempo und Lautstärke per Mausrad ändern, leise Videos über 100 % verstärken, auf Mono umschalten,
-            Standards für neue Videos festlegen, YouTube neu einfärben und alles auf frei wählbare Tastenkürzel legen.
+            selbst. Tempo und Lautstärke per Mausrad ändern, leise Videos über 100 % verstärken, die passende Qualität
+            für deinen Bildschirm wählen, auf Mono umschalten, den Kinomodus das Fenster füllen lassen, Standards für neue
+            Videos festlegen, YouTube neu einfärben und alles auf frei wählbare Tastenkürzel legen.
           </p>
-          <p lang="en"><b>New in 0.3.1</b></p>
-          <p lang="de"><b>Neu in 0.3.1</b></p>
+          <p lang="en"><b>New in 0.4.0</b></p>
+          <p lang="de"><b>Neu in 0.4.0</b></p>
           <ul lang="en">
-            <li>Hotkeys page in one list: your own, Controls Plus' and YouTube's – switch off any of them, even YouTube's own</li>
-            <li>Language setting: English, German or your browser's language</li>
-            <li>Clicks can jump to your default speed or volume and stay there</li>
-            <li>Settings grouped by topic, and a new icon</li>
+            <li>Quality control: a default quality that fits your player or screen, hotkeys <kbd>N</kbd> <kbd>B</kbd> <kbd>G</kbd></li>
+            <li>Theater mode fills the window, YouTube's top bar tucks away</li>
+            <li>Quick controls in the toolbar popup for the video in the current tab</li>
+            <li>Open Shorts as normal videos</li>
+            <li>Every hotkey can be changed, YouTube's included; <kbd>↑</kbd> <kbd>↓</kbd> now use Controls Plus' volume steps</li>
+            <li>Experimental: embedded players on other websites and a compact SponsorBlock button</li>
           </ul>
           <ul lang="de">
-            <li>Tastenkürzel-Seite in einer Liste: eigene, die von Controls Plus und die von YouTube – jedes lässt sich abschalten, auch YouTubes eigene</li>
-            <li>Spracheinstellung: Deutsch, Englisch oder die Sprache des Browsers</li>
-            <li>Klicks können auf dein Standardtempo oder deine Standardlautstärke springen und dort bleiben</li>
-            <li>Einstellungen nach Themen geordnet, dazu ein neues Icon</li>
+            <li>Qualitätssteuerung: eine Standardqualität passend zu Player oder Bildschirm, Tastenkürzel <kbd>N</kbd> <kbd>B</kbd> <kbd>G</kbd></li>
+            <li>Kinomodus füllt das Fenster, YouTubes obere Leiste klappt sich weg</li>
+            <li>Schnellsteuerung im Popup der Symbolleiste für das Video im aktuellen Tab</li>
+            <li>Shorts als normale Videos öffnen</li>
+            <li>Jedes Tastenkürzel lässt sich ändern, auch YouTubes eigene; <kbd>↑</kbd> <kbd>↓</kbd> nutzen jetzt die Lautstärkeschritte von Controls Plus</li>
+            <li>Experimentell: eingebettete Player auf anderen Websites und ein kompakter SponsorBlock-Button</li>
           </ul>
           <p><a href="#changes"><span lang="en">All changes</span><span lang="de">Alle Änderungen</span></a></p>
           <p>
@@ -705,22 +1012,74 @@
 
       <aside class="side">
         <div>
+          <h2 class="shelf"><span lang="en">In the toolbar</span><span lang="de">In der Symbolleiste</span></h2>
+          <p class="side-sub" lang="en">The popup controls the video in the current tab. Try it: this one is connected to the player.</p>
+          <p class="side-sub" lang="de">Das Popup steuert das Video im aktuellen Tab. Probier's aus: dieses hier ist mit dem Player verbunden.</p>
+          <div class="popup" id="popup">
+            <div class="popup-head">
+              <img src="icon.svg" alt="" width="32" height="32">
+              <div>
+                <b>{{NAME_MAIN}} <span>{{NAME_PLUS}}</span></b>
+                <small>{{NAME_SUFFIX}} · <span lang="en">by</span><span lang="de">von</span> eppic</small>
+              </div>
+            </div>
+            <div class="qcard" id="q-speed">
+              <div class="qcard-head">
+                <svg aria-hidden="true"><use href="#i-gauge"/></svg>
+                <h3><span lang="en">Speed control</span><span lang="de">Geschwindigkeit</span></h3>
+                <div class="qstep">
+                  <button class="qbtn" type="button" data-step="-1" aria-label="−">−</button>
+                  <button class="qvalue" type="button" id="q-speed-value">1×</button>
+                  <button class="qbtn" type="button" data-step="1" aria-label="+">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="qcard" id="q-volume">
+              <div class="qcard-head">
+                <svg aria-hidden="true"><use href="#i-vol-up"/></svg>
+                <h3><span lang="en">Volume control</span><span lang="de">Lautstärke</span></h3>
+                <div class="qstep">
+                  <button class="qbtn" type="button" data-step="-1" aria-label="−">−</button>
+                  <button class="qvalue" type="button" id="q-volume-value">70%</button>
+                  <button class="qbtn" type="button" data-step="1" aria-label="+">+</button>
+                </div>
+              </div>
+              <div class="qrow">
+                <button class="qswitch" type="button" role="switch" aria-checked="false" id="q-mono" aria-label="Mono">STEREO</button>
+                <button class="qchip" type="button" aria-pressed="true" id="q-boost">Booster</button>
+              </div>
+            </div>
+            <div class="qcard" id="q-quality">
+              <div class="qcard-head">
+                <svg aria-hidden="true"><use href="#i-hd"/></svg>
+                <h3><span lang="en">Quality control</span><span lang="de">Qualität</span></h3>
+                <span class="qvalue static" id="q-quality-value">1080p60</span>
+              </div>
+              <div class="qrow chips-row" id="q-quality-chips" role="group"></div>
+            </div>
+            <button class="popup-settings" type="button" id="q-settings">
+              <svg aria-hidden="true"><use href="#i-settings"/></svg>
+              <span lang="en">Settings</span><span lang="de">Einstellungen</span>
+            </button>
+          </div>
+        </div>
+        <div>
           <h2 class="shelf"><span lang="en">Good to know</span><span lang="de">Gut zu wissen</span></h2>
           <ul class="recs">
             <li class="rec">
               <span class="tile green"><svg><use href="#i-lock"/></svg></span>
               <div>
                 <b><span lang="en">No data collected</span><span lang="de">Sammelt keine Daten</span></b>
-                <p lang="en">Runs only on YouTube. No account, no tracking.</p>
-                <p lang="de">Läuft nur auf YouTube. Kein Konto, kein Tracking.</p>
+                <p lang="en">Runs only on YouTube. No account, no tracking, nothing is sent anywhere.</p>
+                <p lang="de">Läuft nur auf YouTube. Kein Konto, kein Tracking, nichts wird irgendwohin geschickt.</p>
               </div>
             </li>
             <li class="rec">
               <span class="tile blue"><svg><use href="#i-shield"/></svg></span>
               <div>
                 <b><span lang="en">Signed by Mozilla</span><span lang="de">Von Mozilla signiert</span></b>
-                <p lang="en">Otherwise Firefox wouldn't install it. Not listed on addons.mozilla.org.</p>
-                <p lang="de">Sonst würde Firefox sie nicht installieren. Nicht auf addons.mozilla.org gelistet.</p>
+                <p lang="en">Otherwise Firefox wouldn't install it. Not listed on addons.mozilla.org; updates arrive automatically.</p>
+                <p lang="de">Sonst würde Firefox sie nicht installieren. Nicht auf addons.mozilla.org gelistet; Updates kommen automatisch.</p>
               </div>
             </li>
             <li class="rec">
@@ -735,8 +1094,8 @@
               <span class="tile red"><svg><use href="#i-star"/></svg></span>
               <div>
                 <b><span lang="en">Pairs well with other extensions</span><span lang="de">Passt gut zu anderen Erweiterungen</span></b>
-                <p lang="en">Like <a href="https://addons.mozilla.org/firefox/addon/youtube-recommended-videos/" target="_blank" rel="noopener">Unhook</a> for a calmer YouTube or <a href="https://addons.mozilla.org/firefox/addon/sponsorblock/" target="_blank" rel="noopener">SponsorBlock</a> to skip sponsors. The buttons line up next to theirs.</p>
-                <p lang="de">Etwa <a href="https://addons.mozilla.org/firefox/addon/youtube-recommended-videos/" target="_blank" rel="noopener">Unhook</a> für ein ruhigeres YouTube oder <a href="https://addons.mozilla.org/firefox/addon/sponsorblock/" target="_blank" rel="noopener">SponsorBlock</a> zum Überspringen von Sponsoren. Die Buttons reihen sich neben ihren ein.</p>
+                <p lang="en">Like <a href="https://addons.mozilla.org/firefox/addon/youtube-recommended-videos/" target="_blank" rel="noopener">Unhook</a> for a calmer YouTube or <a href="https://addons.mozilla.org/firefox/addon/sponsorblock/" target="_blank" rel="noopener">SponsorBlock</a> to skip sponsors. The buttons line up next to theirs, and SponsorBlock's can shrink to one.</p>
+                <p lang="de">Etwa <a href="https://addons.mozilla.org/firefox/addon/youtube-recommended-videos/" target="_blank" rel="noopener">Unhook</a> für ein ruhigeres YouTube oder <a href="https://addons.mozilla.org/firefox/addon/sponsorblock/" target="_blank" rel="noopener">SponsorBlock</a> zum Überspringen von Sponsoren. Die Buttons reihen sich neben ihren ein, und die von SponsorBlock lassen sich zu einem zusammenfassen.</p>
               </div>
             </li>
           </ul>
@@ -753,17 +1112,26 @@
           <p lang="de">Alles lässt sich in den Einstellungen abschalten oder anpassen.</p>
         </div>
       </div>
-      <div class="grid">
-        <article class="feature">
+      <div class="filters" id="filters" role="group" aria-label="Filter">
+        <button class="chip on" type="button" data-filter="all" aria-pressed="true"><span lang="en">All</span><span lang="de">Alle</span></button>
+        <button class="chip" type="button" data-filter="new" aria-pressed="false"><span lang="en">New</span><span lang="de">Neu</span></button>
+        <button class="chip" type="button" data-filter="speed volume" aria-pressed="false"><span lang="en">Speed and volume</span><span lang="de">Tempo und Lautstärke</span></button>
+        <button class="chip" type="button" data-filter="quality" aria-pressed="false"><span lang="en">Quality</span><span lang="de">Qualität</span></button>
+        <button class="chip" type="button" data-filter="player" aria-pressed="false"><span lang="en">Player and YouTube</span><span lang="de">Player und YouTube</span></button>
+        <button class="chip" type="button" data-filter="look" aria-pressed="false"><span lang="en">Look</span><span lang="de">Aussehen</span></button>
+        <button class="chip" type="button" data-filter="keys" aria-pressed="false"><span lang="en">Hotkeys and settings</span><span lang="de">Tastenkürzel und Einstellungen</span></button>
+      </div>
+      <div class="grid" id="feature-grid">
+        <article class="feature" data-cat="speed">
           <div class="feature-head">
             <span class="tile red"><svg><use href="#i-gauge"/></svg></span>
             <h3><span lang="en">Speed button</span><span lang="de">Tempo-Button</span></h3>
           </div>
-          <p lang="en">A gauge in the player shows the speed at a glance. Hover to read it, scroll to change it, click to switch between 1× and your last speed – or to your default speed.</p>
-          <p lang="de">Ein Tacho im Player zeigt das Tempo auf einen Blick. Hover zeigt es an, Scrollen ändert es, Klick wechselt zwischen 1× und dem letzten Tempo – oder springt auf dein Standardtempo.</p>
+          <p lang="en">A gauge in the player shows the speed at a glance. Hover to read it, scroll to change it, click to switch between 1× and your last speed – or to your default speed. Steps stop at 1× for a moment, so you land on it exactly.</p>
+          <p lang="de">Ein Tacho im Player zeigt das Tempo auf einen Blick. Hover zeigt es an, Scrollen ändert es, Klick wechselt zwischen 1× und dem letzten Tempo – oder springt auf dein Standardtempo. Bei 1× halten die Schritte kurz an, damit du genau dort landest.</p>
           <p class="how"><span lang="en">Or</span><span lang="de">Oder</span> <kbd lang="en">Ctrl</kbd><kbd lang="de">Strg</kbd> + <span lang="en">wheel anywhere on the player</span><span lang="de">Mausrad irgendwo im Player</span></p>
         </article>
-        <article class="feature">
+        <article class="feature" data-cat="speed">
           <div class="feature-head">
             <span class="tile red"><svg><use href="#i-history"/></svg></span>
             <h3><span lang="en">Speed for new videos</span><span lang="de">Tempo für neue Videos</span></h3>
@@ -772,16 +1140,16 @@
           <p lang="de">Mit deinem Standardtempo starten oder das letzte Tempo pro Tab (übersteht Neuladen) oder über alle Tabs behalten. Playlists können bei 1× starten.</p>
           <p class="how"><span lang="en">Optional: back to default when resuming a paused video</span><span lang="de">Optional: zurück zum Standard beim Fortsetzen eines pausierten Videos</span></p>
         </article>
-        <article class="feature" id="volume">
+        <article class="feature" data-cat="volume" id="volume">
           <div class="feature-head">
             <span class="tile blue"><svg><use href="#i-vol-up"/></svg></span>
             <h3><span lang="en">Volume by wheel</span><span lang="de">Lautstärke per Mausrad</span></h3>
           </div>
-          <p lang="en">Scroll over YouTube's own volume control, or hold the right mouse button and scroll anywhere on the player. Below 10% it moves in fine 1% steps.</p>
-          <p lang="de">Über YouTubes eigenem Lautstärkeregler scrollen oder die rechte Maustaste halten und irgendwo im Player scrollen. Unter 10 % geht es in feinen 1-%-Schritten.</p>
+          <p lang="en">Scroll over YouTube's own volume control, or hold the right mouse button and scroll anywhere on the player. Below 10% it moves in fine 1% steps, and <kbd>↑</kbd> <kbd>↓</kbd> use the same steps.</p>
+          <p lang="de">Über YouTubes eigenem Lautstärkeregler scrollen oder die rechte Maustaste halten und irgendwo im Player scrollen. Unter 10 % geht es in feinen 1-%-Schritten, und <kbd>↑</kbd> <kbd>↓</kbd> nutzen dieselben Schritte.</p>
           <p class="how"><span lang="en">Right button + click: switch between 100% and your last volume</span><span lang="de">Rechte Taste + Klick: zwischen 100 % und der letzten Lautstärke wechseln</span></p>
         </article>
-        <article class="feature">
+        <article class="feature" data-cat="volume">
           <div class="feature-head">
             <span class="tile blue"><svg><use href="#i-history"/></svg></span>
             <h3><span lang="en">Volume for new videos</span><span lang="de">Lautstärke für neue Videos</span></h3>
@@ -789,57 +1157,151 @@
           <p lang="en">Leave it to YouTube, start at your own default volume, or keep the last volume per tab or across all tabs.</p>
           <p lang="de">YouTube überlassen, mit deiner eigenen Standardlautstärke starten oder die letzte Lautstärke pro Tab oder über alle Tabs behalten.</p>
         </article>
-        <article class="feature">
+        <article class="feature" data-cat="volume">
           <div class="feature-head">
             <span class="tile amber"><svg><use href="#i-campaign"/></svg></span>
             <h3><span lang="en">Volume booster</span><span lang="de">Lautstärke-Booster</span></h3>
           </div>
-          <p lang="en">Too quiet even at 100%? Keep turning it up, up to 300% (adjustable). A “!” next to the speaker icon shows when the sound is boosted.</p>
-          <p lang="de">Selbst bei 100 % zu leise? Einfach weiter aufdrehen, bis 300 % (einstellbar). Ein „!“ neben dem Lautsprecher-Symbol zeigt, wenn verstärkt wird.</p>
-          <p class="how"><span lang="en">Off by default – switch it on in the settings</span><span lang="de">Standardmäßig aus – in den Einstellungen einschalten</span></p>
+          <p lang="en">Too quiet even at 100%? Keep turning it up, up to 300% (adjustable). A “!” next to the speaker icon shows when the sound is boosted, and the volume stops at 100% for a moment, so you don't boost by accident.</p>
+          <p lang="de">Selbst bei 100 % zu leise? Einfach weiter aufdrehen, bis 300 % (einstellbar). Ein „!“ neben dem Lautsprecher-Symbol zeigt, wenn verstärkt wird, und bei 100 % hält die Lautstärke kurz an, damit du nicht aus Versehen verstärkst.</p>
+          <p class="how"><span lang="en">Off by default – switch it on in the settings or the popup</span><span lang="de">Standardmäßig aus – in den Einstellungen oder im Popup einschalten</span></p>
         </article>
-        <article class="feature">
+        <article class="feature" data-cat="volume">
           <div class="feature-head">
             <span class="tile violet"><svg><use href="#i-headphones"/></svg></span>
             <h3><span lang="en">Mono audio</span><span lang="de">Mono-Ton</span></h3>
           </div>
-          <p lang="en">Right click on the speaker icon mixes both channels into one – handy with a single earbud. A MONO badge appears; click it to go back to stereo.</p>
-          <p lang="de">Rechtsklick auf das Lautsprecher-Symbol mischt beide Kanäle zusammen – praktisch mit nur einem Ohrhörer. Ein MONO-Badge erscheint; Klick darauf geht zurück zu Stereo.</p>
+          <p lang="en">A right or middle click on the speaker icon mixes both channels into one – handy with a single earbud. A MONO badge appears; click it to go back to stereo.</p>
+          <p lang="de">Ein Rechts- oder Mittelklick auf das Lautsprecher-Symbol mischt beide Kanäle zusammen – praktisch mit nur einem Ohrhörer. Ein MONO-Badge erscheint; ein Klick darauf geht zurück zu Stereo.</p>
         </article>
-        <article class="feature" id="themes">
+        <article class="feature" data-cat="quality" data-new id="quality">
+          <div class="feature-head">
+            <span class="tile red"><svg><use href="#i-hd"/></svg></span>
+            <h3><span lang="en">Quality control</span><span lang="de">Qualitätssteuerung</span></h3>
+            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
+          </div>
+          <p lang="en">Every video starts in the quality that looks sharp at the size of your player – it goes up in theater mode and fullscreen and doesn't drop when you leave. Or pick a fixed quality, YouTube's Auto or your screen's resolution, with own settings for playlists, Shorts and embedded players.</p>
+          <p lang="de">Jedes Video startet in der Qualität, die in der Größe deines Players scharf aussieht – sie steigt im Kinomodus und Vollbild und fällt beim Verlassen nicht wieder. Oder eine feste Qualität wählen, YouTubes Auto oder die Auflösung deines Bildschirms, mit eigenen Einstellungen für Playlists, Shorts und eingebettete Player.</p>
+          <p class="how"><span lang="en">Kept when YouTube changes it, e.g. after an ad · Premium bitrate preferred</span><span lang="de">Bleibt, wenn YouTube sie ändert, z. B. nach Werbung · Premium-Bitrate bevorzugt</span></p>
+          <p class="how"><kbd>N</kbd> <span lang="en">higher</span><span lang="de">höher</span> · <kbd>B</kbd> <span lang="en">lower</span><span lang="de">niedriger</span> · <kbd>G</kbd> <span lang="en">default</span><span lang="de">Standard</span></p>
+        </article>
+        <article class="feature" data-cat="quality" data-new>
+          <div class="feature-head">
+            <span class="tile gray"><svg><use href="#i-tune"/></svg></span>
+            <h3><span lang="en">Video codec</span><span lang="de">Videocodec</span></h3>
+            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
+          </div>
+          <p lang="en">Stuttering or a hot laptop? Older graphics cards can't decode AV1, so the processor has to. Ask YouTube for VP9 instead, or for H.264 only, which practically every computer decodes.</p>
+          <p lang="de">Ruckeln oder ein heißer Laptop? Ältere Grafikkarten können AV1 nicht dekodieren, dann muss der Prozessor ran. Lass YouTube stattdessen VP9 schicken, oder nur H.264, das praktisch jeder Computer dekodiert.</p>
+          <p class="how"><span class="tag" lang="en">Experimental</span><span class="tag" lang="de">Experimentell</span></p>
+        </article>
+        <article class="feature" data-cat="player" data-new id="theater">
+          <div class="feature-head">
+            <span class="tile green"><svg><use href="#i-theater"/></svg></span>
+            <h3><span lang="en">Theater mode fills the window</span><span lang="de">Kinomodus füllt das Fenster</span></h3>
+            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
+          </div>
+          <p lang="en">In theater mode the video takes up the whole browser window instead of leaving room for the title below it; scroll down for title, likes and comments. YouTube's top bar slides away to a thin strip and comes back under the mouse.</p>
+          <p lang="de">Im Kinomodus nimmt das Video das ganze Browserfenster ein, statt unten Platz für den Titel zu lassen; Titel, Likes und Kommentare kommen beim Runterscrollen. YouTubes obere Leiste gleitet bis auf einen schmalen Streifen weg und kommt unter der Maus zurück.</p>
+          <p class="how"><span lang="en">Try it: press</span><span lang="de">Probier's aus: drück</span> <kbd>T</kbd> <span lang="en">or the theater button in the player above</span><span lang="de">oder den Kinomodus-Button im Player oben</span></p>
+        </article>
+        <article class="feature" data-cat="player" data-new>
+          <div class="feature-head">
+            <span class="tile blue"><svg><use href="#i-dashboard"/></svg></span>
+            <h3><span lang="en">Quick controls in the popup</span><span lang="de">Schnellsteuerung im Popup</span></h3>
+            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
+          </div>
+          <p lang="en">The toolbar button controls the video in the current tab: speed and volume with − and +, mono or stereo, the booster and the quality. A click on a value switches it like the player button, the wheel over a card steps it.</p>
+          <p lang="de">Der Button in der Symbolleiste steuert das Video im aktuellen Tab: Tempo und Lautstärke mit − und +, Mono oder Stereo, den Booster und die Qualität. Ein Klick auf einen Wert schaltet um wie der Player-Button, das Mausrad über einer Karte ändert ihn schrittweise.</p>
+          <p class="how"><span lang="en">Try it: the popup next to the player is connected to it</span><span lang="de">Probier's aus: Das Popup neben dem Player ist mit ihm verbunden</span></p>
+        </article>
+        <article class="feature" data-cat="player" data-new>
+          <div class="feature-head">
+            <span class="tile red"><svg><use href="#i-shorts"/></svg></span>
+            <h3><span lang="en">Shorts as normal videos</span><span lang="de">Shorts als normale Videos</span></h3>
+            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
+          </div>
+          <p lang="en">“Open as video” in the right-click menu of a short opens it on the normal video page, with the usual player, description and comments. Or let every short open that way, looping like a short if you like.</p>
+          <p lang="de">„Als Video öffnen“ im Rechtsklickmenü eines Shorts öffnet es auf der normalen Videoseite, mit dem gewohnten Player, Beschreibung und Kommentaren. Oder jedes Short so öffnen lassen, auf Wunsch in Schleife wie ein Short.</p>
+        </article>
+        <article class="feature" data-cat="player" data-new>
+          <div class="feature-head">
+            <span class="tile gray"><svg><use href="#i-public"/></svg></span>
+            <h3><span lang="en">Embedded players</span><span lang="de">Eingebettete Player</span></h3>
+            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
+          </div>
+          <p lang="en">YouTube videos on other websites get the speed button, the wheel, hotkeys and the popup too – also from youtube-nocookie.com. Off by default; switch it on in the settings.</p>
+          <p lang="de">YouTube-Videos auf anderen Websites bekommen ebenfalls den Tempo-Button, das Mausrad, Tastenkürzel und das Popup – auch von youtube-nocookie.com. Standardmäßig aus; in den Einstellungen einschalten.</p>
+          <p class="how"><span class="tag" lang="en">Experimental</span><span class="tag" lang="de">Experimentell</span></p>
+        </article>
+        <article class="feature" data-cat="player" data-new>
+          <div class="feature-head">
+            <span class="tile amber"><svg><use href="#i-block"/></svg></span>
+            <h3><span lang="en">Fewer surprises</span><span lang="de">Weniger Überraschungen</span></h3>
+            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
+          </div>
+          <p lang="en">Turn off YouTube's “Stable Volume” for good, and keep the mouse wheel in fullscreen from scrolling down to the recommendations.</p>
+          <p lang="de">YouTubes „Stabile Lautstärke“ dauerhaft ausschalten, und im Vollbild verhindern, dass das Mausrad zu den Empfehlungen nach unten scrollt.</p>
+          <p class="how"><span lang="en">Both optional, in the settings</span><span lang="de">Beides optional, in den Einstellungen</span></p>
+        </article>
+        <article class="feature" data-cat="player">
+          <div class="feature-head">
+            <span class="tile blue"><svg><use href="#i-extension"/></svg></span>
+            <h3><span lang="en">Next to other extensions</span><span lang="de">Neben anderen Erweiterungen</span></h3>
+          </div>
+          <p lang="en">Extensions like SponsorBlock add their own player buttons. Controls Plus puts its buttons left of theirs, so they always stay in the same place – or next to YouTube's buttons, if you prefer.</p>
+          <p lang="de">Erweiterungen wie SponsorBlock fügen eigene Player-Buttons hinzu. Controls Plus setzt seine Buttons links davon, damit sie immer am selben Platz bleiben – oder neben YouTubes Buttons, wenn dir das lieber ist.</p>
+        </article>
+        <article class="feature" data-cat="player" data-new>
+          <div class="feature-head">
+            <span class="tile red"><svg><use href="#i-sponsorblock"/></svg></span>
+            <h3><span lang="en">Compact SponsorBlock button</span><span lang="de">Kompakter SponsorBlock-Button</span></h3>
+            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
+          </div>
+          <p lang="en">One button instead of SponsorBlock's row of player buttons: left click records a segment, middle or right click opens SponsorBlock's popup. While you record, SponsorBlock's own buttons are back.</p>
+          <p lang="de">Ein Button statt SponsorBlocks Reihe von Player-Buttons: Linksklick nimmt einen Abschnitt auf, Mittel- oder Rechtsklick öffnet das Popup von SponsorBlock. Während der Aufnahme sind SponsorBlocks eigene Buttons wieder da.</p>
+          <p class="how"><span class="tag" lang="en">Experimental</span><span class="tag" lang="de">Experimentell</span></p>
+          <p class="how"><span lang="en">Needs</span><span lang="de">Braucht</span> <a href="https://addons.mozilla.org/firefox/addon/sponsorblock/" target="_blank" rel="noopener">SponsorBlock</a></p>
+        </article>
+        <article class="feature" data-cat="player">
+          <div class="feature-head">
+            <span class="tile green"><svg><use href="#i-timer"/></svg></span>
+            <h3><span lang="en">Controls out of the way</span><span lang="de">Steuerung aus dem Weg</span></h3>
+          </div>
+          <p lang="en">YouTube hides the player controls about 3 seconds after the mouse stops. Pick your own delay to get a clear picture sooner.</p>
+          <p lang="de">YouTube blendet die Player-Steuerung etwa 3 Sekunden nach der letzten Mausbewegung aus. Mit eigener Verzögerung ist das Bild schneller frei.</p>
+        </article>
+        <article class="feature" data-cat="look" id="themes">
           <div class="feature-head">
             <span class="tile violet"><svg><use href="#i-brush"/></svg></span>
             <h3><span lang="en">Themes</span><span lang="de">Themes</span></h3>
-            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
           </div>
-          <p lang="en">Recolor YouTube with a built-in theme or one of your own, with a contrast check. Or just swap YouTube's red for your system's accent color, or add your own CSS.</p>
-          <p lang="de">YouTube mit einem mitgelieferten oder eigenen Theme einfärben, mit Kontrastprüfung. Oder nur YouTubes Rot gegen die Akzentfarbe des Systems tauschen oder eigenes CSS hinzufügen.</p>
+          <p lang="en">Recolor YouTube with a built-in theme or one of your own, with a contrast check – the settings page and the popup follow. Or just swap YouTube's red for your system's accent color, or add your own CSS.</p>
+          <p lang="de">YouTube mit einem mitgelieferten oder eigenen Theme einfärben, mit Kontrastprüfung – Einstellungsseite und Popup ziehen mit. Oder nur YouTubes Rot gegen die Akzentfarbe des Systems tauschen oder eigenes CSS hinzufügen.</p>
           <div class="how">
             <span lang="en">Try it on this page:</span><span lang="de">Hier auf der Seite ausprobieren:</span>
             <div class="swatches" id="swatches" role="group" aria-label="Theme"></div>
           </div>
         </article>
-        <article class="feature">
+        <article class="feature" data-cat="look">
           <div class="feature-head">
-            <span class="tile gray"><svg><use href="#i-settings"/></svg></span>
-            <h3><span lang="en">Settings in the player menu</span><span lang="de">Einstellungen im Player-Menü</span></h3>
-            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
+            <span class="tile violet"><svg><use href="#i-palette"/></svg></span>
+            <h3><span lang="en">Feels like YouTube</span><span lang="de">Fühlt sich an wie YouTube</span></h3>
           </div>
-          <p lang="en">Right click the video: “Controls Plus Settings” is the last entry of YouTube's player menu. Or put opening the settings on a hotkey.</p>
-          <p lang="de">Rechtsklick aufs Video: „Controls Plus Einstellungen“ ist der letzte Eintrag in YouTubes Player-Menü. Oder das Öffnen der Einstellungen auf ein Tastenkürzel legen.</p>
-          <p class="how"><span lang="en">Try it: right click the video above</span><span lang="de">Probier's aus: Rechtsklick aufs Video oben</span></p>
+          <p lang="en">Buttons and tooltips reuse YouTube's own look, in light and dark mode. Messages show where YouTube shows its own: above the button you use, or centered in the video for hotkeys. Animations follow your “reduce motion” preference.</p>
+          <p lang="de">Buttons und Tooltips nutzen YouTubes eigenen Look, im hellen und dunklen Modus. Meldungen erscheinen dort, wo YouTube seine eigenen zeigt: über dem benutzten Button oder bei Tastenkürzeln mittig im Video. Animationen richten sich nach deiner Einstellung „Bewegung reduzieren“.</p>
         </article>
-        <article class="feature" id="hotkeys">
+        <article class="feature" data-cat="keys" data-new id="hotkeys">
           <div class="feature-head">
             <span class="tile gray"><svg><use href="#i-keyboard"/></svg></span>
             <h3><span lang="en">Hotkeys for everything</span><span lang="de">Tastenkürzel für alles</span></h3>
             <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
           </div>
-          <p lang="en">Put any action on any key, on their own settings page – even opening the settings. Your own hotkeys, Controls Plus' and YouTube's sit in one list: switch off any of them, even YouTube's own, and see at a glance which key overrides which.</p>
-          <p lang="de">Jede Aktion auf jede Taste legen, auf einer eigenen Einstellungsseite – sogar das Öffnen der Einstellungen. Eigene Kürzel, die von Controls Plus und die von YouTube stehen in einer Liste: Jedes lässt sich abschalten, auch YouTubes eigene, und du siehst sofort, welche Taste welche überschreibt.</p>
-          <p class="how"><span lang="en">Preset:</span><span lang="de">Voreingestellt:</span> <kbd>D</kbd> <span lang="en">faster</span><span lang="de">schneller</span> · <kbd>S</kbd> <span lang="en">slower</span><span lang="de">langsamer</span> · <kbd>R</kbd> 1× ⇄</p>
+          <p lang="en">Every action and every one of YouTube's own shortcuts sits in one list: click a key to change it, remove it, or reset it. A key you set is taken from whoever had it, and the hotkeys page says so.</p>
+          <p lang="de">Jede Aktion und jedes von YouTubes eigenen Tastenkürzeln steht in einer Liste: Taste anklicken, um sie zu ändern, zu entfernen oder zurückzusetzen. Eine Taste, die du setzt, wird dem bisherigen Besitzer abgenommen, und die Tastenkürzel-Seite zeigt das an.</p>
+          <p class="how"><span lang="en">Preset:</span><span lang="de">Voreingestellt:</span> <kbd>D</kbd> <kbd>S</kbd> <span lang="en">speed</span><span lang="de">Tempo</span> · <kbd>R</kbd> 1× ⇄ · <kbd>↑</kbd> <kbd>↓</kbd> <span lang="en">volume</span><span lang="de">Lautstärke</span> · <kbd>N</kbd> <kbd>B</kbd> <kbd>G</kbd> <span lang="en">quality</span><span lang="de">Qualität</span></p>
         </article>
-        <article class="feature">
+        <article class="feature" data-cat="keys">
           <div class="feature-head">
             <span class="tile gray"><svg><use href="#i-mouse"/></svg></span>
             <h3><span lang="en">Mouse and trackpad</span><span lang="de">Maus und Trackpad</span></h3>
@@ -848,38 +1310,22 @@
           <p lang="de">Funktioniert mit Mausrad und Trackpad, mit getrennten Scrollrichtungen. Zusatztasten frei wählbar, und <kbd>Strg</kbd> + Klick aufs Video schaltet das Tempo um.</p>
           <p class="how"><span lang="en">The player menu opens on release, so right button + wheel never flashes it</span><span lang="de">Das Player-Menü öffnet beim Loslassen, damit rechte Taste + Mausrad es nie aufblitzen lässt</span></p>
         </article>
-        <article class="feature">
+        <article class="feature" data-cat="keys">
           <div class="feature-head">
-            <span class="tile green"><svg><use href="#i-timer"/></svg></span>
-            <h3><span lang="en">Controls out of the way</span><span lang="de">Steuerung aus dem Weg</span></h3>
+            <span class="tile gray"><svg><use href="#i-settings"/></svg></span>
+            <h3><span lang="en">Settings in the player menu</span><span lang="de">Einstellungen im Player-Menü</span></h3>
           </div>
-          <p lang="en">YouTube hides the player controls about 3 seconds after the mouse stops. Pick your own delay to get a clear picture sooner.</p>
-          <p lang="de">YouTube blendet die Player-Steuerung etwa 3 Sekunden nach der letzten Mausbewegung aus. Mit eigener Verzögerung ist das Bild schneller frei.</p>
+          <p lang="en">Right click the video: “Controls Plus Settings” is the last entry of YouTube's player menu. Or put opening the settings on a hotkey.</p>
+          <p lang="de">Rechtsklick aufs Video: „Controls Plus Einstellungen“ ist der letzte Eintrag in YouTubes Player-Menü. Oder das Öffnen der Einstellungen auf ein Tastenkürzel legen.</p>
+          <p class="how"><span lang="en">Try it: right click the video above</span><span lang="de">Probier's aus: Rechtsklick aufs Video oben</span></p>
         </article>
-        <article class="feature">
-          <div class="feature-head">
-            <span class="tile blue"><svg><use href="#i-extension"/></svg></span>
-            <h3><span lang="en">Next to other extensions</span><span lang="de">Neben anderen Erweiterungen</span></h3>
-            <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
-          </div>
-          <p lang="en">Extensions like SponsorBlock add their own player buttons. Controls Plus puts its buttons left of theirs, so they always stay in the same place – or next to YouTube's buttons, if you prefer.</p>
-          <p lang="de">Erweiterungen wie SponsorBlock fügen eigene Player-Buttons hinzu. Controls Plus setzt seine Buttons links davon, damit sie immer am selben Platz bleiben – oder neben YouTubes Buttons, wenn dir das lieber ist.</p>
-        </article>
-        <article class="feature">
-          <div class="feature-head">
-            <span class="tile violet"><svg><use href="#i-palette"/></svg></span>
-            <h3><span lang="en">Feels like YouTube</span><span lang="de">Fühlt sich an wie YouTube</span></h3>
-          </div>
-          <p lang="en">Buttons and tooltips reuse YouTube's own look, in light and dark mode. Messages show where YouTube shows its own: above the button you use, or centered in the video for hotkeys. Animations follow your “reduce motion” preference.</p>
-          <p lang="de">Buttons und Tooltips nutzen YouTubes eigenen Look, im hellen und dunklen Modus. Meldungen erscheinen dort, wo YouTube seine eigenen zeigt: über dem benutzten Button oder bei Tastenkürzeln mittig im Video. Animationen richten sich nach deiner Einstellung „Bewegung reduzieren“.</p>
-        </article>
-        <article class="feature">
+        <article class="feature" data-cat="keys">
           <div class="feature-head">
             <span class="tile green"><svg><use href="#i-sync"/></svg></span>
             <h3><span lang="en">Sync and backup</span><span lang="de">Sync und Backup</span></h3>
           </div>
-          <p lang="en">Settings follow you to every Firefox signed in to your account; only your own CSS stays on the device. Export them to a file, import them again, or reset to defaults.</p>
-          <p lang="de">Einstellungen folgen dir auf jedes Firefox mit deinem Konto; nur dein eigenes CSS bleibt auf dem Gerät. Als Datei exportieren, wieder importieren oder auf Standard zurücksetzen.</p>
+          <p lang="en">Settings follow you to every Firefox signed in to your account; only your own CSS stays on the device. Export them to a file, import them again, or reset to defaults – a reset icon next to every changed setting puts just that one back.</p>
+          <p lang="de">Einstellungen folgen dir auf jedes Firefox mit deinem Konto; nur dein eigenes CSS bleibt auf dem Gerät. Als Datei exportieren, wieder importieren oder auf Standard zurücksetzen – ein Symbol neben jeder geänderten Einstellung setzt genau diese zurück.</p>
         </article>
       </div>
     </section>
@@ -894,8 +1340,79 @@
         </div>
       </div>
       <div class="versions">
+        <article class="version latest">
+          <h3>0.4.0 <span class="new" lang="en">Latest</span><span class="new" lang="de">Aktuell</span></h3>
+          <div lang="en">
+            <div>
+              <h4>New</h4>
+              <ul>
+                <li><b>Quality control</b>: a default quality for videos, with own settings for playlists, Shorts and embedded players – a fixed quality, YouTube's Auto, or computed from the screen's resolution or the player's size (the default). Missing qualities fall back to the next lower one.</li>
+                <li>The quality is kept when YouTube changes it, e.g. after an ad; YouTube Premium's higher bitrate is preferred. Hotkeys <kbd>N</kbd>, <kbd>B</kbd> and <kbd>G</kbd>.</li>
+                <li><b>Theater mode fills the window</b> (on by default): the video takes the whole browser window, and YouTube's top bar slides away to a thin strip while the page is at the top.</li>
+                <li><b>Quick controls in the popup</b>: speed, volume, mono, booster and quality for the video in the current tab.</li>
+                <li><b>Shorts as normal videos</b>: “Open as video” in a short's right-click menu; optionally for every short, looping like a short.</li>
+                <li><b>Every hotkey can be changed</b>, YouTube's own included: click a key to change it, remove it or reset it. YouTube's chapter, grid and caption opacity shortcuts are in the list too.</li>
+                <li>Option to turn off YouTube's “Stable Volume”.</li>
+                <li>Option to block scrolling in fullscreen: no more recommendations creeping up.</li>
+                <li>New theme: Unicorn.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Experimental</h4>
+              <ul>
+                <li><b>Embedded players</b> on other websites, also from youtube-nocookie.com (off by default).</li>
+                <li><b>Compact SponsorBlock button</b> in place of SponsorBlock's player buttons.</li>
+                <li>Video codec preference: VP9 instead of AV1, or H.264 only.</li>
+              </ul>
+              <h4>Improved</h4>
+              <ul>
+                <li><kbd>↑</kbd> and <kbd>↓</kbd> change the volume in Controls Plus' steps, fine steps and booster included; YouTube's own get them back while the volume control is off.</li>
+                <li>Speed steps stop at 1× and volume steps at 100% for a moment, so scrolling or a held key lands exactly there.</li>
+                <li>A middle click on the speaker icon switches mono like a right click; a right click on the MONO badge goes back to stereo.</li>
+                <li>Own themes also color the settings page and the popup; the built-in themes are a bit more colorful.</li>
+                <li>Settings page: a reset icon next to every changed setting, − and + buttons on number fields, an “Advanced” section and hints on what each choice does.</li>
+              </ul>
+              <h4>Please note</h4>
+              <p class="notice">Settings from 0.3 don't carry over: after the update, Controls Plus starts with its defaults. Files exported from 0.3 can't be imported.</p>
+            </div>
+          </div>
+          <div lang="de">
+            <div>
+              <h4>Neu</h4>
+              <ul>
+                <li><b>Qualitätssteuerung</b>: eine Standardqualität für Videos, mit eigenen Einstellungen für Playlists, Shorts und eingebettete Player – eine feste Qualität, YouTubes Auto oder berechnet aus der Bildschirmauflösung oder der Playergröße (Standard). Fehlt eine Qualität, wird die nächstniedrigere genommen.</li>
+                <li>Die Qualität bleibt, wenn YouTube sie ändert, z. B. nach Werbung; die höhere Bitrate von YouTube Premium wird bevorzugt. Tastenkürzel <kbd>N</kbd>, <kbd>B</kbd> und <kbd>G</kbd>.</li>
+                <li><b>Kinomodus füllt das Fenster</b> (standardmäßig an): Das Video nimmt das ganze Browserfenster ein, und YouTubes obere Leiste gleitet bis auf einen schmalen Streifen weg, solange die Seite ganz oben ist.</li>
+                <li><b>Schnellsteuerung im Popup</b>: Tempo, Lautstärke, Mono, Booster und Qualität für das Video im aktuellen Tab.</li>
+                <li><b>Shorts als normale Videos</b>: „Als Video öffnen“ im Rechtsklickmenü eines Shorts; optional für jedes Short, in Schleife wie ein Short.</li>
+                <li><b>Jedes Tastenkürzel lässt sich ändern</b>, auch YouTubes eigene: Taste anklicken, um sie zu ändern, zu entfernen oder zurückzusetzen. YouTubes Kürzel für Kapitel, Videoraster und Untertitel-Deckkraft stehen auch in der Liste.</li>
+                <li>Option, YouTubes „Stabile Lautstärke“ auszuschalten.</li>
+                <li>Option, das Scrollen im Vollbild zu sperren: keine Empfehlungen mehr, die von unten hereinrutschen.</li>
+                <li>Neues Theme: Einhorn.</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Experimentell</h4>
+              <ul>
+                <li><b>Eingebettete Player</b> auf anderen Websites, auch von youtube-nocookie.com (standardmäßig aus).</li>
+                <li><b>Kompakter SponsorBlock-Button</b> statt der Player-Buttons von SponsorBlock.</li>
+                <li>Bevorzugter Videocodec: VP9 statt AV1 oder nur H.264.</li>
+              </ul>
+              <h4>Verbessert</h4>
+              <ul>
+                <li><kbd>↑</kbd> und <kbd>↓</kbd> ändern die Lautstärke in den Schritten von Controls Plus, mit feinen Schritten und Booster; YouTubes eigene bekommen sie zurück, solange die Lautstärke-Steuerung aus ist.</li>
+                <li>Tempo-Schritte halten bei 1× und Lautstärke-Schritte bei 100 % kurz an, damit Scrollen oder eine gehaltene Taste genau dort landet.</li>
+                <li>Ein Mittelklick auf das Lautsprecher-Symbol schaltet Mono wie ein Rechtsklick; ein Rechtsklick auf das MONO-Badge geht zurück zu Stereo.</li>
+                <li>Eigene Themes färben auch die Einstellungsseite und das Popup; die mitgelieferten Themes sind etwas farbiger.</li>
+                <li>Einstellungsseite: ein Symbol zum Zurücksetzen neben jeder geänderten Einstellung, − und + an Zahlenfeldern, ein Bereich „Erweitert“ und Hinweise, was jede Auswahl bewirkt.</li>
+              </ul>
+              <h4>Bitte beachten</h4>
+              <p class="notice">Einstellungen aus 0.3 werden nicht übernommen: Nach dem Update startet Controls Plus mit seinen Standardwerten. Aus 0.3 exportierte Dateien lassen sich nicht importieren.</p>
+            </div>
+          </div>
+        </article>
         <article class="version">
-          <h3>0.3.1 <span class="new" lang="en">Latest</span><span class="new" lang="de">Aktuell</span></h3>
+          <h3>0.3.1</h3>
           <div lang="en">
             <h4>New</h4>
             <ul>
@@ -986,7 +1503,7 @@
             </ul>
           </div>
         </article>
-        <article class="version">
+        <article class="version older" hidden>
           <h3>0.2.0</h3>
           <div lang="en">
             <h4>New</h4>
@@ -1041,7 +1558,7 @@
             </ul>
           </div>
         </article>
-        <article class="version">
+        <article class="version older" hidden>
           <h3>0.1.0</h3>
           <ul lang="en">
             <li>First release.</li>
@@ -1061,8 +1578,80 @@
           </ul>
         </article>
       </div>
+      <div class="older-toggle">
+        <button class="btn" type="button" id="show-older" aria-expanded="false"><svg><use href="#i-expand"/></svg><span lang="en">Older versions</span><span lang="de">Ältere Versionen</span></button>
+      </div>
     </section>
 
+    <section class="shelf" id="faq">
+      <div class="shelf-head">
+        <svg><use href="#i-help"/></svg>
+        <div>
+          <h2><span lang="en">Questions and answers</span><span lang="de">Fragen und Antworten</span></h2>
+        </div>
+      </div>
+      <div class="faq">
+        <details>
+          <summary><span lang="en">How do I install it?</span><span lang="de">Wie installiere ich es?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <div>
+            <p lang="en">Open this page in Firefox on your computer and click “Install in Firefox”. Firefox asks whether to add the extension: confirm, open a YouTube video, done. New versions arrive automatically.</p>
+            <p lang="de">Öffne diese Seite in Firefox am Rechner und klicke auf „In Firefox installieren“. Firefox fragt, ob die Erweiterung hinzugefügt werden soll: bestätigen, ein YouTube-Video öffnen, fertig. Neue Versionen kommen automatisch.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span lang="en">Why isn't it on addons.mozilla.org?</span><span lang="de">Warum ist es nicht auf addons.mozilla.org?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <div>
+            <p lang="en">It is checked and signed by Mozilla like every Firefox add-on, but handed out from this page instead of the add-on store. For Firefox, it is an add-on like any other, and it updates itself from here.</p>
+            <p lang="de">Es wird wie jedes Firefox-Add-on von Mozilla geprüft und signiert, aber über diese Seite verteilt statt über den Add-on-Store. Für Firefox ist es ein Add-on wie jedes andere und aktualisiert sich von hier aus selbst.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span lang="en">Does it work in Chrome, Edge or on my phone?</span><span lang="de">Funktioniert es in Chrome, Edge oder auf dem Handy?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <div>
+            <p lang="en">No. Controls Plus is made for Firefox {{MIN_FIREFOX}} or later on Windows, macOS and Linux. The mobile site m.youtube.com is not supported.</p>
+            <p lang="de">Nein. Controls Plus ist für Firefox ab Version {{MIN_FIREFOX}} unter Windows, macOS und Linux gemacht. Die mobile Seite m.youtube.com wird nicht unterstützt.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span lang="en">How do I change YouTube's playback speed with the mouse wheel?</span><span lang="de">Wie ändere ich das YouTube-Tempo mit dem Mausrad?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <div>
+            <p lang="en">Scroll over the speed button – the gauge in the player – or hold <kbd>Ctrl</kbd> and scroll anywhere on the video. A click on the gauge switches between 1× and your last speed. <kbd>D</kbd> and <kbd>S</kbd> step the speed, <kbd>R</kbd> switches. Anything from 0.1× to 16× works, and steps stop at 1× for a moment so you land on it exactly.</p>
+            <p lang="de">Über dem Tempo-Button scrollen – dem Tacho im Player – oder <kbd>Strg</kbd> halten und irgendwo im Video scrollen. Ein Klick aufs Tacho wechselt zwischen 1× und dem letzten Tempo. <kbd>D</kbd> und <kbd>S</kbd> ändern das Tempo schrittweise, <kbd>R</kbd> schaltet um. Alles von 0,1× bis 16× geht, und bei 1× halten die Schritte kurz an, damit du genau dort landest.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span lang="en">Can I make YouTube louder than 100%?</span><span lang="de">Kann ich YouTube lauter als 100 % machen?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <div>
+            <p lang="en">Yes, with the volume booster. Switch it on in the settings or with “Booster” in the toolbar popup, then keep turning the volume up – to 300% by default, up to 600% if you like. A “!” next to the speaker icon shows that the sound is boosted, and the volume stops at 100% for a moment, so you don't boost by accident.</p>
+            <p lang="de">Ja, mit dem Lautstärke-Booster. Schalte ihn in den Einstellungen oder mit „Booster“ im Popup der Symbolleiste ein und dreh die Lautstärke einfach weiter auf – standardmäßig bis 300 %, auf Wunsch bis 600 %. Ein „!“ neben dem Lautsprecher-Symbol zeigt, dass verstärkt wird, und bei 100 % hält die Lautstärke kurz an, damit du nicht aus Versehen verstärkst.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span lang="en">How do I set a default video quality?</span><span lang="de">Wie lege ich eine Standardqualität für Videos fest?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <div>
+            <p lang="en">The quality control is on from the start: it picks the quality that looks sharp at the size of your player, so a small player doesn't load 4K and fullscreen isn't blurry. In the settings you can choose a fixed quality instead, leave it to YouTube, or use your screen's resolution – separately for playlists, Shorts and embedded players. <kbd>N</kbd> and <kbd>B</kbd> step the quality, <kbd>G</kbd> goes back to your default.</p>
+            <p lang="de">Die Qualitätssteuerung ist von Anfang an an: Sie nimmt die Qualität, die in der Größe deines Players scharf aussieht, damit ein kleiner Player kein 4K lädt und Vollbild nicht unscharf ist. In den Einstellungen kannst du stattdessen eine feste Qualität wählen, YouTube entscheiden lassen oder die Auflösung deines Bildschirms nehmen – getrennt für Playlists, Shorts und eingebettete Player. <kbd>N</kbd> und <kbd>B</kbd> ändern die Qualität, <kbd>G</kbd> geht zurück zu deinem Standard.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span lang="en">Does it get along with SponsorBlock, Unhook and other extensions?</span><span lang="de">Verträgt es sich mit SponsorBlock, Unhook und anderen Erweiterungen?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <div>
+            <p lang="en">Yes. Controls Plus puts its buttons left of other extensions' buttons, so they always stay in the same place. With SponsorBlock, an optional compact button can stand in for its player buttons.</p>
+            <p lang="de">Ja. Controls Plus setzt seine Buttons links neben die anderer Erweiterungen, damit sie immer am selben Platz bleiben. Mit SponsorBlock kann optional ein kompakter Button dessen Player-Buttons ersetzen.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span lang="en">Does it collect any data?</span><span lang="de">Sammelt es Daten?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
+          <div>
+            <p lang="en">No. It only runs on youtube.com – and, if you switch them on, in YouTube players embedded on other websites. No account, no tracking, nothing is sent anywhere. Your settings sync through Firefox Sync if you use it.</p>
+            <p lang="de">Nein. Es läuft nur auf youtube.com – und, wenn du sie einschaltest, in YouTube-Playern auf anderen Websites. Kein Konto, kein Tracking, nichts wird irgendwohin geschickt. Deine Einstellungen synchronisieren sich über Firefox Sync, wenn du es nutzt.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <div class="page">
     <footer>
       <div class="footer-guy" aria-hidden="true"></div>
       <p><span lang="en">Made by</span><span lang="de">Gemacht von</span> <a href="/">eppic</a></p>
@@ -1081,35 +1670,55 @@
   </div>
 
   <script>
-    // ---------- Language: saved choice, otherwise the browser's; English by default ----------
+    // ---------- Language: ?lang=, otherwise the saved choice, otherwise the browser's; English by default ----------
     const root = document.documentElement;
-    const select = document.getElementById("language");
+    const $ = (id) => document.getElementById(id);
+    const select = $("language");
     const browserLang = () => ((navigator.language || "en").toLowerCase().startsWith("de") ? "de" : "en");
     const lang = () => root.dataset.lang;
+    const TITLE_SUFFIX = { en: " – Firefox add-on for speed, volume and quality", de: " – Firefox-Add-on für Tempo, Lautstärke und Qualität" };
     function setLang(choice) {
       const l = choice === "de" || choice === "en" ? choice : browserLang();
       root.dataset.lang = root.lang = l;
-      document.title = document.title.replace(/ – .*$/, l === "de" ? " – Firefox-Erweiterung" : " – Firefox extension");
+      document.title = document.title.replace(/ – .*$/, TITLE_SUFFIX[l]);
       // "Automatic" exists twice (one per language) – select the visible one
       select.value = choice === "de" || choice === "en" ? choice : "auto";
       if (select.value === "auto") select.selectedIndex = l === "de" ? 1 : 0;
       render();
     }
 
-    document.getElementById("not-firefox").hidden = /Firefox\//.test(navigator.userAgent);
+    $("not-firefox").hidden = /Firefox\//.test(navigator.userAgent);
 
     // ---------- Demo player: mirrors the extension's behavior on YouTube ----------
-    const $ = (id) => document.getElementById(id);
     const player = $("player");
     const tip = $("tip");
     const speedBtn = $("speed");
     const muteBtn = $("mute");
     const slider = $("vol-slider");
+    const gear = $("gear");
+    const theaterBtn = $("theater");
+    const fullscreenBtn = $("fullscreen");
+    const stats = $("stats");
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const VERSION = document.querySelector(".logo sup").textContent.trim();
 
     const TEXT = {
-      en: { speedLabel: "Speed: $1", speed: "Playback speed", volume: "Volume", muted: "Muted", mute: "Mute", unmute: "Unmute", play: "Play", pause: "Pause", mono: "Mono audio", stereo: "Stereo audio", monoBadge: "Mono audio: click for stereo" },
-      de: { speedLabel: "Tempo: $1", speed: "Wiedergabegeschwindigkeit", volume: "Lautstärke", muted: "Stumm", mute: "Stummschalten", unmute: "Ton an", play: "Wiedergabe", pause: "Pause", mono: "Mono-Ton", stereo: "Stereo-Ton", monoBadge: "Mono-Ton: Klick für Stereo" },
+      en: {
+        speedLabel: "Speed: $1", speed: "Playback speed", volume: "Volume", muted: "Muted", mute: "Mute", unmute: "Unmute",
+        play: "Play", pause: "Pause", mono: "Mono audio", stereo: "Stereo audio", monoBadge: "Mono audio: click for stereo",
+        theater: "Theater mode", defaultView: "Default view", fullscreen: "Full screen", exitFullscreen: "Exit full screen",
+        copied: "Link copied", copyFailed: "Couldn't copy the link", auto: "Auto", default: "Default", qualityTitle: "Quality: $1",
+        slower: "Slower", faster: "Faster", quieter: "Quieter", louder: "Louder", toggle: "Click: switch",
+        booster: "Volume booster above 100%", loopDemo: "This demo always loops",
+      },
+      de: {
+        speedLabel: "Tempo: $1", speed: "Wiedergabegeschwindigkeit", volume: "Lautstärke", muted: "Stumm", mute: "Stummschalten", unmute: "Ton an",
+        play: "Wiedergabe", pause: "Pause", mono: "Mono-Ton", stereo: "Stereo-Ton", monoBadge: "Mono-Ton: Klick für Stereo",
+        theater: "Kinomodus", defaultView: "Standardansicht", fullscreen: "Vollbild", exitFullscreen: "Vollbild beenden",
+        copied: "Link kopiert", copyFailed: "Link konnte nicht kopiert werden", auto: "Auto", default: "Standard", qualityTitle: "Qualität: $1",
+        slower: "Langsamer", faster: "Schneller", quieter: "Leiser", louder: "Lauter", toggle: "Klick: umschalten",
+        booster: "Lautstärke-Booster über 100 %", loopDemo: "Diese Demo läuft immer in Schleife",
+      },
     };
     const t = (key) => TEXT[lang()][key];
     const num = (n) => new Intl.NumberFormat(lang(), { maximumFractionDigits: 2 }).format(n);
@@ -1117,10 +1726,18 @@
     const percent = (v) => new Intl.NumberFormat(lang(), { style: "percent", maximumFractionDigits: 0 }).format(v / 100);
 
     const DURATION = 604;
-    const state = { speed: 1, lastSpeed: null, volume: 70, lastVolume: null, muted: false, mono: false, playing: !reducedMotion.matches, time: 42 };
+    const MIN_SPEED = 0.1;
+    const MAX_SPEED = 16;
+    const state = {
+      speed: 1, lastSpeed: null, volume: 70, lastVolume: null, muted: false, mono: false, boost: true,
+      playing: !reducedMotion.matches, time: 42, theater: false,
+      // Quality: "default" (from the player's size, like the extension's default), "auto" or a height.
+      qualityMode: "default", quality: 1080, sizeHigh: 0,
+    };
 
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
     const round2 = (n) => Math.round(n * 100) / 100;
+    const maxVolume = () => (state.boost ? 300 : 100);
 
     /** Needle angle: 0.1× far left, 1× straight up, 4× and above far right (same as the extension). */
     function needleAngle(s) {
@@ -1129,8 +1746,28 @@
       return k * 85;
     }
 
+    /**
+     * Like the extension's StepHold: a step that reaches 1× or 100% stops there for a moment,
+     * so fast scrolling or a held key lands exactly on it. Only steps going on in the same direction wait.
+     */
+    const HOLD_MS = { wheel: 400, key: 150 };
+    function stepHold(at, upOnly = false) {
+      let arrived = 0;
+      let last = -Infinity;
+      return (current, next, wait, repeat = false) => {
+        const now = performance.now();
+        const dir = Math.sign(next - current);
+        if (arrived && current === at && dir === arrived && (repeat || now - last < wait)) { last = now; return true; }
+        arrived = next === at && dir !== 0 && (!upOnly || dir > 0) ? dir : 0;
+        last = now;
+        return false;
+      };
+    }
+    const speedHold = stepHold(1);
+    const volumeHold = stepHold(100, true);
+
     function setSpeed(s) {
-      s = round2(clamp(s, 0.1, 16));
+      s = round2(clamp(s, MIN_SPEED, MAX_SPEED));
       if (s !== 1) state.lastSpeed = s;
       state.speed = s;
       render();
@@ -1138,23 +1775,81 @@
     function toggleSpeed() {
       setSpeed(state.speed !== 1 ? 1 : state.lastSpeed || 2);
     }
-    function stepSpeed(dir) { setSpeed(state.speed + dir * 0.1); }
+    /** `key`: from a hotkey (shorter hold), `repeat`: a held key. */
+    function stepSpeed(dir, key = false, repeat = false) {
+      const cur = state.speed;
+      let next = round2(clamp(cur + dir * 0.1, MIN_SPEED, MAX_SPEED));
+      if ((cur < 1 && next > 1) || (cur > 1 && next < 1)) next = 1;
+      if (speedHold(cur, next, key ? HOLD_MS.key : HOLD_MS.wheel, repeat)) return;
+      setSpeed(next);
+    }
 
     function setVolume(v) {
-      state.volume = clamp(Math.round(v), 0, 300);
+      state.volume = clamp(Math.round(v), 0, maxVolume());
       state.muted = false;
       if (state.volume !== 100) state.lastVolume = state.volume;
       render();
     }
-    function stepVolume(dir) {
+    function stepVolume(dir, key = false, repeat = false) {
       const v = state.muted ? 0 : state.volume;
       const fine = dir < 0 ? v <= 10 : v < 10;
-      setVolume(v + dir * (fine ? 1 : 5));
+      let next = clamp(v + dir * (fine ? 1 : 5), 0, maxVolume());
+      if ((v < 100 && next > 100) || (v > 100 && next < 100)) next = 100;
+      if (volumeHold(v, next, key ? HOLD_MS.key : HOLD_MS.wheel, repeat)) return;
+      setVolume(next);
     }
     function toggleVolume() {
       setVolume(state.volume !== 100 ? 100 : state.lastVolume ?? 50);
     }
+    function setMono(on) {
+      state.mono = on;
+      render();
+    }
 
+    // ---------- Quality, like the extension's default "From player size" ----------
+    const QUALITIES = [
+      { h: 2160, label: "2160p60", badge: "4K" }, { h: 1440, label: "1440p60", badge: "HD" }, { h: 1080, label: "1080p60", badge: "HD" },
+      { h: 720, label: "720p60", badge: "HD" }, { h: 480, label: "480p" }, { h: 360, label: "360p" }, { h: 240, label: "240p" }, { h: 144, label: "144p" },
+    ];
+    const qualityOf = (h) => QUALITIES.find((q) => q.h === h) ?? QUALITIES.at(-1);
+    /** The lowest quality that shows the 16:9 video sharply at the player's size, in device pixels (as in the extension). */
+    function heightForPlayer() {
+      const r = player.getBoundingClientRect();
+      const width = Math.min(r.width, (r.height * 16) / 9) * devicePixelRatio;
+      const needed = (width * 9) / 16;
+      const steps = [...QUALITIES].reverse();
+      return (steps.find((q) => q.h * 1.1 >= needed) ?? QUALITIES[0]).h;
+    }
+    /** Not lower than wanted: missing qualities fall back to the next lower one. */
+    const available = (h) => (QUALITIES.find((q) => q.h <= h) ?? QUALITIES.at(-1)).h;
+    /** Applies the quality mode; "default" goes up with the player's size but never back down within the video. */
+    function updateQuality(announce = false) {
+      const before = state.quality;
+      const size = heightForPlayer();
+      if (state.qualityMode === "default") {
+        state.sizeHigh = Math.max(state.sizeHigh, size);
+        state.quality = state.sizeHigh;
+      } else if (state.qualityMode === "auto") {
+        state.quality = size;
+      } else {
+        state.quality = available(state.qualityMode);
+      }
+      render();
+      if (announce && state.quality !== before) showTip(gear, "quality");
+    }
+    function setQualityMode(mode) {
+      state.qualityMode = mode;
+      if (mode === "default") state.sizeHigh = 0; // the default is worked out again for the current size
+      updateQuality();
+    }
+    function stepQuality(dir) {
+      const i = QUALITIES.findIndex((q) => q.h === state.quality);
+      const next = QUALITIES[clamp(i - dir, 0, QUALITIES.length - 1)];
+      setQualityMode(next.h);
+    }
+    new ResizeObserver(() => updateQuality(true)).observe(player);
+
+    // ---------- Rendering ----------
     function render() {
       if (!tip) return;
       speedBtn.querySelector("svg").style.setProperty("--needle", `${needleAngle(state.speed)}deg`);
@@ -1165,6 +1860,7 @@
       $("mute-icon").setAttribute("href", vol === 0 ? "#i-vol-off" : vol < 50 ? "#i-vol-down" : "#i-vol-up");
       muteBtn.setAttribute("aria-label", state.muted ? t("unmute") : t("mute"));
       slider.setAttribute("aria-label", t("volume"));
+      slider.setAttribute("aria-valuemax", maxVolume());
       slider.setAttribute("aria-valuenow", vol);
       slider.setAttribute("aria-valuetext", state.muted ? t("muted") : percent(vol));
       $("badge-boost").classList.toggle("on", vol > 100);
@@ -1172,6 +1868,18 @@
       $("badge-mono").firstElementChild.title = t("monoBadge");
       $("play-icon").setAttribute("href", state.playing ? "#i-pause" : "#i-play");
       $("play").setAttribute("aria-label", state.playing ? t("pause") : t("play"));
+      const q = qualityOf(state.quality);
+      $("q-badge").textContent = q.badge ?? "";
+      $("q-badge").hidden = !q.badge;
+      const fs = document.fullscreenElement === player;
+      $("theater-icon").setAttribute("href", state.theater ? "#i-theater-exit" : "#i-theater");
+      theaterBtn.setAttribute("aria-label", state.theater ? t("defaultView") : t("theater"));
+      theaterBtn.hidden = fs;
+      $("fullscreen-icon").setAttribute("href", fs ? "#i-fullscreen-exit" : "#i-fullscreen");
+      fullscreenBtn.setAttribute("aria-label", fs ? t("exitFullscreen") : t("fullscreen"));
+      $("ctx-loop").title = t("loopDemo");
+      renderPopup();
+      if (!stats.hidden) renderStats();
       if (tipAnchor) updateTip();
       if (centerKind) center.firstElementChild.textContent = message(centerKind);
     }
@@ -1184,22 +1892,31 @@
     let hovering = null;
     const center = $("center");
     let centerKind = null;
+    let centerText = "";
     let centerTimer = 0;
     function message(kind) {
       if (kind === "speed") return speedText(state.speed);
       if (kind === "volume") return state.muted ? t("muted") : percent(state.volume);
       if (kind === "mono") return state.mono ? t("mono") : t("stereo");
+      if (kind === "quality") return qualityOf(state.quality).label;
+      if (kind === "theater") return state.theater ? t("defaultView") : t("theater");
+      if (kind === "fullscreen") return document.fullscreenElement === player ? t("exitFullscreen") : t("fullscreen");
+      if (kind === "text") return centerText;
       return "";
     }
     function tipHtml(kind) {
       if (kind === "speed") return `${t("speedLabel").replace("$1", speedText(state.speed))}<kbd>R</kbd>`;
+      if (kind === "quality") return t("qualityTitle").replace("$1", qualityOf(state.quality).label);
+      if (kind === "theater") return `${message(kind)}<kbd>T</kbd>`;
+      if (kind === "fullscreen") return `${message(kind)}<kbd>F</kbd>`;
       return message(kind);
     }
-    function showCenter(kind) {
+    function showCenter(kind, text = "") {
       hideHint(true); // the hint sits where the message goes
       tip.hidden = true;
       tipAnchor = tipKind = null;
       centerKind = kind;
+      centerText = text;
       center.firstElementChild.textContent = message(kind);
       center.hidden = false;
       clearTimeout(centerTimer);
@@ -1211,8 +1928,8 @@
       const p = player.getBoundingClientRect();
       const a = tipAnchor.getBoundingClientRect();
       const w = tip.offsetWidth;
-      const center = a.left + a.width / 2 - p.left;
-      tip.style.left = `${clamp(center - w / 2, 8, p.width - w - 8)}px`;
+      const c = a.left + a.width / 2 - p.left;
+      tip.style.left = `${clamp(c - w / 2, 8, p.width - w - 8)}px`;
     }
     function showTip(anchor, kind, persistent = false) {
       center.hidden = true;
@@ -1234,6 +1951,9 @@
     }
     hover(speedBtn, "speed");
     hover($("vol"), "volume");
+    hover(gear, "quality");
+    hover(theaterBtn, "theater");
+    hover(fullscreenBtn, "fullscreen");
 
     // Wheel: mouse notches step once, trackpad pixels accumulate.
     let acc = 0;
@@ -1249,6 +1969,7 @@
     let rightDown = false;
     let rightUsed = false;
     player.addEventListener("wheel", (e) => {
+      if (stats.contains(e.target) || ctx.contains(e.target)) return;
       const onSpeed = speedBtn.contains(e.target);
       const onVolume = $("vol").contains(e.target);
       let kind = null;
@@ -1264,11 +1985,13 @@
       hideHint();
     }, { passive: false });
 
-    // Right button: held for wheel gestures and right button + click; released over the speaker toggles mono.
-    // Mouse events: pointer events skip a second button pressed while the first is held.
+    // Right button: held for wheel gestures and right button + click; released over the speaker toggles mono,
+    // over the MONO badge it goes back to stereo. Mouse events: pointer events skip a second button pressed while the first is held.
     let swallowClick = false;
     player.addEventListener("mousedown", (e) => {
+      if (!player.contains(document.activeElement)) player.focus({ preventScroll: true }); // arrow keys work in the player, like on YouTube
       if (e.button === 2) { rightDown = true; rightUsed = false; }
+      else if (e.button === 1 && muteBtn.contains(e.target)) e.preventDefault(); // no autoscroll
       else if (e.button === 0 && rightDown) {
         rightUsed = swallowClick = true;
         e.preventDefault();
@@ -1282,16 +2005,25 @@
       if (e.button !== 2 || !rightDown) return;
       rightDown = false;
       if (rightUsed || !player.contains(e.target)) return;
-      if (muteBtn.contains(e.target)) {
-        state.mono = !state.mono;
-        render();
+      if ($("badge-mono").contains(e.target) && state.mono) {
+        setMono(false);
+        showTip(muteBtn, "mono");
+      } else if (muteBtn.contains(e.target)) {
+        setMono(!state.mono);
         showTip(muteBtn, "mono");
         hideHint();
-      } else if (!ctx.contains(e.target)) {
+      } else if (!ctx.contains(e.target) && !stats.contains(e.target)) {
         openMenu(e.clientX, e.clientY);
       }
     });
-    player.addEventListener("contextmenu", (e) => e.preventDefault());
+    // Middle click on the speaker icon: mono like the right click.
+    muteBtn.addEventListener("auxclick", (e) => {
+      if (e.button !== 1) return;
+      setMono(!state.mono);
+      showTip(muteBtn, "mono");
+      hideHint();
+    });
+    player.addEventListener("contextmenu", (e) => { if (!stats.contains(e.target)) e.preventDefault(); });
     window.addEventListener("blur", () => { rightDown = false; closeMenu(); });
 
     // Player menu with "Controls Plus Settings" as its last entry, opened on release like in the extension.
@@ -1301,15 +2033,27 @@
       const p = player.getBoundingClientRect();
       ctx.style.left = `${clamp(x - p.left, 8, p.width - ctx.offsetWidth - 8)}px`;
       ctx.style.top = `${clamp(y - p.top, 8, p.height - ctx.offsetHeight - 8)}px`;
-      hideHint();
+      hideHint(true);
     }
     function closeMenu() { ctx.hidden = true; }
-    ctx.addEventListener("click", (e) => {
+    ctx.addEventListener("click", async (e) => {
       const item = e.target.closest(".ctx-item");
-      if (!item) return;
+      if (!item || item.getAttribute("aria-disabled") === "true") return;
       closeMenu();
-      // The extension opens its settings here; the page shows what they cover.
-      if (item.id === "ctx-settings") $("features").scrollIntoView();
+      if (item.id === "ctx-copy") {
+        try {
+          await navigator.clipboard.writeText(location.href.replace(/#.*$/, ""));
+          showCenter("text", t("copied"));
+        } catch {
+          showCenter("text", t("copyFailed"));
+        }
+      } else if (item.id === "ctx-stats") {
+        toggleStats(true);
+      } else if (item.id === "ctx-settings") {
+        // The extension opens its settings here; the page shows what they cover.
+        leaveTheater();
+        $("features").scrollIntoView();
+      }
     });
     // Like YouTube: a click next to the open menu only closes it.
     document.addEventListener("mousedown", (e) => {
@@ -1324,7 +2068,48 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
     addEventListener("scroll", closeMenu, { passive: true });
 
-    // Clicks
+    // ---------- Stats for nerds: what the extension works with, live ----------
+    let frames = 0;
+    let statsTimer = 0;
+    function toggleStats(on) {
+      stats.hidden = !on;
+      clearInterval(statsTimer);
+      if (on) { renderStats(); statsTimer = setInterval(renderStats, 250); }
+    }
+    $("stats-close").addEventListener("click", () => toggleStats(false));
+    const res = (h) => `${Math.round((h * 16) / 9)}x${h}`;
+    function renderStats() {
+      const r = player.getBoundingClientRect();
+      const dpr = Math.round(devicePixelRatio * 100) / 100;
+      const q = qualityOf(state.quality);
+      const fps = q.label.endsWith("60") ? "@60" : "@30";
+      const vol = state.muted ? 0 : state.volume;
+      const notes = [state.mono ? "mono" : "stereo", vol > 100 ? "boosted" : "", "stable volume off"].filter(Boolean).join(", ");
+      const buffered = Math.min(DURATION, state.time + DURATION * 0.12) - state.time;
+      const rows = [
+        ["Video ID / sCPN", `controls-plus / ${VERSION}`],
+        ["Viewport / Frames", `${Math.round(r.width)}x${Math.round(r.height)}*${dpr} / 0 dropped of ${frames}`],
+        ["Current / Optimal Res", `${res(q.h)}${fps} / ${res(heightForPlayer())}${fps}`],
+        ["Quality mode", state.qualityMode === "default" ? "default: from player size" : state.qualityMode === "auto" ? "auto" : `fixed ${state.qualityMode}p`],
+        ["Volume / Normalized", `${vol}% / ${vol}% (${notes})`],
+        ["Playback speed", `${state.speed}x`],
+        ["Codecs", "vp09.00.51.08 (VP9) / opus (251)", "stats-wide"],
+        ["Buffer Health", `${buffered.toFixed(2)} s`, "stats-wide"],
+        ["Mystery Text", `Controls Plus ${VERSION}`, "stats-wide"],
+        ["Date", new Date().toString().replace(/ \(.*\)$/, ""), "stats-wide"],
+      ];
+      const list = $("stats-list");
+      list.replaceChildren(...rows.flatMap(([k, v, cls]) => {
+        const dt = document.createElement("dt");
+        const dd = document.createElement("dd");
+        dt.textContent = k;
+        dd.textContent = v;
+        if (cls) dt.className = dd.className = cls;
+        return [dt, dd];
+      }));
+    }
+
+    // ---------- Clicks ----------
     player.addEventListener("click", (e) => {
       if (!swallowClick) return;
       swallowClick = false;
@@ -1337,7 +2122,7 @@
       render();
       showTip($("vol"), "volume");
     });
-    $("badge-mono").firstElementChild.addEventListener("click", () => { state.mono = false; render(); showTip(muteBtn, "mono"); });
+    $("badge-mono").firstElementChild.addEventListener("click", () => { setMono(false); showTip(muteBtn, "mono"); });
     slider.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       const r = slider.getBoundingClientRect();
@@ -1347,18 +2132,21 @@
       slider.addEventListener("pointermove", move);
       slider.addEventListener("pointerup", () => slider.removeEventListener("pointermove", move), { once: true });
     });
+    const ARROWS = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 };
     slider.addEventListener("keydown", (e) => {
-      const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      const dir = ARROWS[e.key];
       if (!dir) return;
       e.preventDefault();
-      stepVolume(dir);
+      e.stopPropagation();
+      stepVolume(dir, true, e.repeat);
       showTip($("vol"), "volume");
     });
     speedBtn.addEventListener("keydown", (e) => {
-      const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      const dir = ARROWS[e.key];
       if (!dir) return;
       e.preventDefault();
-      stepSpeed(dir);
+      e.stopPropagation();
+      stepSpeed(dir, true, e.repeat);
       showTip(speedBtn, "speed");
     });
 
@@ -1378,18 +2166,61 @@
       if (e.ctrlKey) { toggleSpeed(); showCenter("speed"); return; }
       togglePlay();
     });
+    $("scene").addEventListener("dblclick", () => toggleFullscreen());
 
-    // Preset hotkeys D / S / R – never while typing.
+    // ---------- Theater mode that fills the window, and fullscreen ----------
+    const slot = $("theater-slot");
+    const home = player.nextElementSibling; // the player goes back before the title
+    const syncTop = () => root.classList.toggle("page-top", scrollY <= 0);
+    addEventListener("scroll", syncTop, { passive: true });
+    syncTop();
+    function setTheater(on) {
+      if (document.fullscreenElement || on === state.theater) return;
+      state.theater = on;
+      if (on) slot.append(player);
+      else home.before(player);
+      root.classList.toggle("theater", on);
+      if (on) scrollTo({ top: 0, behavior: "instant" });
+      syncTop();
+      player.focus({ preventScroll: true });
+      render();
+      spy();
+    }
+    const leaveTheater = () => setTheater(false);
+    theaterBtn.addEventListener("click", () => { setTheater(!state.theater); showTip(theaterBtn, "theater", hovering?.el === theaterBtn); hideHint(); });
+    function toggleFullscreen() {
+      if (document.fullscreenElement) document.exitFullscreen?.();
+      else player.requestFullscreen?.().catch(() => {});
+    }
+    fullscreenBtn.addEventListener("click", () => toggleFullscreen());
+    document.addEventListener("fullscreenchange", () => { render(); updateQuality(true); });
+
+    // ---------- Preset hotkeys – never while typing ----------
     document.addEventListener("keydown", (e) => {
-      if (e.ctrlKey || e.altKey || e.metaKey || e.repeat && e.key.toLowerCase() === "r") return;
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
       const el = e.target;
       if (el.closest?.("input, textarea, select, [contenteditable]")) return;
+      // Arrow keys only in the player, as on YouTube: elsewhere they scroll the page.
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        if (!player.contains(document.activeElement)) return;
+        e.preventDefault();
+        stepVolume(e.key === "ArrowUp" ? 1 : -1, true, e.repeat);
+        showCenter("volume");
+        hideHint();
+        return;
+      }
       const key = e.key.toLowerCase();
-      if (key === "d") stepSpeed(1);
-      else if (key === "s") stepSpeed(-1);
-      else if (key === "r") toggleSpeed();
+      if (e.repeat && "rgtfk".includes(key)) return;
+      if (key === "d") { stepSpeed(1, true, e.repeat); showCenter("speed"); }
+      else if (key === "s") { stepSpeed(-1, true, e.repeat); showCenter("speed"); }
+      else if (key === "r") { toggleSpeed(); showCenter("speed"); }
+      else if (key === "n") { stepQuality(1); showCenter("quality"); }
+      else if (key === "b") { stepQuality(-1); showCenter("quality"); }
+      else if (key === "g") { setQualityMode("default"); showCenter("quality"); }
+      else if (key === "t") { if (!theaterBtn.checkVisibility() && !state.theater) return; setTheater(!state.theater); }
+      else if (key === "f") { toggleFullscreen(); }
+      else if (key === "k") { togglePlay(); }
       else return;
-      showCenter("speed");
       hideHint();
     });
 
@@ -1410,6 +2241,7 @@
     function frame(now) {
       const dt = Math.min(0.25, (now - last) / 1000);
       last = now;
+      frames++;
       if (state.playing) state.time = (state.time + dt * state.speed) % DURATION;
       $("time").textContent = `${fmt(state.time)} / ${fmt(DURATION)}`;
       const p = (state.time / DURATION) * 100;
@@ -1419,7 +2251,63 @@
     }
     requestAnimationFrame(frame);
 
-    // Masthead chips follow the section in view.
+    // ---------- Toolbar popup: quick controls for the demo player ----------
+    const qualityChips = [["default", () => t("default")], ["auto", () => t("auto")], ...QUALITIES.map((q) => [q.h, () => `${q.h}p`])].map(([mode, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "qchip";
+      b.addEventListener("click", () => setQualityMode(mode));
+      $("q-quality-chips").append(b);
+      return { b, mode, label };
+    });
+    function renderPopup() {
+      const speedCard = $("q-speed");
+      const volumeCard = $("q-volume");
+      $("q-speed-value").textContent = speedText(state.speed);
+      $("q-speed-value").title = t("toggle");
+      const [slower, faster] = speedCard.querySelectorAll(".qbtn");
+      slower.disabled = state.speed <= MIN_SPEED;
+      faster.disabled = state.speed >= MAX_SPEED;
+      slower.setAttribute("aria-label", t("slower"));
+      faster.setAttribute("aria-label", t("faster"));
+      const vol = state.muted ? 0 : state.volume;
+      $("q-volume-value").textContent = state.muted ? t("muted") : percent(vol);
+      $("q-volume-value").title = t("toggle");
+      const [quieter, louder] = volumeCard.querySelectorAll(".qbtn");
+      quieter.disabled = vol <= 0;
+      louder.disabled = vol >= maxVolume();
+      quieter.setAttribute("aria-label", t("quieter"));
+      louder.setAttribute("aria-label", t("louder"));
+      $("q-mono").setAttribute("aria-checked", state.mono);
+      $("q-mono").textContent = state.mono ? "MONO" : "STEREO";
+      $("q-boost").setAttribute("aria-pressed", state.boost);
+      $("q-boost").title = t("booster");
+      $("q-quality-value").textContent = qualityOf(state.quality).label;
+      for (const { b, mode, label } of qualityChips) {
+        b.textContent = label();
+        b.setAttribute("aria-pressed", state.qualityMode === mode);
+      }
+    }
+    function popupStepper(card, step, toggle, message) {
+      card.querySelectorAll(".qbtn").forEach((b) => b.addEventListener("click", () => { step(Number(b.dataset.step)); showCenter(message); }));
+      card.querySelector(".qvalue").addEventListener("click", () => { toggle(); showCenter(message); });
+      card.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const dir = wheelSteps(e);
+        if (dir) { step(dir); showCenter(message); }
+      }, { passive: false });
+    }
+    popupStepper($("q-speed"), (d) => stepSpeed(d), toggleSpeed, "speed");
+    popupStepper($("q-volume"), (d) => stepVolume(d), toggleVolume, "volume");
+    $("q-mono").addEventListener("click", () => { setMono(!state.mono); showCenter("mono"); });
+    $("q-boost").addEventListener("click", () => {
+      state.boost = !state.boost;
+      if (!state.boost && state.volume > 100) setVolume(100);
+      render();
+    });
+    $("q-settings").addEventListener("click", () => { leaveTheater(); $("features").scrollIntoView(); });
+
+    // ---------- Masthead chips follow the section in view ----------
     const chips = [...document.querySelectorAll(".chips .chip")];
     const sections = chips.map((c) => document.querySelector(c.getAttribute("href")));
     function spy() {
@@ -1429,7 +2317,36 @@
       chips.forEach((c, j) => c.classList.toggle("on", j === i));
     }
     addEventListener("scroll", spy, { passive: true });
-    spy();
+
+    // ---------- Feature filter chips ----------
+    const filterChips = [...document.querySelectorAll("#filters .chip")];
+    const featureCards = [...document.querySelectorAll("#feature-grid .feature")];
+    function filterFeatures(chip) {
+      const keys = chip.dataset.filter.split(" ");
+      for (const c of filterChips) {
+        c.classList.toggle("on", c === chip);
+        c.setAttribute("aria-pressed", c === chip);
+      }
+      for (const card of featureCards) {
+        card.hidden = !(keys[0] === "all" || (keys[0] === "new" ? card.hasAttribute("data-new") : keys.includes(card.dataset.cat)));
+      }
+    }
+    filterChips.forEach((c) => c.addEventListener("click", () => filterFeatures(c)));
+    // A link to a feature that is filtered out shows all features again.
+    document.addEventListener("click", (e) => {
+      const target = e.target.closest?.('a[href^="#"]') && document.querySelector(e.target.closest('a[href^="#"]').getAttribute("href"));
+      if (target?.closest?.(".feature")?.hidden) filterFeatures(filterChips[0]);
+      if (target && state.theater && target !== player && !slot.contains(target)) leaveTheater();
+    });
+
+    // ---------- Older versions ----------
+    $("show-older").addEventListener("click", (e) => {
+      const button = e.currentTarget;
+      const open = button.getAttribute("aria-expanded") !== "true";
+      button.setAttribute("aria-expanded", open);
+      button.querySelector("svg").style.transform = open ? "rotate(180deg)" : "";
+      document.querySelectorAll(".version.older").forEach((v) => (v.hidden = !open));
+    });
 
     // ---------- Theme preview: the extension's built-in themes and the system accent color, applied to this page ----------
     const THEMES = [
@@ -1437,11 +2354,13 @@
       { id: "accent", en: "System accent", de: "Systemakzent", accent: "AccentColor", dot: ["var(--base-bg)", "AccentColor"],
         info: { en: "Replaces YouTube's red with your system's accent color, on YouTube and in the extension. Colors that are too light or too dark are adjusted for contrast.",
           de: "Ersetzt YouTubes Rot durch die Akzentfarbe deines Systems, auf YouTube und in der Erweiterung. Zu helle oder zu dunkle Farben werden für ausreichend Kontrast angepasst." } },
-      { id: "midnight", en: "Midnight", de: "Mitternacht", dark: true, bg: "#0d1117", surface: "#161b24", text: "#e6e9ef", muted: "#9aa3b2", accent: "#4f8cff", link: "#79a8ff" },
+      // Same colors as src/shared/settings/theme-presets.ts
+      { id: "midnight", en: "Midnight", de: "Mitternacht", dark: true, bg: "#0b111b", surface: "#131b29", text: "#e6e9ef", muted: "#9aa3b2", accent: "#4f8cff", link: "#79a8ff" },
       { id: "black", en: "Black", de: "Schwarz", dark: true, bg: "#000000", surface: "#121212", text: "#f1f1f1", muted: "#a0a0a0", accent: "#ff0033", link: "#3ea6ff" },
-      { id: "forest", en: "Forest", de: "Wald", dark: true, bg: "#0e1411", surface: "#17211b", text: "#e3ede6", muted: "#9db3a5", accent: "#2fa86a", link: "#6fd3a0" },
-      { id: "plum", en: "Plum", de: "Pflaume", dark: true, bg: "#151019", surface: "#201926", text: "#ede6f3", muted: "#ab9fb8", accent: "#a855d8", link: "#c49cf0" },
-      { id: "paper", en: "Paper", de: "Papier", dark: false, bg: "#f7f2e8", surface: "#efe6d6", text: "#2b2118", muted: "#6b5a48", accent: "#c2410c", link: "#9a3412" },
+      { id: "forest", en: "Forest", de: "Wald", dark: true, bg: "#0b1510", surface: "#122319", text: "#e3ede6", muted: "#9db3a5", accent: "#02ab65", link: "#6fd3a0" },
+      { id: "plum", en: "Plum", de: "Pflaume", dark: true, bg: "#170e1d", surface: "#22172c", text: "#ede6f3", muted: "#ab9fb8", accent: "#ac4ce2", link: "#c49cf0" },
+      { id: "paper", en: "Paper", de: "Papier", dark: false, bg: "#faf2e2", surface: "#f4e5cc", text: "#2b2118", muted: "#6b5a48", accent: "#c43f02", link: "#9a3412" },
+      { id: "unicorn", en: "Unicorn", de: "Einhorn", dark: false, bg: "#fc00ff", surface: "#dc8add", text: "#613583", muted: "#9141ac", accent: "#57e389", link: "#79a8ff", isNew: true },
     ].filter((th) => th.id !== "accent" || CSS.supports("color", "AccentColor"));
     const THEME_VARS = ["--bg", "--surface", "--surface-hover", "--text", "--muted", "--line", "--link", "--chip-on-bg", "--chip-on-text",
       "--accent", "--accent-strong", "--accent-strong-hover", "--accent-soft", "--accent-soft-text", "--player-accent", "color-scheme"];
@@ -1488,20 +2407,20 @@
       b.addEventListener("click", () => applyTheme(th));
       if (th.info) {
         b.insertAdjacentHTML("beforeend", '<svg class="swatch-info" aria-hidden="true"><use href="#i-info-outline"/></svg>');
-        const tip = document.createElement("span");
-        tip.className = "chip-tip";
-        tip.id = `tip-${th.id}`;
-        tip.setAttribute("role", "tooltip");
+        const chipTip = document.createElement("span");
+        chipTip.className = "chip-tip";
+        chipTip.id = `tip-${th.id}`;
+        chipTip.setAttribute("role", "tooltip");
         for (const l of ["en", "de"]) {
           const text = document.createElement("span");
           text.lang = l;
           text.textContent = th.info[l];
-          tip.append(text);
+          chipTip.append(text);
         }
-        b.setAttribute("aria-describedby", tip.id);
+        b.setAttribute("aria-describedby", chipTip.id);
         const wrap = document.createElement("span");
         wrap.className = "chip-tipped";
-        wrap.append(b, tip);
+        wrap.append(b, chipTip);
         $("swatches").append(wrap);
       } else {
         $("swatches").append(b);
@@ -1510,9 +2429,11 @@
     });
     applyTheme(THEMES[0]);
 
+    // ---------- Start ----------
     let saved = null;
     try { saved = localStorage.getItem("lang"); } catch {}
-    setLang(saved);
+    const fromUrl = new URLSearchParams(location.search).get("lang");
+    setLang(fromUrl === "de" || fromUrl === "en" ? fromUrl : saved);
     select.addEventListener("change", () => {
       try {
         if (select.value === "auto") localStorage.removeItem("lang");
@@ -1520,6 +2441,8 @@
       } catch {}
       setLang(select.value);
     });
+    updateQuality();
+    spy();
   </script>
 </body>
 </html>
