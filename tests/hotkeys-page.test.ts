@@ -134,7 +134,7 @@ describe('hotkeys page', () => {
     expect(notice.textContent).toBe('hotkeyTakenFrom:actionSpeedToggle');
     notice.click();
     expect(row('speed.toggle').classList.contains('flash')).toBe(true);
-    setKey('volume.full', 'w');
+    setKey('volume.full', 'x');
     expect(document.querySelector('.hotkey-note')).toBeNull();
   });
 

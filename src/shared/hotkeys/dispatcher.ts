@@ -26,6 +26,7 @@ export function pressForYouTube(player: HTMLElement, press: KeyPress): void {
       keyCode: press.keyCode,
       which: press.keyCode,
       shiftKey: press.shiftKey ?? false,
+      ctrlKey: press.ctrlKey ?? false,
       bubbles: true,
       cancelable: true,
       composed: true,
@@ -34,6 +35,9 @@ export function pressForYouTube(player: HTMLElement, press: KeyPress): void {
     player.dispatchEvent(e);
   }
 }
+
+/** The key pressed, the same on keydown and keyup whatever the modifiers. */
+const physicalKey = (e: KeyboardEvent) => e.code || e.key.toLowerCase();
 
 /** Is this a key press we sent to YouTube? Counts as the user's input. */
 export const isSentToYouTube = (e: Event) => sentToYouTube.has(e);
@@ -69,8 +73,12 @@ export class HotkeyDispatcher {
     signal.addEventListener('abort', () => unregister.forEach((u) => u()));
   }
 
+  /** Physical keys whose keydown we ran or blocked: YouTube must not see their keyup either. */
+  private held = new Set<string>();
+
   start(signal: AbortSignal): void {
     window.addEventListener('keydown', (e) => this.onKeydown(e), { capture: true, signal });
+    window.addEventListener('keyup', (e) => this.onKeyup(e), { capture: true, signal });
   }
 
   /** Arrow keys, Home and End only count where YouTube takes them; elsewhere they stay the page's. */
@@ -87,6 +95,7 @@ export class HotkeyDispatcher {
         if (handler && this.matches(binding.hotkey, e)) {
           e.preventDefault();
           e.stopImmediatePropagation();
+          this.held.add(physicalKey(e));
           handler(e);
           return true;
         }
@@ -95,8 +104,19 @@ export class HotkeyDispatcher {
     if (this.getBlocked().some((h) => this.matches(h, e))) {
       // Only YouTube is kept out: the browser's own handling (e.g. scrolling) stays.
       e.stopImmediatePropagation();
+      this.held.add(physicalKey(e));
       return true;
     }
     return false;
+  }
+
+  /**
+   * Keeps the keyup of a key we ran or blocked from YouTube: it acts on some keyups too
+   * (Ctrl + → jumps to the next chapter, Space plays or pauses). Returns true if kept.
+   */
+  onKeyup(e: KeyboardEvent): boolean {
+    if (isSentToYouTube(e) || !this.held.delete(physicalKey(e))) return false;
+    e.stopImmediatePropagation();
+    return true;
   }
 }

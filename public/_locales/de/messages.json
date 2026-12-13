@@ -245,6 +245,12 @@
   "ytForward5": {
     "message": "5 Sekunden vor"
   },
+  "ytPreviousChapter": {
+    "message": "Vorheriges Kapitel"
+  },
+  "ytNextChapter": {
+    "message": "Nächstes Kapitel"
+  },
   "ytVolumeUp": {
     "message": "Lauter"
   },
@@ -257,6 +263,9 @@
   "ytFullscreen": {
     "message": "Vollbild"
   },
+  "ytFullscreenGrid": {
+    "message": "Raster mit weiteren Videos (Vollbild)"
+  },
   "ytTheater": {
     "message": "Kinomodus"
   },
@@ -265,6 +274,12 @@
   },
   "ytCaptions": {
     "message": "Untertitel"
+  },
+  "ytCaptionsTextOpacity": {
+    "message": "Deckkraft der Untertitelschrift"
+  },
+  "ytCaptionsWindowOpacity": {
+    "message": "Deckkraft des Untertitelhintergrunds"
   },
   "ytCaptionsLarger": {
     "message": "Größere Untertitel"

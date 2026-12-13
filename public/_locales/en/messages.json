@@ -245,6 +245,12 @@
   "ytForward5": {
     "message": "Forward 5 seconds"
   },
+  "ytPreviousChapter": {
+    "message": "Previous chapter"
+  },
+  "ytNextChapter": {
+    "message": "Next chapter"
+  },
   "ytVolumeUp": {
     "message": "Volume up"
   },
@@ -257,6 +263,9 @@
   "ytFullscreen": {
     "message": "Fullscreen"
   },
+  "ytFullscreenGrid": {
+    "message": "More videos grid (fullscreen)"
+  },
   "ytTheater": {
     "message": "Theater mode"
   },
@@ -265,6 +274,12 @@
   },
   "ytCaptions": {
     "message": "Captions"
+  },
+  "ytCaptionsTextOpacity": {
+    "message": "Caption text opacity"
+  },
+  "ytCaptionsWindowOpacity": {
+    "message": "Caption background opacity"
   },
   "ytCaptionsLarger": {
     "message": "Larger captions"
