@@ -147,3 +147,10 @@
 .yontrols-toast .ytp-tooltip-keyboard-shortcut[hidden] {
   display: none !important;
 }
+
+/* Block scrolling in fullscreen: no grid of recommendations, no "More videos" button (see features/fullscreen-scroll). */
+.yontrols-no-fullscreen-grid .ytp-fullscreen-grid,
+.yontrols-no-fullscreen-grid .ytp-fullscreen-grid-buttons-container,
+.yontrols-no-fullscreen-grid .ytp-fullscreen-grid-expand-button {
+  display: none !important;
+}
