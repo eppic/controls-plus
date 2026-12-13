@@ -2166,6 +2166,98 @@ try {
     assert.equal((await toastState()).visible, false, 'default: gone after 1.2 s');
   });
 
+  await step('settings page: a small grey reset icon after the name of a changed setting puts it back; not on the theme and hotkeys pages', async () => {
+    await resetSettings();
+    await freshOptions('');
+    const markers = () =>
+      opts.evaluate(() => {
+        const visible = [...document.querySelectorAll('.reset-setting')].filter((m) => !m.hidden);
+        return {
+          all: document.querySelectorAll('[data-page="settings"] .reset-setting').length,
+          elsewhere: document.querySelectorAll('[data-page="theme"] .reset-setting, [data-page="hotkeys"] .reset-setting, .page-nav .reset-setting').length,
+          visible: visible.map((m) => m.dataset.resetSetting),
+        };
+      });
+    const fresh = await markers();
+    assert.ok(fresh.all > 25, `a marker per setting (${fresh.all})`);
+    assert.equal(fresh.elsewhere, 0);
+    assert.deepEqual(fresh.visible, [], 'nothing changed: no marker');
+
+    await opts.click('input[data-setting="speed.resetOnPlay"]');
+    await opts.select('#speed-step', '0.25');
+    await opts.click('input[data-setting="speed.wheelModifiers"][value="shift"]');
+    await sleep(300);
+    assert.deepEqual((await markers()).visible, ['speed.step', 'speed.resetOnPlay', 'speed.wheelModifiers']);
+    const look = await opts.evaluate(() => {
+      const m = document.querySelector('[data-reset-setting="speed.resetOnPlay"]');
+      const name = m.previousElementSibling;
+      const mr = m.getBoundingClientRect();
+      const nr = name.getBoundingClientRect();
+      const experimental = document.createElement('span');
+      experimental.className = 'experimental';
+      document.body.append(experimental);
+      const grey = getComputedStyle(experimental).color;
+      experimental.remove();
+      return {
+        name: name.textContent,
+        title: m.title,
+        gap: Math.round(mr.left - nr.right),
+        height: mr.height,
+        centered: Math.abs(mr.top + mr.height / 2 - (nr.top + nr.height / 2)) <= 2,
+        sameGrey: getComputedStyle(m).color === grey,
+        modifiersTitle: document.querySelector('[data-reset-setting="speed.wheelModifiers"]').title,
+        stepTitle: document.querySelector('[data-reset-setting="speed.step"]').title,
+      };
+    });
+    assert.deepEqual(look, {
+      name: 'Reset to default speed when resuming a paused video',
+      title: 'Reset to default (Off)',
+      gap: 4,
+      height: 20,
+      centered: true,
+      sameGrey: true,
+      modifiersTitle: 'Reset to default (Ctrl)',
+      stepTitle: 'Reset to default (0.1×)',
+    });
+
+    // Feature switched off: its marker sits right after the title and is not greyed out like the card.
+    await opts.click('input[data-setting="speed.enabled"]');
+    await sleep(300);
+    const header = await opts.evaluate(() => {
+      const m = document.querySelector('[data-reset-setting="speed.enabled"]');
+      const h2 = m.previousElementSibling;
+      let opacity = 1;
+      for (let e = m; e; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+      return { hidden: m.hidden, after: h2.tagName, gap: Math.round(m.getBoundingClientRect().left - h2.getBoundingClientRect().right), opacity };
+    });
+    assert.deepEqual(header, { hidden: false, after: 'H2', gap: 4, opacity: 1 });
+    const cardHandle = await opts.evaluateHandle(() => document.querySelector('section[data-feature="speed"]'));
+    await cardHandle.screenshot({ path: path.join(SHOTS, 'settings-reset-markers.png') });
+    // Greyed out with the card: a click does nothing.
+    await opts.click('[data-reset-setting="speed.resetOnPlay"]').catch(() => {});
+    await sleep(300);
+    assert.equal((await stored()).speed.resetOnPlay, true);
+
+    await opts.click('[data-reset-setting="speed.enabled"]');
+    await opts.click('[data-reset-setting="speed.resetOnPlay"]');
+    await opts.click('[data-reset-setting="speed.wheelModifiers"]');
+    await sleep(500);
+    const { speed } = await stored();
+    assert.equal(speed.enabled, true);
+    assert.equal(speed.resetOnPlay, false, 'reset, and the click did not toggle the switch of the row');
+    assert.deepEqual(speed.wheelModifiers, ['ctrl']);
+    assert.equal(speed.step, 0.25, 'other settings stay');
+    assert.equal(await opts.evaluate(() => document.querySelector('input[data-setting="speed.resetOnPlay"]').checked), false);
+    assert.deepEqual((await markers()).visible, ['speed.step']);
+    // Keyboard: Tab reaches it, Enter resets.
+    await opts.focus('[data-reset-setting="speed.step"]');
+    await opts.keyboard.press('Enter');
+    await sleep(500);
+    assert.equal((await stored()).speed.step, 0.1);
+    assert.deepEqual((await markers()).visible, []);
+    await resetSettings();
+  });
+
   // ---- Hotkeys page ----
   const row = (id) => `.hotkey-row[data-hotkey-id="${id}"]`;
   const pressAltW = async (p) => {
