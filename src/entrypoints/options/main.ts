@@ -11,6 +11,7 @@ import { renderFeatureSections } from '@/shared/ui/feature-sections';
 import { renderIcons } from '@/shared/ui/icons';
 import { renderModifierConflicts } from '@/shared/ui/modifier-conflicts';
 import { applyMotionClass, onSystemMotionChange } from '@/shared/ui/motion';
+import { renderResetMarkers } from '@/shared/ui/reset-markers';
 import { showSaveError } from '@/shared/ui/save-error';
 import '@/shared/ui/page.css';
 import controlGuySvg from '@@/assets/control-guy.svg?raw';
@@ -107,6 +108,8 @@ renderPage();
 onSystemMotionChange(renderPage);
 
 bindSettings(document, state);
+// Only on the settings page: the theme and hotkeys pages have their own controls.
+renderResetMarkers(document.querySelector('[data-page="settings"]')!, state);
 setupHotkeys(state);
 setupTheme(state);
 setupEmbeds(state);
