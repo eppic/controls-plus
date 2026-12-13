@@ -168,6 +168,10 @@ export interface Settings {
     /** Shorts opened as videos, either way, loop with YouTube's own Loop. */
     loop: boolean;
   };
+  sponsorBlock: {
+    /** One button of ours instead of SponsorBlock's player buttons (see features/sponsorblock). */
+    compactButton: boolean;
+  };
   theme: {
     mode: ThemeMode;
     /** Id of the theme in use: a built-in one (`THEME_PRESETS`) or one of `themes`. */
@@ -239,6 +243,9 @@ export const DEFAULT_SETTINGS: Settings = {
   shorts: {
     openAsVideos: false,
     loop: false,
+  },
+  sponsorBlock: {
+    compactButton: false,
   },
   theme: {
     mode: 'off',
