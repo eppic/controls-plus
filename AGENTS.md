@@ -22,7 +22,6 @@ Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage na
 - All animations respect the "Reduce motion" setting (default: follow the browser).
 
 ## Language
-- AI chats use the user's language.
 - Everything that touches the repo is English: code, identifiers, comments, commit messages, docs, PR texts.
 - All user-facing strings go through i18n (`public/_locales/<lang>/messages.json`). No hardcoded UI text. Locales: `en` (default), `de`. Add every new key to both.
 
@@ -47,5 +46,3 @@ Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage na
 - Meaningful, small commits with imperative messages (`Add speed wheel control`).
 - New features go on a new branch (`feature/<name>`) unless a fitting branch already exists. `main` stays working.
 - This applies to every change, including dev tooling and config: never edit on `main`.
-- Parallel sessions: before starting work, check the main checkout. If it is not on `main` and its branch doesn't fit the task, or it has uncommitted changes from other work, never switch branches there: another session is likely using it. Instead create a native Claude worktree (`.claude/worktrees/`), rename its branch to `feature/<name>`, and work there. When the work is finished, ask whether to keep or remove the worktree. Because of the renamed branch, `ExitWorktree` with `remove` refuses at first; once the user has agreed to remove it, call it again with `discard_changes: true` (the branch itself is kept).
-- Open work and future ideas live in `PLAN.md` (not committed).
