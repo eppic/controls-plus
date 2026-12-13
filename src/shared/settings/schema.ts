@@ -92,7 +92,7 @@ export interface Settings {
     invertTrackpad: boolean;
     /** Accumulated pixels per step for pixel-based wheel events. */
     trackpadThreshold: number;
-    /** The wheel over our controls (speed button, YouTube's volume control) works without a modifier. */
+    /** The wheel over player controls that react to it (e.g. speed button, volume control) works without a modifier. */
     wheelOverControls: boolean;
   };
   player: {
