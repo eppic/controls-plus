@@ -30,6 +30,7 @@ pnpm test            # unit tests
 pnpm test:browser    # end-to-end on youtube.com in headless Firefox (run pnpm install first)
 HEADLESS=0 pnpm test:browser   # same, with a visible window
 NO_UBLOCK=1 pnpm start        # test browsers come with uBlock Origin; this skips it
+SPONSORBLOCK=1 pnpm start     # adds SponsorBlock (pnpm test:browser always has it)
 pnpm release         # sign via AMO (unlisted), tag vX.Y.Z (pushed if git has credentials), update the install page in ../eppic.github.io
 ```
 Completion of `pnpm start <worktree>` in fish: run once in the main checkout, then open a new shell:
