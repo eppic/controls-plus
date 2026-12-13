@@ -362,6 +362,9 @@
   "removeConfirm": {
     "message": "Löschen?"
   },
+  "madeBy": {
+    "message": "von"
+  },
   "inspiredBy": {
     "message": "Inspiriert von"
   },

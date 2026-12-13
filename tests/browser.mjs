@@ -1701,7 +1701,7 @@ try {
     await opts.waitForSelector('#speed-step option');
   };
 
-  await step('settings page header: favicon, large control guy logo, large name with red Plus, "for YouTube™" below, version in grey; inspiration credit, links and disclaimer at the bottom', async () => {
+  await step('settings page header: favicon, large control guy logo, large name with red Plus, "for YouTube™" below, version in grey; author and inspiration credits, links and disclaimer at the bottom', async () => {
     await resetSettings();
     await freshOptions();
     const info = await opts.evaluate(async () => {
@@ -1725,8 +1725,22 @@ try {
         controlsColor: getComputedStyle(h1.querySelector('.page-title-main')).color,
         h2Size: parseFloat(getComputedStyle(document.querySelector('.card h2')).fontSize),
         footer: footer.querySelector('.disclaimer').textContent.trim(),
+        author: (() => {
+          const p = footer.querySelector('.credits.author');
+          const a = p?.querySelector('a');
+          const inspiration = footer.querySelector('.credits.inspiration');
+          return {
+            text: p?.textContent.replace(/\s+/g, ' ').trim(),
+            plusColor: getComputedStyle(p.querySelector('.page-title-plus')).color,
+            href: a?.href,
+            linkText: a?.textContent.trim(),
+            newTab: a?.target === '_blank',
+            above: p.getBoundingClientRect().bottom <= inspiration.getBoundingClientRect().top,
+            sameFont: ['fontSize', 'fontFamily', 'color'].every((k) => getComputedStyle(a)[k] === getComputedStyle(inspiration.querySelector('a'))[k]),
+          };
+        })(),
         credit: (() => {
-          const p = footer.querySelector('.credits');
+          const p = footer.querySelector('.credits.inspiration');
           const a = p?.querySelector('a');
           const linksBottom = footer.querySelector('.footer-links').getBoundingClientRect().bottom;
           const disclaimer = footer.querySelector('.disclaimer');
@@ -1769,6 +1783,15 @@ try {
     assert.notEqual(info.controlsColor, info.plusColor, '"Controls" in the text color');
     assert.match(info.footer, /^Not affiliated with or endorsed by YouTube or Google/);
     assert.ok(info.footerLast, 'notice below everything else');
+    assert.deepEqual(info.author, {
+      text: 'Controls Plus for YouTube™ by eppic',
+      plusColor: 'rgb(255, 0, 51)',
+      href: 'https://github.com/eppic',
+      linkText: 'eppic',
+      newTab: true,
+      above: true,
+      sameFont: true,
+    });
     assert.deepEqual(info.credit, {
       text: 'Inspired by Enhancer for YouTube™ by mrfdev',
       href: 'https://addons.mozilla.org/firefox/addon/enhancer-for-youtube/',
