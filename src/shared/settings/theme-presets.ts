@@ -11,7 +11,7 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
   {
     id: 'midnight',
     labelKey: 'themePresetMidnight',
-    colors: { background: '#0d1117', surface: '#161b24', text: '#e6e9ef', textSecondary: '#9aa3b2', accent: '#4f8cff', link: '#79a8ff' },
+    colors: { background: '#0b111b', surface: '#131b29', text: '#e6e9ef', textSecondary: '#9aa3b2', accent: '#4f8cff', link: '#79a8ff' },
   },
   {
     id: 'black',
@@ -21,17 +21,17 @@ export const THEME_PRESETS: readonly ThemePreset[] = [
   {
     id: 'forest',
     labelKey: 'themePresetForest',
-    colors: { background: '#0e1411', surface: '#17211b', text: '#e3ede6', textSecondary: '#9db3a5', accent: '#2fa86a', link: '#6fd3a0' },
+    colors: { background: '#0b1510', surface: '#122319', text: '#e3ede6', textSecondary: '#9db3a5', accent: '#02ab65', link: '#6fd3a0' },
   },
   {
     id: 'plum',
     labelKey: 'themePresetPlum',
-    colors: { background: '#151019', surface: '#201926', text: '#ede6f3', textSecondary: '#ab9fb8', accent: '#a855d8', link: '#c49cf0' },
+    colors: { background: '#170e1d', surface: '#22172c', text: '#ede6f3', textSecondary: '#ab9fb8', accent: '#ac4ce2', link: '#c49cf0' },
   },
   {
     id: 'paper',
     labelKey: 'themePresetPaper',
-    colors: { background: '#f7f2e8', surface: '#efe6d6', text: '#2b2118', textSecondary: '#6b5a48', accent: '#c2410c', link: '#9a3412' },
+    colors: { background: '#faf2e2', surface: '#f4e5cc', text: '#2b2118', textSecondary: '#6b5a48', accent: '#c43f02', link: '#9a3412' },
   },
   {
     id: 'unicorn',

@@ -3194,7 +3194,7 @@ try {
     const original = await themeColors();
     assert.equal(original.style, false, 'nothing injected while off');
     await changeSettings((s) => (s.theme = { mode: 'custom' }));
-    await waitForBackground('rgb(13, 17, 23)');
+    await waitForBackground('rgb(11, 17, 27)');
     const themed = await themeColors();
     assert.match(themed.progress, /rgb\(79, 140, 255\)/, 'accent replaces the red progress bar');
     assert.ok(themed.logo.includes('rgb(79, 140, 255)'), `logo: ${themed.logo}`);
@@ -3206,7 +3206,7 @@ try {
     await openYouTube();
     // A light theme: no dark ambient glow, search box and formatted text follow the theme.
     await changeSettings((s) => (s.theme = { mode: 'custom', selected: 'paper' }));
-    await waitForBackground('rgb(247, 242, 232)');
+    await waitForBackground('rgb(250, 242, 226)');
     const paper = await page.evaluate(() => ({
       ambient: getComputedStyle(document.querySelector('#cinematics') ?? document.body).display,
       search: getComputedStyle(document.querySelector('.ytSearchboxComponentInputBox') ?? document.body).backgroundColor,
@@ -3214,7 +3214,7 @@ try {
         .map((e) => getComputedStyle(e).color),
     }));
     assert.equal(paper.ambient, 'none');
-    assert.equal(paper.search, 'rgb(247, 242, 232)');
+    assert.equal(paper.search, 'rgb(250, 242, 226)');
     const paperColors = ['rgb(43, 33, 24)', 'rgb(107, 90, 72)', 'rgb(154, 52, 18)'];
     assert.ok(paper.inline.every((c) => paperColors.includes(c)), paper.inline.join(' '));
     await shot('theme-paper');
@@ -3294,7 +3294,7 @@ try {
           const body = getComputedStyle(document.body);
           return { bg: body.backgroundColor, text: body.color, scheme: getComputedStyle(document.documentElement).colorScheme };
         });
-      assert.deepEqual(await pageLook(), { bg: 'rgb(247, 242, 232)', text: 'rgb(43, 33, 24)', scheme: 'light' }, 'settings page in the theme');
+      assert.deepEqual(await pageLook(), { bg: 'rgb(250, 242, 226)', text: 'rgb(43, 33, 24)', scheme: 'light' }, 'settings page in the theme');
       await p.click('.theme-add');
       await sleep(500);
       const own = await p.evaluate(() => ({
@@ -3303,7 +3303,7 @@ try {
         background: document.getElementById('theme-color-background').value,
         focused: document.activeElement.id,
       }));
-      assert.deepEqual(own, { selected: 'My theme 1', locked: false, background: '#f7f2e8', focused: 'theme-name' });
+      assert.deepEqual(own, { selected: 'My theme 1', locked: false, background: '#faf2e2', focused: 'theme-name' });
       assert.equal(await ownRow(), true, 'name / delete for own themes');
       await p.evaluate(() => {
         const name = document.getElementById('theme-name');
@@ -3325,11 +3325,11 @@ try {
       await p.click('#theme-delete');
       await sleep(500);
       assert.equal(await p.evaluate(() => document.querySelectorAll('.theme-preset[data-theme-id^="own-"]').length), 0, 'deleted');
-      await waitForBackground('rgb(13, 17, 23)');
+      await waitForBackground('rgb(11, 17, 27)');
 
       // Own CSS, applied while typing.
       await mode('css');
-      assert.notEqual((await pageLook()).bg, 'rgb(13, 17, 23)', 'settings page drops the theme in own CSS mode');
+      assert.notEqual((await pageLook()).bg, 'rgb(11, 17, 27)', 'settings page drops the theme in own CSS mode');
       await p.click('#theme-css');
       await p.keyboard.type('ytd-app { outline: 3px solid rgb(1, 2, 3) !important; }');
       await page.waitForFunction(() => getComputedStyle(document.querySelector('ytd-app')).outlineColor === 'rgb(1, 2, 3)', { timeout: 10000 });
