@@ -2183,7 +2183,20 @@ try {
     assert.equal(fresh.elsewhere, 0);
     assert.deepEqual(fresh.visible, [], 'nothing changed: no marker');
 
+    // Showing a marker moves nothing: it is taller than the name, but stays out of the line height.
+    const layout = () =>
+      opts.evaluate(() =>
+        [...document.querySelectorAll('section[data-feature="speed"] *:not(.reset-setting, .reset-setting *)')]
+          .map((e) => Math.round(e.getBoundingClientRect().top * 10) / 10)
+          .join(),
+      );
+    const headerHeight = () => opts.evaluate(() => document.querySelector('section[data-feature="speed"] .card-header').getBoundingClientRect().height);
+    const layoutBefore = await layout();
+    const headerBefore = await headerHeight();
     await opts.click('input[data-setting="speed.resetOnPlay"]');
+    await sleep(300);
+    assert.equal(await layout(), layoutBefore, 'a marker appearing moves no content of the card');
+
     await opts.select('#speed-step', '0.25');
     await opts.click('input[data-setting="speed.wheelModifiers"][value="shift"]');
     await sleep(300);
@@ -2231,6 +2244,7 @@ try {
       return { hidden: m.hidden, after: h2.tagName, gap: Math.round(m.getBoundingClientRect().left - h2.getBoundingClientRect().right), opacity };
     });
     assert.deepEqual(header, { hidden: false, after: 'H2', gap: 4, opacity: 1 });
+    assert.equal(await headerHeight(), headerBefore, 'the marker in the card header does not make it taller');
     const cardHandle = await opts.evaluateHandle(() => document.querySelector('section[data-feature="speed"]'));
     await cardHandle.screenshot({ path: path.join(SHOTS, 'settings-reset-markers.png') });
     // Greyed out with the card: a click does nothing.
