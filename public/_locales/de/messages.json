@@ -730,5 +730,11 @@
   },
   "sectionAdvanced": {
     "message": "Erweitert"
+  },
+  "numberDecrease": {
+    "message": "Verringern"
+  },
+  "numberIncrease": {
+    "message": "Erhöhen"
   }
 }
