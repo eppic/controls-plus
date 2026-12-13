@@ -57,7 +57,7 @@ describe('hotkey list', () => {
       ['volume.decrease', 'ArrowDown'],
       ['quality.increase', 'n'],
       ['quality.decrease', 'b'],
-      ['quality.default', 'v'],
+      ['quality.default', 'g'],
     ]);
     expect(ours.map((d) => d.id)).toContain('volume.mono');
   });
@@ -67,6 +67,15 @@ describe('hotkey list', () => {
     const keys = YOUTUBE_SHORTCUTS.map((y) => formatHotkey(y.hotkey));
     expect(new Set(keys).size).toBe(keys.length);
     expect(YOUTUBE_SHORTCUTS.find((y) => y.id === 'youtube.5')).toMatchObject({ labelKey: 'ytSeekTo', labelArgs: ['50'], press: { key: '5', keyCode: 53 } });
+  });
+  it("YouTube's grid (V), caption opacity (O, W) and chapter jumps (Ctrl + ←/→) are on YouTube's keys by default", () => {
+    const def = (id: string) => HOTKEY_DEFS.find((d) => d.id === id)!;
+    expect(def('youtube.v')).toMatchObject({ labelKey: 'ytFullscreenGrid', defaultHotkey: h('v') });
+    expect(def('youtube.o')).toMatchObject({ labelKey: 'ytCaptionsTextOpacity', defaultHotkey: h('o') });
+    expect(def('youtube.w')).toMatchObject({ labelKey: 'ytCaptionsWindowOpacity', defaultHotkey: h('w') });
+    expect(def('youtube.ctrl-left')).toMatchObject({ labelKey: 'ytPreviousChapter', defaultHotkey: h('ArrowLeft', { ctrl: true }) });
+    expect(formatHotkey(def('youtube.ctrl-right').defaultHotkey!)).toBe('Ctrl+→');
+    expect(YOUTUBE_SHORTCUTS.find((y) => y.id === 'youtube.ctrl-right')!.press).toMatchObject({ key: 'ArrowRight', keyCode: 39, ctrlKey: true });
   });
   it("YouTube's volume shortcuts have no key by default, but know YouTube's own", () => {
     const up = HOTKEY_DEFS.find((d) => d.id === 'youtube.up')!;
@@ -131,16 +140,16 @@ describe('assigning keys', () => {
 
 describe('keys in effect', () => {
   it('our actions with a key, and YouTube shortcuts only when on another key', () => {
-    const s = settings({ 'volume.toggle': h('g'), 'speed.decrease': null, 'youtube.j': h('q'), 'youtube.l': null });
+    const s = settings({ 'volume.toggle': h('h'), 'speed.decrease': null, 'youtube.j': h('q'), 'youtube.l': null });
     expect(activeBindings(s)).toEqual([
       { action: 'speed.increase', hotkey: h('d') },
       { action: 'speed.toggle', hotkey: h('r') },
       { action: 'volume.increase', hotkey: h('ArrowUp') },
       { action: 'volume.decrease', hotkey: h('ArrowDown') },
-      { action: 'volume.toggle', hotkey: h('g') },
+      { action: 'volume.toggle', hotkey: h('h') },
       { action: 'quality.increase', hotkey: h('n') },
       { action: 'quality.decrease', hotkey: h('b') },
-      { action: 'quality.default', hotkey: h('v') },
+      { action: 'quality.default', hotkey: h('g') },
       { action: 'youtube.j', hotkey: h('q') },
     ]);
   });
@@ -320,6 +329,41 @@ describe('HotkeyDispatcher', () => {
     expect(d.onKeydown(kev('End'))).toBe(true);
     expect(inside.defaultPrevented).toBe(true);
     expect(ran).toBe(3);
+  });
+  it('a press sent to YouTube carries Ctrl', () => {
+    const player = document.createElement('div');
+    document.body.append(player);
+    const seen: [string, boolean][] = [];
+    for (const type of ['keydown', 'keyup']) player.addEventListener(type, (e) => seen.push([e.type, (e as KeyboardEvent).ctrlKey]));
+    pressForYouTube(player, { key: 'ArrowRight', code: 'ArrowRight', keyCode: 39, ctrlKey: true });
+    expect(seen).toEqual([['keydown', true], ['keyup', true]]);
+    player.remove();
+  });
+  it('keeps the keyup of a key it ran or blocked from YouTube, once; other keyups pass', () => {
+    const d = new HotkeyDispatcher(() => [{ action: 'test', hotkey: h('ArrowRight', { ctrl: true }) }], () => true, () => [h('k')]);
+    d.register('test', () => {});
+    const up = (key: string, code: string, mods: Partial<KeyboardEventInit> = {}) => new KeyboardEvent('keyup', { key, code, ...mods });
+    expect(d.onKeyup(up('ArrowRight', 'ArrowRight', { ctrlKey: true }))).toBe(false); // no keydown before
+    expect(d.onKeydown(kev('ArrowRight', { code: 'ArrowRight', ctrlKey: true }))).toBe(true);
+    // Ctrl released first: still the same key.
+    expect(d.onKeyup(up('ArrowRight', 'ArrowRight'))).toBe(true);
+    expect(d.onKeyup(up('ArrowRight', 'ArrowRight'))).toBe(false);
+    expect(d.onKeydown(kev('k', { code: 'KeyK' }))).toBe(true);
+    expect(d.onKeyup(up('K', 'KeyK', { shiftKey: true }))).toBe(true);
+    expect(d.onKeydown(kev('j', { code: 'KeyJ' }))).toBe(false);
+    expect(d.onKeyup(up('j', 'KeyJ'))).toBe(false);
+  });
+  it('a keyup sent to YouTube passes, also on a key it ran', () => {
+    const d = new HotkeyDispatcher(() => [{ action: 'test', hotkey: h('k') }], () => true);
+    d.register('test', () => {});
+    expect(d.onKeydown(kev('k', { code: 'KeyK' }))).toBe(true);
+    const player = document.createElement('div');
+    document.body.append(player);
+    const kept: boolean[] = [];
+    player.addEventListener('keyup', (e) => kept.push(d.onKeyup(e)));
+    pressForYouTube(player, { key: 'k', code: 'KeyK', keyCode: 75 });
+    expect(kept).toEqual([false]);
+    player.remove();
   });
   it('an action on a blocked key still runs', () => {
     let ran = 0;

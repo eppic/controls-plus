@@ -1210,7 +1210,7 @@ try {
     await resetSettings();
   });
 
-  await step('block scrolling in fullscreen: off by default the wheel opens YouTube\'s grid; on, neither the wheel nor V do, "More videos" is gone, Ctrl + wheel still works', async () => {
+  await step('block scrolling in fullscreen: off by default the wheel and V (also put on another key) open YouTube\'s grid; on, neither the wheel nor V do, "More videos" is gone, Ctrl + wheel still works', async () => {
     await resetSettings();
     /** YouTube's grid of recommendations came up into view (it scrolls up from below the video). */
     const gridOpen = () =>
@@ -1239,6 +1239,23 @@ try {
       await scrollDown();
       assert.equal(await gridOpen(), true, 'YouTube\'s own behavior while off');
       await leaveFullscreen();
+
+      // V is YouTube's grid key, nothing of ours is on it; moved to H, H brings up the grid and V nothing.
+      await enterFullscreen();
+      await press('v');
+      await sleep(800);
+      assert.equal(await gridOpen(), true, 'V opens the grid');
+      await leaveFullscreen();
+      await changeSettings((s, k) => (s.hotkeys = { keys: k }), { 'youtube.v': hotkey('h') });
+      await enterFullscreen();
+      await press('v');
+      await sleep(800);
+      assert.equal(await gridOpen(), false, 'V moved away: nothing');
+      await press('h');
+      await sleep(800);
+      assert.equal(await gridOpen(), true, 'H opens the grid');
+      await leaveFullscreen();
+      await changeSettings((s) => (s.hotkeys = { keys: {} }));
 
       await changeSettings((s) => {
         s.input = { blockFullscreenScroll: true };
@@ -1556,7 +1573,7 @@ try {
         s.hotkeys = { keys: h };
         s.volume = { customDefault: true, defaultVolume: 30 };
       },
-      { 'volume.increase': hotkey('u'), 'volume.decrease': hotkey('y'), 'volume.full': hotkey('o'), 'volume.default': hotkey('g') },
+      { 'volume.increase': hotkey('u'), 'volume.decrease': hotkey('y'), 'volume.full': hotkey('o'), 'volume.default': hotkey('h') },
     );
     await setYtVolume(50);
     await blur();
@@ -1567,7 +1584,7 @@ try {
     assert.equal(await volume(), 45);
     await press('o');
     assert.equal(await volume(), 100);
-    await press('g');
+    await press('h');
     assert.equal(await volume(), 30);
     await resetSettings();
   });
@@ -2442,6 +2459,7 @@ try {
       ours: [...document.querySelectorAll('#hotkeys-controls-plus .hotkey-key')].map((k) => k.textContent),
       youtube: document.querySelectorAll('#hotkeys-youtube .hotkey-row').length,
       youtubeArrows: ['up', 'down'].map((d) => document.querySelector(`[data-hotkey-id="youtube.${d}"] .hotkey-key`).textContent),
+      youtubeExtra: ['v', 'o', 'w', 'ctrl-left', 'ctrl-right'].map((id) => document.querySelector(`[data-hotkey-id="youtube.${id}"] .hotkey-key`).textContent),
       replaceHints: ['volume.increase', 'volume.decrease', 'youtube.up', 'youtube.down'].map((id) => document.querySelector(`[data-hotkey-id="${id}"] .hotkey-hint`)?.textContent),
       power: document.querySelectorAll('.hotkey-row .power').length,
       clear: document.querySelectorAll('.hotkey-row .clear').length,
@@ -2449,8 +2467,9 @@ try {
       resetVisible: [...document.querySelectorAll('.hotkey-row .reset')].filter((b) => getComputedStyle(b).visibility !== 'hidden').length,
     }));
     assert.equal(info.custom, false, 'no "Your hotkeys" section');
-    assert.deepEqual(info.ours, ['D', 'S', 'R', 'No key', '↑', '↓', ...Array(4).fill('No key'), 'N', 'B', 'V', 'No key']);
+    assert.deepEqual(info.ours, ['D', 'S', 'R', 'No key', '↑', '↓', ...Array(4).fill('No key'), 'N', 'B', 'G', 'No key']);
     assert.deepEqual(info.youtubeArrows, ['No key', 'No key'], 'YouTube\'s ↑ and ↓ are ours');
+    assert.deepEqual(info.youtubeExtra, ['V', 'O', 'W', 'Ctrl+←', 'Ctrl+→'], 'grid, caption opacity and chapters on YouTube\'s keys');
     assert.deepEqual(info.replaceHints, [
       ...Array(2).fill('Replaces the YouTube hotkey, same functionality.'),
       ...Array(2).fill('Replaced by Controls Plus.'),
@@ -2540,7 +2559,7 @@ try {
     await resetSettings();
     await changeSettings((s, k) => (s.hotkeys = { keys: k }), {
       'youtube.k': hotkey('p'),
-      'youtube.greater': hotkey('g'),
+      'youtube.greater': hotkey('h'),
       'youtube.up': hotkey('u'),
       'youtube.j': hotkey('l'),
       'youtube.l': hotkey('j'),
@@ -2558,9 +2577,9 @@ try {
     assert.equal(await paused(), false, 'P plays');
 
     // YouTube's speed change, accepted by our speed control as the user's.
-    await press('g');
+    await press('h');
     await sleep(500);
-    assert.equal(await rate(), 1.25, 'G is YouTube\'s >');
+    assert.equal(await rate(), 1.25, 'H is YouTube\'s >');
 
     // Arrow keys only work in the player: the key is pressed there.
     await setYtVolume(50);
@@ -2578,6 +2597,31 @@ try {
     const forward = await video((v) => v.currentTime);
     assert.ok(forward > back + 5, `J went forward (${forward})`);
     await speedTo(1);
+    await resetSettings();
+  });
+
+  await step('YouTube\'s Ctrl + → on another key: that key sends Ctrl + → to YouTube; Ctrl + → itself, also its keyup, does not reach YouTube', async () => {
+    await resetSettings();
+    await changeSettings((s, k) => (s.hotkeys = { keys: k }), { 'youtube.ctrl-right': hotkey('x') });
+    await page.bringToFront();
+    // What reaches YouTube's listeners on the page (ours run before them, on window).
+    await page.evaluate(() => {
+      window.__arrowRight = [];
+      for (const type of ['keydown', 'keyup'])
+        document.addEventListener(type, (e) => e.key === 'ArrowRight' && window.__arrowRight.push(`${e.type}${e.ctrlKey ? ' ctrl' : ''}`));
+    });
+    const seen = () => page.evaluate(() => window.__arrowRight.splice(0));
+    await blur();
+    await press('x');
+    assert.deepEqual(await seen(), ['keydown ctrl', 'keyup ctrl'], 'X sends Ctrl + →');
+    await page.evaluate(() => document.querySelector('#movie_player').focus());
+    await page.keyboard.down('Control');
+    await press('ArrowRight');
+    await page.keyboard.up('Control');
+    assert.deepEqual(await seen(), [], 'Ctrl + → kept from YouTube');
+    await press('ArrowRight');
+    assert.deepEqual(await seen(), ['keydown', 'keyup'], '→ alone still YouTube\'s');
+    await blur();
     await resetSettings();
   });
 
@@ -3045,7 +3089,7 @@ try {
     }
   });
 
-  await step('quality: hotkeys N and B step after a pause, with a toast right away; V goes back to the default', async () => {
+  await step('quality: hotkeys N and B step after a pause, with a toast right away; G goes back to the default', async () => {
     await resetSettings();
     await changeSettings((s) => (s.quality = { normal: '480' }));
     await openQualityVideo();
@@ -3061,8 +3105,8 @@ try {
     assert.equal((await qualityOf()).preferred, 'hd1080', 'the choice is kept for this video');
     await press('b');
     await waitForQuality('hd720', 'B: one lower', page, 3000);
-    await press('v');
-    await waitForQuality('large', 'V: the default', page, 3000);
+    await press('g');
+    await waitForQuality('large', 'G: the default', page, 3000);
     assert.ok((await toastTexts()).includes('480p'), `toast: ${await toastTexts()}`);
     await shot('quality-toast');
     await resetSettings();

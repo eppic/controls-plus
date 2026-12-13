@@ -10,6 +10,6 @@ export const qualityInfo: FeatureInfo = {
   actions: [
     { id: 'quality.increase', labelKey: 'actionQualityIncrease', defaultHotkey: plainKey('n') },
     { id: 'quality.decrease', labelKey: 'actionQualityDecrease', defaultHotkey: plainKey('b') },
-    { id: 'quality.default', labelKey: 'actionQualityDefault', defaultHotkey: plainKey('v') },
+    { id: 'quality.default', labelKey: 'actionQualityDefault', defaultHotkey: plainKey('g') },
   ],
 };

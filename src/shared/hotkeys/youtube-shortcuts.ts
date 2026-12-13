@@ -10,6 +10,7 @@ export interface KeyPress {
   code: string;
   keyCode: number;
   shiftKey?: boolean;
+  ctrlKey?: boolean;
 }
 
 export interface YouTubeShortcut {
@@ -30,6 +31,8 @@ const letter = (c: string, shiftKey = false): KeyPress => ({
   keyCode: c.toUpperCase().charCodeAt(0),
   shiftKey,
 });
+/** Ctrl + a named key (YouTube's chapter jumps; on macOS YouTube wants Alt there, not covered). */
+const ctrl = (key: string): Hotkey => ({ ...k(key), ctrl: true });
 const named = (key: string, keyCode: number): KeyPress => ({ key, code: key, keyCode });
 /** A letter shortcut: the key is the letter itself. */
 const yt = (c: string, labelKey: string, shift = false): YouTubeShortcut => ({
@@ -55,13 +58,18 @@ export const YOUTUBE_SHORTCUTS: YouTubeShortcut[] = [
   yt('l', 'ytForward10'),
   { id: 'youtube.left', hotkey: k('ArrowLeft'), labelKey: 'ytRewind5', press: named('ArrowLeft', 37) },
   { id: 'youtube.right', hotkey: k('ArrowRight'), labelKey: 'ytForward5', press: named('ArrowRight', 39) },
+  { id: 'youtube.ctrl-left', hotkey: ctrl('ArrowLeft'), labelKey: 'ytPreviousChapter', press: { ...named('ArrowLeft', 37), ctrlKey: true } },
+  { id: 'youtube.ctrl-right', hotkey: ctrl('ArrowRight'), labelKey: 'ytNextChapter', press: { ...named('ArrowRight', 39), ctrlKey: true } },
   { id: 'youtube.up', hotkey: k('ArrowUp'), labelKey: 'ytVolumeUp', press: named('ArrowUp', 38) },
   { id: 'youtube.down', hotkey: k('ArrowDown'), labelKey: 'ytVolumeDown', press: named('ArrowDown', 40) },
   yt('m', 'ytMute'),
   yt('f', 'ytFullscreen'),
+  yt('v', 'ytFullscreenGrid'),
   yt('t', 'ytTheater'),
   yt('i', 'ytMiniplayer'),
   yt('c', 'ytCaptions'),
+  yt('o', 'ytCaptionsTextOpacity'),
+  yt('w', 'ytCaptionsWindowOpacity'),
   { id: 'youtube.plus', hotkey: k('+'), labelKey: 'ytCaptionsLarger', press: { key: '+', code: 'Equal', keyCode: 61, shiftKey: true } },
   { id: 'youtube.minus', hotkey: k('-'), labelKey: 'ytCaptionsSmaller', press: { key: '-', code: 'Minus', keyCode: 173 } },
   yt('n', 'ytNextVideo', true),
