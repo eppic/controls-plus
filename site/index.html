@@ -740,7 +740,6 @@
     .version.latest > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 32px; }
     .version.latest > div > div > h4:first-child { margin-top: 0; }
     @media (max-width: 760px) { .version.latest > div > div + div > h4:first-child { margin-top: 12px; } }
-    .version .notice { margin: 4px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); }
     .older-toggle { margin-top: 16px; }
     .older-toggle .btn { border: 0; font: 500 14px Roboto, Arial, sans-serif; cursor: pointer; }
 
@@ -1070,8 +1069,8 @@
               <span class="tile green"><svg><use href="#i-lock"/></svg></span>
               <div>
                 <b><span lang="en">No data collected</span><span lang="de">Sammelt keine Daten</span></b>
-                <p lang="en">Runs only on YouTube. No account, no tracking, nothing is sent anywhere.</p>
-                <p lang="de">Läuft nur auf YouTube. Kein Konto, kein Tracking, nichts wird irgendwohin geschickt.</p>
+                <p lang="en">Runs only on YouTube. No account, no tracking.</p>
+                <p lang="de">Läuft nur auf YouTube. Kein Konto, kein Tracking.</p>
               </div>
             </li>
             <li class="rec">
@@ -1127,8 +1126,8 @@
             <span class="tile red"><svg><use href="#i-gauge"/></svg></span>
             <h3><span lang="en">Speed button</span><span lang="de">Tempo-Button</span></h3>
           </div>
-          <p lang="en">A gauge in the player shows the speed at a glance. Hover to read it, scroll to change it, click to switch between 1× and your last speed – or to your default speed. Steps stop at 1× for a moment, so you land on it exactly.</p>
-          <p lang="de">Ein Tacho im Player zeigt das Tempo auf einen Blick. Hover zeigt es an, Scrollen ändert es, Klick wechselt zwischen 1× und dem letzten Tempo – oder springt auf dein Standardtempo. Bei 1× halten die Schritte kurz an, damit du genau dort landest.</p>
+          <p lang="en">A gauge in the player shows the speed at a glance. Hover to read it, scroll to change it, click to switch between 1× and your last speed, or to your default speed. Steps briefly stop at 1×.</p>
+          <p lang="de">Ein Tacho im Player zeigt das Tempo auf einen Blick. Hover zeigt es an, Scrollen ändert es, Klick wechselt zwischen 1× und dem letzten Tempo oder springt auf dein Standardtempo. Bei 1× halten die Schritte kurz an.</p>
           <p class="how"><span lang="en">Or</span><span lang="de">Oder</span> <kbd lang="en">Ctrl</kbd><kbd lang="de">Strg</kbd> + <span lang="en">wheel anywhere on the player</span><span lang="de">Mausrad irgendwo im Player</span></p>
         </article>
         <article class="feature" data-cat="speed">
@@ -1162,17 +1161,17 @@
             <span class="tile amber"><svg><use href="#i-campaign"/></svg></span>
             <h3><span lang="en">Volume booster</span><span lang="de">Lautstärke-Booster</span></h3>
           </div>
-          <p lang="en">Too quiet even at 100%? Keep turning it up, up to 300% (adjustable). A “!” next to the speaker icon shows when the sound is boosted, and the volume stops at 100% for a moment, so you don't boost by accident.</p>
-          <p lang="de">Selbst bei 100 % zu leise? Einfach weiter aufdrehen, bis 300 % (einstellbar). Ein „!“ neben dem Lautsprecher-Symbol zeigt, wenn verstärkt wird, und bei 100 % hält die Lautstärke kurz an, damit du nicht aus Versehen verstärkst.</p>
-          <p class="how"><span lang="en">Off by default – switch it on in the settings or the popup</span><span lang="de">Standardmäßig aus – in den Einstellungen oder im Popup einschalten</span></p>
+          <p lang="en">Turn the volume up past 100%, up to 300% (adjustable). A “!” next to the speaker icon shows that the sound is boosted. Steps briefly stop at 100%.</p>
+          <p lang="de">Die Lautstärke lässt sich über 100 % hinaus aufdrehen, bis 300 % (einstellbar). Ein „!“ neben dem Lautsprecher-Symbol zeigt die Verstärkung an. Bei 100 % halten die Schritte kurz an.</p>
+          <p class="how"><span lang="en">Off by default, switch it on in the settings or the popup</span><span lang="de">Standardmäßig aus, einschalten in den Einstellungen oder im Popup</span></p>
         </article>
         <article class="feature" data-cat="volume">
           <div class="feature-head">
             <span class="tile violet"><svg><use href="#i-headphones"/></svg></span>
             <h3><span lang="en">Mono audio</span><span lang="de">Mono-Ton</span></h3>
           </div>
-          <p lang="en">A right or middle click on the speaker icon mixes both channels into one – handy with a single earbud. A MONO badge appears; click it to go back to stereo.</p>
-          <p lang="de">Ein Rechts- oder Mittelklick auf das Lautsprecher-Symbol mischt beide Kanäle zusammen – praktisch mit nur einem Ohrhörer. Ein MONO-Badge erscheint; ein Klick darauf geht zurück zu Stereo.</p>
+          <p lang="en">A right or middle click on the speaker icon mixes both channels into one, e.g. for a single earbud. A MONO badge appears; click it to go back to stereo.</p>
+          <p lang="de">Ein Rechts- oder Mittelklick auf das Lautsprecher-Symbol mischt beide Kanäle zusammen, z. B. für einen einzelnen Ohrhörer. Ein MONO-Badge erscheint; ein Klick darauf geht zurück zu Stereo.</p>
         </article>
         <article class="feature" data-cat="quality" data-new id="quality">
           <div class="feature-head">
@@ -1180,8 +1179,8 @@
             <h3><span lang="en">Quality control</span><span lang="de">Qualitätssteuerung</span></h3>
             <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
           </div>
-          <p lang="en">Every video starts in the quality that looks sharp at the size of your player – it goes up in theater mode and fullscreen and doesn't drop when you leave. Or pick a fixed quality, YouTube's Auto or your screen's resolution, with own settings for playlists, Shorts and embedded players.</p>
-          <p lang="de">Jedes Video startet in der Qualität, die in der Größe deines Players scharf aussieht – sie steigt im Kinomodus und Vollbild und fällt beim Verlassen nicht wieder. Oder eine feste Qualität wählen, YouTubes Auto oder die Auflösung deines Bildschirms, mit eigenen Einstellungen für Playlists, Shorts und eingebettete Player.</p>
+          <p lang="en">By default, a video starts in the quality that is sharp at the size of your player. It goes up in theater mode and fullscreen and stays there when you leave them. Alternatively a fixed quality, YouTube's Auto or your screen's resolution, with separate settings for playlists, Shorts and embedded players.</p>
+          <p lang="de">Standardmäßig startet ein Video in der Qualität, die in der Größe deines Players scharf ist. Im Kinomodus und Vollbild steigt sie und bleibt danach so. Alternativ eine feste Qualität, YouTubes Auto oder die Auflösung deines Bildschirms, mit eigenen Einstellungen für Playlists, Shorts und eingebettete Player.</p>
           <p class="how"><span lang="en">Kept when YouTube changes it, e.g. after an ad · Premium bitrate preferred</span><span lang="de">Bleibt, wenn YouTube sie ändert, z. B. nach Werbung · Premium-Bitrate bevorzugt</span></p>
           <p class="how"><kbd>N</kbd> <span lang="en">higher</span><span lang="de">höher</span> · <kbd>B</kbd> <span lang="en">lower</span><span lang="de">niedriger</span> · <kbd>G</kbd> <span lang="en">default</span><span lang="de">Standard</span></p>
         </article>
@@ -1191,8 +1190,8 @@
             <h3><span lang="en">Video codec</span><span lang="de">Videocodec</span></h3>
             <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
           </div>
-          <p lang="en">Stuttering or a hot laptop? Older graphics cards can't decode AV1, so the processor has to. Ask YouTube for VP9 instead, or for H.264 only, which practically every computer decodes.</p>
-          <p lang="de">Ruckeln oder ein heißer Laptop? Ältere Grafikkarten können AV1 nicht dekodieren, dann muss der Prozessor ran. Lass YouTube stattdessen VP9 schicken, oder nur H.264, das praktisch jeder Computer dekodiert.</p>
+          <p lang="en">Older graphics cards can't decode AV1, so the processor does it, which costs power and can stutter. You can have YouTube send VP9 instead, or H.264 only.</p>
+          <p lang="de">Ältere Grafikkarten können AV1 nicht dekodieren, dann übernimmt das der Prozessor; das kostet Strom und kann ruckeln. Stattdessen kann YouTube VP9 schicken oder nur H.264.</p>
           <p class="how"><span class="tag" lang="en">Experimental</span><span class="tag" lang="de">Experimentell</span></p>
         </article>
         <article class="feature" data-cat="player" data-new id="theater">
@@ -1201,8 +1200,8 @@
             <h3><span lang="en">Theater mode fills the window</span><span lang="de">Kinomodus füllt das Fenster</span></h3>
             <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
           </div>
-          <p lang="en">In theater mode the video takes up the whole browser window instead of leaving room for the title below it; scroll down for title, likes and comments. YouTube's top bar slides away to a thin strip and comes back under the mouse.</p>
-          <p lang="de">Im Kinomodus nimmt das Video das ganze Browserfenster ein, statt unten Platz für den Titel zu lassen; Titel, Likes und Kommentare kommen beim Runterscrollen. YouTubes obere Leiste gleitet bis auf einen schmalen Streifen weg und kommt unter der Maus zurück.</p>
+          <p lang="en">In theater mode the video takes up the whole browser window instead of leaving room for the title below it; scroll down for title, likes and comments. YouTube's top bar slides up to a thin strip and comes back when the mouse is on it.</p>
+          <p lang="de">Im Kinomodus nimmt das Video das ganze Browserfenster ein, statt unten Platz für den Titel zu lassen; Titel, Likes und Kommentare kommen beim Runterscrollen. YouTubes obere Leiste gleitet bis auf einen schmalen Streifen nach oben und kommt zurück, wenn die Maus darauf ist.</p>
           <p class="how"><span lang="en">Try it: press</span><span lang="de">Probier's aus: drück</span> <kbd>T</kbd> <span lang="en">or the theater button in the player above</span><span lang="de">oder den Kinomodus-Button im Player oben</span></p>
         </article>
         <article class="feature" data-cat="player" data-new>
@@ -1230,18 +1229,18 @@
             <h3><span lang="en">Embedded players</span><span lang="de">Eingebettete Player</span></h3>
             <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
           </div>
-          <p lang="en">YouTube videos on other websites get the speed button, the wheel, hotkeys and the popup too – also from youtube-nocookie.com. Off by default; switch it on in the settings.</p>
-          <p lang="de">YouTube-Videos auf anderen Websites bekommen ebenfalls den Tempo-Button, das Mausrad, Tastenkürzel und das Popup – auch von youtube-nocookie.com. Standardmäßig aus; in den Einstellungen einschalten.</p>
+          <p lang="en">YouTube videos embedded on other websites, also from youtube-nocookie.com, get the speed button, the mouse wheel, hotkeys and the popup. Off by default.</p>
+          <p lang="de">YouTube-Videos, die auf anderen Websites eingebettet sind, auch von youtube-nocookie.com, bekommen den Tempo-Button, das Mausrad, Tastenkürzel und das Popup. Standardmäßig aus.</p>
           <p class="how"><span class="tag" lang="en">Experimental</span><span class="tag" lang="de">Experimentell</span></p>
         </article>
         <article class="feature" data-cat="player" data-new>
           <div class="feature-head">
             <span class="tile amber"><svg><use href="#i-block"/></svg></span>
-            <h3><span lang="en">Fewer surprises</span><span lang="de">Weniger Überraschungen</span></h3>
+            <h3><span lang="en">Stable Volume and fullscreen</span><span lang="de">Stabile Lautstärke und Vollbild</span></h3>
             <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
           </div>
-          <p lang="en">Turn off YouTube's “Stable Volume” for good, and keep the mouse wheel in fullscreen from scrolling down to the recommendations.</p>
-          <p lang="de">YouTubes „Stabile Lautstärke“ dauerhaft ausschalten, und im Vollbild verhindern, dass das Mausrad zu den Empfehlungen nach unten scrollt.</p>
+          <p lang="en">Turns off YouTube's “Stable Volume” whenever a video starts with it. In fullscreen, the mouse wheel no longer scrolls down to the recommendations.</p>
+          <p lang="de">Schaltet YouTubes „Stabile Lautstärke“ aus, sobald ein Video damit startet. Im Vollbild scrollt das Mausrad nicht mehr nach unten zu den Empfehlungen.</p>
           <p class="how"><span lang="en">Both optional, in the settings</span><span lang="de">Beides optional, in den Einstellungen</span></p>
         </article>
         <article class="feature" data-cat="player">
@@ -1249,8 +1248,8 @@
             <span class="tile blue"><svg><use href="#i-extension"/></svg></span>
             <h3><span lang="en">Next to other extensions</span><span lang="de">Neben anderen Erweiterungen</span></h3>
           </div>
-          <p lang="en">Extensions like SponsorBlock add their own player buttons. Controls Plus puts its buttons left of theirs, so they always stay in the same place – or next to YouTube's buttons, if you prefer.</p>
-          <p lang="de">Erweiterungen wie SponsorBlock fügen eigene Player-Buttons hinzu. Controls Plus setzt seine Buttons links davon, damit sie immer am selben Platz bleiben – oder neben YouTubes Buttons, wenn dir das lieber ist.</p>
+          <p lang="en">Extensions like SponsorBlock add their own player buttons. Controls Plus puts its buttons left of theirs, so they always stay in the same place. Optionally they go next to YouTube's buttons instead.</p>
+          <p lang="de">Erweiterungen wie SponsorBlock fügen eigene Player-Buttons hinzu. Controls Plus setzt seine Buttons links davon, damit sie immer am selben Platz bleiben. Optional stehen sie stattdessen neben YouTubes Buttons.</p>
         </article>
         <article class="feature" data-cat="player" data-new>
           <div class="feature-head">
@@ -1276,8 +1275,8 @@
             <span class="tile violet"><svg><use href="#i-brush"/></svg></span>
             <h3><span lang="en">Themes</span><span lang="de">Themes</span></h3>
           </div>
-          <p lang="en">Recolor YouTube with a built-in theme or one of your own, with a contrast check – the settings page and the popup follow. Or just swap YouTube's red for your system's accent color, or add your own CSS.</p>
-          <p lang="de">YouTube mit einem mitgelieferten oder eigenen Theme einfärben, mit Kontrastprüfung – Einstellungsseite und Popup ziehen mit. Oder nur YouTubes Rot gegen die Akzentfarbe des Systems tauschen oder eigenes CSS hinzufügen.</p>
+          <p lang="en">Recolor YouTube with a built-in theme or one of your own, with a contrast check. The settings page and the popup use it too. Or just swap YouTube's red for your system's accent color, or add your own CSS.</p>
+          <p lang="de">YouTube mit einem mitgelieferten oder eigenen Theme einfärben, mit Kontrastprüfung. Einstellungsseite und Popup übernehmen es auch. Oder nur YouTubes Rot gegen die Akzentfarbe des Systems tauschen oder eigenes CSS hinzufügen.</p>
           <div class="how">
             <span lang="en">Try it on this page:</span><span lang="de">Hier auf der Seite ausprobieren:</span>
             <div class="swatches" id="swatches" role="group" aria-label="Theme"></div>
@@ -1297,8 +1296,8 @@
             <h3><span lang="en">Hotkeys for everything</span><span lang="de">Tastenkürzel für alles</span></h3>
             <span class="new" lang="en">New</span><span class="new" lang="de">Neu</span>
           </div>
-          <p lang="en">Every action and every one of YouTube's own shortcuts sits in one list: click a key to change it, remove it, or reset it. A key you set is taken from whoever had it, and the hotkeys page says so.</p>
-          <p lang="de">Jede Aktion und jedes von YouTubes eigenen Tastenkürzeln steht in einer Liste: Taste anklicken, um sie zu ändern, zu entfernen oder zurückzusetzen. Eine Taste, die du setzt, wird dem bisherigen Besitzer abgenommen, und die Tastenkürzel-Seite zeigt das an.</p>
+          <p lang="en">Every action and every one of YouTube's own shortcuts sits in one list: click a key to change it, remove it, or reset it. If a key you set was already in use, the other action loses it, and the hotkeys page shows which one.</p>
+          <p lang="de">Jede Aktion und jedes von YouTubes eigenen Tastenkürzeln steht in einer Liste: Taste anklicken, um sie zu ändern, zu entfernen oder zurückzusetzen. War eine Taste, die du setzt, schon belegt, verliert die andere Aktion sie, und die Tastenkürzel-Seite zeigt welche.</p>
           <p class="how"><span lang="en">Preset:</span><span lang="de">Voreingestellt:</span> <kbd>D</kbd> <kbd>S</kbd> <span lang="en">speed</span><span lang="de">Tempo</span> · <kbd>R</kbd> 1× ⇄ · <kbd>↑</kbd> <kbd>↓</kbd> <span lang="en">volume</span><span lang="de">Lautstärke</span> · <kbd>N</kbd> <kbd>B</kbd> <kbd>G</kbd> <span lang="en">quality</span><span lang="de">Qualität</span></p>
         </article>
         <article class="feature" data-cat="keys">
@@ -1324,8 +1323,8 @@
             <span class="tile green"><svg><use href="#i-sync"/></svg></span>
             <h3><span lang="en">Sync and backup</span><span lang="de">Sync und Backup</span></h3>
           </div>
-          <p lang="en">Settings follow you to every Firefox signed in to your account; only your own CSS stays on the device. Export them to a file, import them again, or reset to defaults – a reset icon next to every changed setting puts just that one back.</p>
-          <p lang="de">Einstellungen folgen dir auf jedes Firefox mit deinem Konto; nur dein eigenes CSS bleibt auf dem Gerät. Als Datei exportieren, wieder importieren oder auf Standard zurücksetzen – ein Symbol neben jeder geänderten Einstellung setzt genau diese zurück.</p>
+          <p lang="en">Settings follow you to every Firefox signed in to your account; only your own CSS stays on the device. Export them to a file, import them again, or reset to defaults. A reset icon next to each changed setting resets only that one.</p>
+          <p lang="de">Einstellungen folgen dir auf jedes Firefox mit deinem Konto; nur dein eigenes CSS bleibt auf dem Gerät. Als Datei exportieren, wieder importieren oder auf Standard zurücksetzen. Ein Symbol neben jeder geänderten Einstellung setzt nur diese zurück.</p>
         </article>
       </div>
     </section>
@@ -1346,14 +1345,14 @@
             <div>
               <h4>New</h4>
               <ul>
-                <li><b>Quality control</b>: a default quality for videos, with own settings for playlists, Shorts and embedded players – a fixed quality, YouTube's Auto, or computed from the screen's resolution or the player's size (the default). Missing qualities fall back to the next lower one.</li>
+                <li><b>Quality control</b>: a default quality for videos, with own settings for playlists, Shorts and embedded players: a fixed quality, YouTube's Auto, or computed from the screen's resolution or the player's size (the default). Missing qualities fall back to the next lower one.</li>
                 <li>The quality is kept when YouTube changes it, e.g. after an ad; YouTube Premium's higher bitrate is preferred. Hotkeys <kbd>N</kbd>, <kbd>B</kbd> and <kbd>G</kbd>.</li>
                 <li><b>Theater mode fills the window</b> (on by default): the video takes the whole browser window, and YouTube's top bar slides away to a thin strip while the page is at the top.</li>
                 <li><b>Quick controls in the popup</b>: speed, volume, mono, booster and quality for the video in the current tab.</li>
                 <li><b>Shorts as normal videos</b>: “Open as video” in a short's right-click menu; optionally for every short, looping like a short.</li>
                 <li><b>Every hotkey can be changed</b>, YouTube's own included: click a key to change it, remove it or reset it. YouTube's chapter, grid and caption opacity shortcuts are in the list too.</li>
                 <li>Option to turn off YouTube's “Stable Volume”.</li>
-                <li>Option to block scrolling in fullscreen: no more recommendations creeping up.</li>
+                <li>Option to block scrolling in fullscreen.</li>
                 <li>New theme: Unicorn.</li>
               </ul>
             </div>
@@ -1367,27 +1366,25 @@
               <h4>Improved</h4>
               <ul>
                 <li><kbd>↑</kbd> and <kbd>↓</kbd> change the volume in Controls Plus' steps, fine steps and booster included; YouTube's own get them back while the volume control is off.</li>
-                <li>Speed steps stop at 1× and volume steps at 100% for a moment, so scrolling or a held key lands exactly there.</li>
+                <li>Speed steps briefly stop at 1×, volume steps at 100%.</li>
                 <li>A middle click on the speaker icon switches mono like a right click; a right click on the MONO badge goes back to stereo.</li>
                 <li>Own themes also color the settings page and the popup; the built-in themes are a bit more colorful.</li>
                 <li>Settings page: a reset icon next to every changed setting, − and + buttons on number fields, an “Advanced” section and hints on what each choice does.</li>
               </ul>
-              <h4>Please note</h4>
-              <p class="notice">Settings from 0.3 don't carry over: after the update, Controls Plus starts with its defaults. Files exported from 0.3 can't be imported.</p>
             </div>
           </div>
           <div lang="de">
             <div>
               <h4>Neu</h4>
               <ul>
-                <li><b>Qualitätssteuerung</b>: eine Standardqualität für Videos, mit eigenen Einstellungen für Playlists, Shorts und eingebettete Player – eine feste Qualität, YouTubes Auto oder berechnet aus der Bildschirmauflösung oder der Playergröße (Standard). Fehlt eine Qualität, wird die nächstniedrigere genommen.</li>
+                <li><b>Qualitätssteuerung</b>: eine Standardqualität für Videos, mit eigenen Einstellungen für Playlists, Shorts und eingebettete Player: eine feste Qualität, YouTubes Auto oder berechnet aus der Bildschirmauflösung oder der Playergröße (Standard). Fehlt eine Qualität, wird die nächstniedrigere genommen.</li>
                 <li>Die Qualität bleibt, wenn YouTube sie ändert, z. B. nach Werbung; die höhere Bitrate von YouTube Premium wird bevorzugt. Tastenkürzel <kbd>N</kbd>, <kbd>B</kbd> und <kbd>G</kbd>.</li>
                 <li><b>Kinomodus füllt das Fenster</b> (standardmäßig an): Das Video nimmt das ganze Browserfenster ein, und YouTubes obere Leiste gleitet bis auf einen schmalen Streifen weg, solange die Seite ganz oben ist.</li>
                 <li><b>Schnellsteuerung im Popup</b>: Tempo, Lautstärke, Mono, Booster und Qualität für das Video im aktuellen Tab.</li>
                 <li><b>Shorts als normale Videos</b>: „Als Video öffnen“ im Rechtsklickmenü eines Shorts; optional für jedes Short, in Schleife wie ein Short.</li>
                 <li><b>Jedes Tastenkürzel lässt sich ändern</b>, auch YouTubes eigene: Taste anklicken, um sie zu ändern, zu entfernen oder zurückzusetzen. YouTubes Kürzel für Kapitel, Videoraster und Untertitel-Deckkraft stehen auch in der Liste.</li>
                 <li>Option, YouTubes „Stabile Lautstärke“ auszuschalten.</li>
-                <li>Option, das Scrollen im Vollbild zu sperren: keine Empfehlungen mehr, die von unten hereinrutschen.</li>
+                <li>Option, das Scrollen im Vollbild zu sperren.</li>
                 <li>Neues Theme: Einhorn.</li>
               </ul>
             </div>
@@ -1401,13 +1398,11 @@
               <h4>Verbessert</h4>
               <ul>
                 <li><kbd>↑</kbd> und <kbd>↓</kbd> ändern die Lautstärke in den Schritten von Controls Plus, mit feinen Schritten und Booster; YouTubes eigene bekommen sie zurück, solange die Lautstärke-Steuerung aus ist.</li>
-                <li>Tempo-Schritte halten bei 1× und Lautstärke-Schritte bei 100 % kurz an, damit Scrollen oder eine gehaltene Taste genau dort landet.</li>
+                <li>Tempo-Schritte halten bei 1× kurz an, Lautstärke-Schritte bei 100 %.</li>
                 <li>Ein Mittelklick auf das Lautsprecher-Symbol schaltet Mono wie ein Rechtsklick; ein Rechtsklick auf das MONO-Badge geht zurück zu Stereo.</li>
                 <li>Eigene Themes färben auch die Einstellungsseite und das Popup; die mitgelieferten Themes sind etwas farbiger.</li>
                 <li>Einstellungsseite: ein Symbol zum Zurücksetzen neben jeder geänderten Einstellung, − und + an Zahlenfeldern, ein Bereich „Erweitert“ und Hinweise, was jede Auswahl bewirkt.</li>
               </ul>
-              <h4>Bitte beachten</h4>
-              <p class="notice">Einstellungen aus 0.3 werden nicht übernommen: Nach dem Update startet Controls Plus mit seinen Standardwerten. Aus 0.3 exportierte Dateien lassen sich nicht importieren.</p>
             </div>
           </div>
         </article>
@@ -1463,7 +1458,7 @@
           <div lang="en">
             <h4>New</h4>
             <ul>
-              <li><b>Themes</b> (off by default): recolor YouTube with a built-in theme – Midnight, Black, Forest, Plum, Paper – or one of your own, with a warning for colors that are hard to read.</li>
+              <li><b>Themes</b> (off by default): recolor YouTube with a built-in theme (Midnight, Black, Forest, Plum, Paper) or one of your own, with a warning for colors that are hard to read.</li>
               <li><b>System accent color</b> instead of YouTube's red, adjusted for contrast; also used on the extension's own pages.</li>
               <li><b>Own CSS</b> for every YouTube page. It stays on the device and is part of export and import.</li>
               <li>“Controls Plus Settings” in the player's right-click menu (can be switched off).</li>
@@ -1484,7 +1479,7 @@
           <div lang="de">
             <h4>Neu</h4>
             <ul>
-              <li><b>Themes</b> (standardmäßig aus): YouTube mit einem mitgelieferten Theme – Mitternacht, Schwarz, Wald, Pflaume, Papier – oder einem eigenen einfärben, mit Warnung bei schlecht lesbaren Farben.</li>
+              <li><b>Themes</b> (standardmäßig aus): YouTube mit einem mitgelieferten Theme (Mitternacht, Schwarz, Wald, Pflaume, Papier) oder einem eigenen einfärben, mit Warnung bei schlecht lesbaren Farben.</li>
               <li><b>Akzentfarbe des Systems</b> statt YouTubes Rot, für ausreichend Kontrast angepasst; auch auf den Seiten der Erweiterung.</li>
               <li><b>Eigenes CSS</b> für jede YouTube-Seite. Es bleibt auf dem Gerät und ist Teil von Export und Import.</li>
               <li>„Controls Plus Einstellungen“ im Rechtsklick-Menü des Players (abschaltbar).</li>
@@ -1594,15 +1589,15 @@
         <details>
           <summary><span lang="en">How do I install it?</span><span lang="de">Wie installiere ich es?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div>
-            <p lang="en">Open this page in Firefox on your computer and click “Install in Firefox”. Firefox asks whether to add the extension: confirm, open a YouTube video, done. New versions arrive automatically.</p>
-            <p lang="de">Öffne diese Seite in Firefox am Rechner und klicke auf „In Firefox installieren“. Firefox fragt, ob die Erweiterung hinzugefügt werden soll: bestätigen, ein YouTube-Video öffnen, fertig. Neue Versionen kommen automatisch.</p>
+            <p lang="en">Open this page in Firefox on your computer and click “Install in Firefox”. Confirm Firefox's question whether to add the extension, then open a YouTube video. New versions arrive automatically.</p>
+            <p lang="de">Öffne diese Seite in Firefox am Rechner und klicke auf „In Firefox installieren“. Bestätige die Frage von Firefox, ob die Erweiterung hinzugefügt werden soll, und öffne ein YouTube-Video. Neue Versionen kommen automatisch.</p>
           </div>
         </details>
         <details>
           <summary><span lang="en">Why isn't it on addons.mozilla.org?</span><span lang="de">Warum ist es nicht auf addons.mozilla.org?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div>
-            <p lang="en">It is checked and signed by Mozilla like every Firefox add-on, but handed out from this page instead of the add-on store. For Firefox, it is an add-on like any other, and it updates itself from here.</p>
-            <p lang="de">Es wird wie jedes Firefox-Add-on von Mozilla geprüft und signiert, aber über diese Seite verteilt statt über den Add-on-Store. Für Firefox ist es ein Add-on wie jedes andere und aktualisiert sich von hier aus selbst.</p>
+            <p lang="en">It is signed by Mozilla like every Firefox add-on, but distributed from this page instead of the add-on store. Firefox installs and updates it like any other add-on.</p>
+            <p lang="de">Es ist wie jedes Firefox-Add-on von Mozilla signiert, wird aber über diese Seite verteilt statt über den Add-on-Store. Firefox installiert und aktualisiert es wie jedes andere Add-on.</p>
           </div>
         </details>
         <details>
@@ -1615,36 +1610,36 @@
         <details>
           <summary><span lang="en">How do I change YouTube's playback speed with the mouse wheel?</span><span lang="de">Wie ändere ich das YouTube-Tempo mit dem Mausrad?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div>
-            <p lang="en">Scroll over the speed button – the gauge in the player – or hold <kbd>Ctrl</kbd> and scroll anywhere on the video. A click on the gauge switches between 1× and your last speed. <kbd>D</kbd> and <kbd>S</kbd> step the speed, <kbd>R</kbd> switches. Anything from 0.1× to 16× works, and steps stop at 1× for a moment so you land on it exactly.</p>
-            <p lang="de">Über dem Tempo-Button scrollen – dem Tacho im Player – oder <kbd>Strg</kbd> halten und irgendwo im Video scrollen. Ein Klick aufs Tacho wechselt zwischen 1× und dem letzten Tempo. <kbd>D</kbd> und <kbd>S</kbd> ändern das Tempo schrittweise, <kbd>R</kbd> schaltet um. Alles von 0,1× bis 16× geht, und bei 1× halten die Schritte kurz an, damit du genau dort landest.</p>
+            <p lang="en">Scroll over the speed button (the gauge in the player), or hold <kbd>Ctrl</kbd> and scroll anywhere on the video. A click on the gauge switches between 1× and your last speed. <kbd>D</kbd> and <kbd>S</kbd> step the speed, <kbd>R</kbd> switches. Speeds from 0.1× to 16× are possible.</p>
+            <p lang="de">Über dem Tempo-Button scrollen (dem Tacho im Player) oder <kbd>Strg</kbd> halten und irgendwo im Video scrollen. Ein Klick aufs Tacho wechselt zwischen 1× und dem letzten Tempo. <kbd>D</kbd> und <kbd>S</kbd> ändern das Tempo schrittweise, <kbd>R</kbd> schaltet um. Möglich sind 0,1× bis 16×.</p>
           </div>
         </details>
         <details>
           <summary><span lang="en">Can I make YouTube louder than 100%?</span><span lang="de">Kann ich YouTube lauter als 100 % machen?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div>
-            <p lang="en">Yes, with the volume booster. Switch it on in the settings or with “Booster” in the toolbar popup, then keep turning the volume up – to 300% by default, up to 600% if you like. A “!” next to the speaker icon shows that the sound is boosted, and the volume stops at 100% for a moment, so you don't boost by accident.</p>
-            <p lang="de">Ja, mit dem Lautstärke-Booster. Schalte ihn in den Einstellungen oder mit „Booster“ im Popup der Symbolleiste ein und dreh die Lautstärke einfach weiter auf – standardmäßig bis 300 %, auf Wunsch bis 600 %. Ein „!“ neben dem Lautsprecher-Symbol zeigt, dass verstärkt wird, und bei 100 % hält die Lautstärke kurz an, damit du nicht aus Versehen verstärkst.</p>
+            <p lang="en">Yes, with the volume booster. Switch it on in the settings or with “Booster” in the toolbar popup, and turn the volume up past 100%: up to 300% by default, up to 600% if you set it. A “!” next to the speaker icon shows that the sound is boosted.</p>
+            <p lang="de">Ja, mit dem Lautstärke-Booster. Schalte ihn in den Einstellungen oder mit „Booster“ im Popup der Symbolleiste ein und dreh die Lautstärke über 100 % hinaus auf: standardmäßig bis 300 %, eingestellt bis 600 %. Ein „!“ neben dem Lautsprecher-Symbol zeigt die Verstärkung an.</p>
           </div>
         </details>
         <details>
           <summary><span lang="en">How do I set a default video quality?</span><span lang="de">Wie lege ich eine Standardqualität für Videos fest?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div>
-            <p lang="en">The quality control is on from the start: it picks the quality that looks sharp at the size of your player, so a small player doesn't load 4K and fullscreen isn't blurry. In the settings you can choose a fixed quality instead, leave it to YouTube, or use your screen's resolution – separately for playlists, Shorts and embedded players. <kbd>N</kbd> and <kbd>B</kbd> step the quality, <kbd>G</kbd> goes back to your default.</p>
-            <p lang="de">Die Qualitätssteuerung ist von Anfang an an: Sie nimmt die Qualität, die in der Größe deines Players scharf aussieht, damit ein kleiner Player kein 4K lädt und Vollbild nicht unscharf ist. In den Einstellungen kannst du stattdessen eine feste Qualität wählen, YouTube entscheiden lassen oder die Auflösung deines Bildschirms nehmen – getrennt für Playlists, Shorts und eingebettete Player. <kbd>N</kbd> und <kbd>B</kbd> ändern die Qualität, <kbd>G</kbd> geht zurück zu deinem Standard.</p>
+            <p lang="en">The quality control is on by default and picks the quality that is sharp at the size of your player. A small player doesn't load 4K, and fullscreen gets a higher quality. In the settings you can choose a fixed quality instead, leave it to YouTube, or use your screen's resolution, separately for playlists, Shorts and embedded players. <kbd>N</kbd> and <kbd>B</kbd> step the quality, <kbd>G</kbd> goes back to your default.</p>
+            <p lang="de">Die Qualitätssteuerung ist standardmäßig an und nimmt die Qualität, die in der Größe deines Players scharf ist. Ein kleiner Player lädt kein 4K, im Vollbild steigt die Qualität. In den Einstellungen kannst du stattdessen eine feste Qualität wählen, YouTube entscheiden lassen oder die Auflösung deines Bildschirms nehmen, getrennt für Playlists, Shorts und eingebettete Player. <kbd>N</kbd> und <kbd>B</kbd> ändern die Qualität, <kbd>G</kbd> geht zurück zu deinem Standard.</p>
           </div>
         </details>
         <details>
           <summary><span lang="en">Does it get along with SponsorBlock, Unhook and other extensions?</span><span lang="de">Verträgt es sich mit SponsorBlock, Unhook und anderen Erweiterungen?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div>
-            <p lang="en">Yes. Controls Plus puts its buttons left of other extensions' buttons, so they always stay in the same place. With SponsorBlock, an optional compact button can stand in for its player buttons.</p>
+            <p lang="en">Yes. Controls Plus puts its buttons left of other extensions' buttons, so they always stay in the same place. For SponsorBlock, an optional compact button replaces its player buttons.</p>
             <p lang="de">Ja. Controls Plus setzt seine Buttons links neben die anderer Erweiterungen, damit sie immer am selben Platz bleiben. Mit SponsorBlock kann optional ein kompakter Button dessen Player-Buttons ersetzen.</p>
           </div>
         </details>
         <details>
           <summary><span lang="en">Does it collect any data?</span><span lang="de">Sammelt es Daten?</span><svg aria-hidden="true"><use href="#i-expand"/></svg></summary>
           <div>
-            <p lang="en">No. It only runs on youtube.com – and, if you switch them on, in YouTube players embedded on other websites. No account, no tracking, nothing is sent anywhere. Your settings sync through Firefox Sync if you use it.</p>
-            <p lang="de">Nein. Es läuft nur auf youtube.com – und, wenn du sie einschaltest, in YouTube-Playern auf anderen Websites. Kein Konto, kein Tracking, nichts wird irgendwohin geschickt. Deine Einstellungen synchronisieren sich über Firefox Sync, wenn du es nutzt.</p>
+            <p lang="en">No. It only runs on youtube.com and, if you switch them on, in YouTube players embedded on other websites. It needs no account and sends no data. Settings sync through Firefox Sync if you use it.</p>
+            <p lang="de">Nein. Es läuft nur auf youtube.com und, wenn eingeschaltet, in YouTube-Playern auf anderen Websites. Es braucht kein Konto und sendet keine Daten. Einstellungen synchronisieren sich über Firefox Sync, wenn du es nutzt.</p>
           </div>
         </details>
       </div>
@@ -2087,7 +2082,7 @@
       const notes = [state.mono ? "mono" : "stereo", vol > 100 ? "boosted" : "", "stable volume off"].filter(Boolean).join(", ");
       const buffered = Math.min(DURATION, state.time + DURATION * 0.12) - state.time;
       const rows = [
-        ["Video ID / sCPN", `controls-plus / ${VERSION}`],
+        ["Video ID / sCPN", "controls-plus / demo"],
         ["Viewport / Frames", `${Math.round(r.width)}x${Math.round(r.height)}*${dpr} / 0 dropped of ${frames}`],
         ["Current / Optimal Res", `${res(q.h)}${fps} / ${res(heightForPlayer())}${fps}`],
         ["Quality mode", state.qualityMode === "default" ? "default: from player size" : state.qualityMode === "auto" ? "auto" : `fixed ${state.qualityMode}p`],
@@ -2095,8 +2090,7 @@
         ["Playback speed", `${state.speed}x`],
         ["Codecs", "vp09.00.51.08 (VP9) / opus (251)", "stats-wide"],
         ["Buffer Health", `${buffered.toFixed(2)} s`, "stats-wide"],
-        ["Mystery Text", `Controls Plus ${VERSION}`, "stats-wide"],
-        ["Date", new Date().toString().replace(/ \(.*\)$/, ""), "stats-wide"],
+        ["Version Number", VERSION, "stats-wide"],
       ];
       const list = $("stats-list");
       list.replaceChildren(...rows.flatMap(([k, v, cls]) => {
@@ -2360,7 +2354,8 @@
       { id: "forest", en: "Forest", de: "Wald", dark: true, bg: "#0b1510", surface: "#122319", text: "#e3ede6", muted: "#9db3a5", accent: "#02ab65", link: "#6fd3a0" },
       { id: "plum", en: "Plum", de: "Pflaume", dark: true, bg: "#170e1d", surface: "#22172c", text: "#ede6f3", muted: "#ab9fb8", accent: "#ac4ce2", link: "#c49cf0" },
       { id: "paper", en: "Paper", de: "Papier", dark: false, bg: "#faf2e2", surface: "#f4e5cc", text: "#2b2118", muted: "#6b5a48", accent: "#c43f02", link: "#9a3412" },
-      { id: "unicorn", en: "Unicorn", de: "Einhorn", dark: false, bg: "#fc00ff", surface: "#dc8add", text: "#613583", muted: "#9141ac", accent: "#57e389", link: "#79a8ff", isNew: true },
+      { id: "unicorn", en: "Unicorn", de: "Einhorn", dark: false, bg: "#fc00ff", surface: "#dc8add", text: "#613583", muted: "#9141ac", accent: "#57e389", link: "#79a8ff",
+        info: { en: "i'm sorry", de: "i'm sorry" } },
     ].filter((th) => th.id !== "accent" || CSS.supports("color", "AccentColor"));
     const THEME_VARS = ["--bg", "--surface", "--surface-hover", "--text", "--muted", "--line", "--link", "--chip-on-bg", "--chip-on-text",
       "--accent", "--accent-strong", "--accent-strong-hover", "--accent-soft", "--accent-soft-text", "--player-accent", "color-scheme"];
