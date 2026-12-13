@@ -62,6 +62,22 @@ h3 { font-size: 14px; font-weight: 600; margin: 20px 0 8px; }
 .caution-icon svg { width: 16px; height: 16px; }
 /* A button that fixes what the notice is about, at its end. */
 
+/* Neutral explanation of the chosen option, e.g. what "From player size" means. */
+.info {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.info[hidden] { display: none; }
+.info-icon { display: inline-flex; flex: none; }
+.info-icon svg { width: 16px; height: 16px; }
+
 button,
 select,
 input,
@@ -111,8 +127,12 @@ input[type="number"] { width: 90px; }
 }
 .chip:hover { background: var(--surface-hover); }
 
-/* Small outlined label after a setting's name, e.g. "Experimental". */
-.experimental {
+/*
+ * Small outlined label after a setting's name: "Experimental", or "Untested" for options that
+ * couldn't be tested completely (with `data-i18n-title="untestedHint"` as its tooltip).
+ */
+.experimental,
+.untested {
   display: inline-block;
   margin-left: 6px;
   padding: 0 6px;
@@ -123,6 +143,7 @@ input[type="number"] { width: 90px; }
   line-height: 16px;
   vertical-align: 1px;
 }
+.untested { cursor: help; }
 .chip[aria-current="page"],
 .chip[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 
