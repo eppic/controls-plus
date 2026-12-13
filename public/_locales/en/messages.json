@@ -742,5 +742,17 @@
   },
   "playerBlockFullscreenScrollHint": {
     "message": "Catches the mouse wheel in fullscreen, so YouTube no longer scrolls down to its recommendations. Also hides the “More videos” button and turns off its key V."
+  },
+  "sponsorBlockCompact": {
+    "message": "Compact SponsorBlock button"
+  },
+  "sponsorBlockCompactHint": {
+    "message": "Replaces SponsorBlock's player buttons with a single button. While recording a segment, SponsorBlock's own buttons show. Needs the SponsorBlock extension."
+  },
+  "sponsorBlockButtonLabel": {
+    "message": "SponsorBlock"
+  },
+  "sponsorBlockTooltip": {
+    "message": "SponsorBlock\nLeft click to record a section\nMiddle or right click to open the popup"
   }
 }

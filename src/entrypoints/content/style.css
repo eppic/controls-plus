@@ -154,3 +154,18 @@
 .yontrols-no-fullscreen-grid .ytp-fullscreen-grid-expand-button {
   display: none !important;
 }
+
+/*
+ * Compact SponsorBlock button (see features/sponsorblock): ours while SponsorBlock is idle, its own
+ * while a segment is recorded or submitted. Its info button (which slides out on hover) never shows.
+ */
+.html5-video-player[data-yontrols-sponsorblock] #infoButton,
+.html5-video-player[data-yontrols-sponsorblock="idle"] #startSegmentButton,
+.html5-video-player:not([data-yontrols-sponsorblock="idle"]) .yontrols-sponsorblock-button {
+  display: none !important;
+}
+
+/* Tooltips with several lines (e.g. the SponsorBlock button's). */
+.yontrols-toast--tooltip .yontrols-toast-text {
+  white-space: pre-line;
+}

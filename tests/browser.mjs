@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
-import { ensureUblock, ublockDisabled } from '../scripts/addons.mjs';
+import { ensureSponsorBlock, ensureUblock, ublockDisabled } from '../scripts/addons.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const EXT = path.join(ROOT, '.output', 'firefox-mv3');
@@ -90,7 +90,13 @@ const launch = (prefs = {}) =>
 let browser, page, settingsTab;
 let startBrowser;
 let pendingBlock = null;
-const block = (name) => (pendingBlock = name);
+/** Options of the next block's browser, e.g. `{ sponsorBlock: true }` to install SponsorBlock too. */
+let pendingOptions = {};
+let blockOptions = {};
+const block = (name, options = {}) => {
+  pendingBlock = name;
+  pendingOptions = options;
+};
 
 let failures = 0;
 async function step(name, fn) {
@@ -101,6 +107,7 @@ async function step(name, fn) {
     if (pendingBlock) {
       console.log(`---- ${pendingBlock}`);
       pendingBlock = null;
+      blockOptions = pendingOptions;
       await startBrowser();
     }
     await fn();
@@ -215,6 +222,7 @@ try {
     await browser?.close().catch(() => {});
     browser = await launch();
     if (!ublockDisabled()) await browser.installExtension(await ensureUblock());
+    if (blockOptions.sponsorBlock) await browser.installExtension(await ensureSponsorBlock());
     await browser.installExtension(EXT);
     page = await browser.newPage();
     settingsTab = await extPage('options.html');
@@ -3527,6 +3535,125 @@ try {
     await sleep(2000);
     assert.equal(await page.evaluate(() => document.querySelector('#movie_player video').loop), false, 'once');
     await resetSettings();
+  });
+
+  block('compact SponsorBlock button', { sponsorBlock: true });
+  const sbVisible = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        ['.yontrols-sponsorblock-button', '#startSegmentButton', '#infoButton', '#cancelSegmentButton', '#submitButton', '#deleteButton'].map((sel) => {
+          const el = document.querySelector(`#movie_player .ytp-right-controls ${sel}`);
+          return [sel.replace(/^[#.]/, ''), !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0];
+        }),
+      ),
+    );
+  const sbShowControls = async () => {
+    await page.mouse.move(400, 400);
+    await page.mouse.move(420, 420);
+    await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
+    await sleep(300);
+  };
+  const sbButton = '#movie_player .yontrols-sponsorblock-button';
+  const popupOpen = () => page.evaluate(() => !!document.getElementById('sponsorBlockPopupContainer'));
+  const youtubeMenuOpen = () =>
+    page.evaluate(() => [...document.querySelectorAll('.ytp-contextmenu')].some((m) => m.style.display !== 'none' && m.getClientRects().length > 0));
+  const enableCompactSponsorBlock = async () => {
+    await changeSettings((s) => {
+      s.sponsorBlock = { compactButton: true };
+    });
+    await page.waitForSelector(sbButton, { timeout: 5000 });
+  };
+
+  await step('SponsorBlock: off by default its own buttons show; on, our shield button with a three-line tooltip stands in for them', async () => {
+    await resetSettings();
+    await page.waitForSelector('#movie_player #startSegmentButton', { timeout: 20000 });
+    await sbShowControls();
+    const before = await sbVisible();
+    assert.equal(before['startSegmentButton'], true, 'SponsorBlock\'s start button');
+    assert.equal(before['yontrols-sponsorblock-button'], false, 'no button of ours');
+    await enableCompactSponsorBlock();
+    await sbShowControls();
+    const on = await sbVisible();
+    assert.deepEqual(on, {
+      'yontrols-sponsorblock-button': true,
+      startSegmentButton: false,
+      infoButton: false,
+      cancelSegmentButton: false,
+      submitButton: false,
+      deleteButton: false,
+    });
+    const pos = await center(sbButton);
+    await page.mouse.move(pos.x, pos.y);
+    await sleep(400);
+    const tooltip = await page.evaluate(() => {
+      const t = document.querySelector('#movie_player .yontrols-toast--tooltip');
+      return { shown: !!t && !t.hidden, text: t?.querySelector('.yontrols-toast-text').textContent, lines: t ? Math.round(t.querySelector('.yontrols-toast-text').getBoundingClientRect().height / parseFloat(getComputedStyle(t.querySelector('.yontrols-toast-text')).lineHeight)) : 0 };
+    });
+    assert.equal(tooltip.shown, true);
+    assert.equal(tooltip.text, 'SponsorBlock\nLeft click to record a section\nMiddle or right click to open the popup');
+    assert.equal(tooltip.lines, 3, 'three lines');
+    await shot('sponsorblock-compact', { clip: { x: 0, y: 600, width: 1000, height: 220 } });
+  });
+
+  await step('SponsorBlock: left click records a segment with SponsorBlock\'s own buttons; ours is back once it is deleted', async () => {
+    await resetSettings();
+    await enableCompactSponsorBlock();
+    await sbShowControls();
+    const pos = await center(sbButton);
+    await page.mouse.click(pos.x, pos.y);
+    await sleep(800);
+    await sbShowControls();
+    const recording = await sbVisible();
+    assert.equal(recording['yontrols-sponsorblock-button'], false, 'ours hidden while recording');
+    assert.equal(recording.startSegmentButton, true, 'SponsorBlock\'s end button');
+    assert.equal(recording.cancelSegmentButton, true);
+    assert.equal(recording.infoButton, false, 'no sliding info button');
+    assert.equal(await page.evaluate(() => document.querySelector('#startSegmentButton').title), 'End Segment Now');
+    await shot('sponsorblock-recording', { clip: { x: 0, y: 600, width: 1000, height: 220 } });
+    await page.evaluate(() => document.querySelector('#startSegmentButton').click());
+    await sleep(800);
+    const ended = await sbVisible();
+    assert.equal(ended.deleteButton, true, 'submit or delete the segment');
+    assert.equal(ended['yontrols-sponsorblock-button'], false);
+    page.once('dialog', (d) => d.accept());
+    await page.evaluate(() => document.querySelector('#deleteButton').click());
+    await sleep(1000);
+    await sbShowControls();
+    const idle = await sbVisible();
+    assert.equal(idle['yontrols-sponsorblock-button'], true, 'ours is back');
+    assert.equal(idle.startSegmentButton, false);
+    assert.equal(idle.deleteButton, false);
+  });
+
+  await step('SponsorBlock: right and middle click on our button open SponsorBlock\'s popup, without YouTube\'s menu', async () => {
+    await resetSettings();
+    await enableCompactSponsorBlock();
+    for (const button of ['right', 'middle']) {
+      await openYouTube();
+      await page.waitForSelector(sbButton, { timeout: 20000 });
+      await sbShowControls();
+      assert.equal(await popupOpen(), false);
+      const pos = await center(sbButton);
+      await page.mouse.click(pos.x, pos.y, { button });
+      await page.waitForFunction(() => !!document.getElementById('sponsorBlockPopupContainer'), { timeout: 5000 }).catch(() => {});
+      assert.equal(await popupOpen(), true, `${button} click opens the popup`);
+      assert.equal(await youtubeMenuOpen(), false, `${button} click: no YouTube menu`);
+      assert.equal(await page.evaluate(() => scrollY), 0, 'no autoscroll');
+    }
+    await shot('sponsorblock-popup');
+  });
+
+  await step('SponsorBlock: switched off, its own buttons are back', async () => {
+    await openYouTube();
+    await enableCompactSponsorBlock();
+    await changeSettings((s) => {
+      s.sponsorBlock = {};
+    });
+    await sbShowControls();
+    const off = await sbVisible();
+    assert.equal(off['yontrols-sponsorblock-button'], false);
+    assert.equal(off.startSegmentButton, true);
+    assert.equal(await page.evaluate(() => document.querySelector('#movie_player').hasAttribute('data-yontrols-sponsorblock')), false);
   });
 
   block('other pages, browser preferences');

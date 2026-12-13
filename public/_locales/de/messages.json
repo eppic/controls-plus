@@ -742,5 +742,17 @@
   },
   "playerBlockFullscreenScrollHint": {
     "message": "Fängt im Vollbild das Mausrad ab, damit YouTube nicht mehr nach unten zu den Empfehlungen scrollt. Blendet auch den Button „Weitere Videos“ aus und schaltet seine Taste V ab."
+  },
+  "sponsorBlockCompact": {
+    "message": "Kompakter SponsorBlock-Button"
+  },
+  "sponsorBlockCompactHint": {
+    "message": "Ersetzt die Player-Buttons von SponsorBlock durch einen einzelnen Button. Beim Aufnehmen eines Abschnitts erscheinen die Buttons von SponsorBlock. Braucht die Erweiterung SponsorBlock."
+  },
+  "sponsorBlockButtonLabel": {
+    "message": "SponsorBlock"
+  },
+  "sponsorBlockTooltip": {
+    "message": "SponsorBlock\nLinksklick, um einen Abschnitt aufzunehmen\nMittel- oder Rechtsklick, um das Popup zu öffnen"
   }
 }
