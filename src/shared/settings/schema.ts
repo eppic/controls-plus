@@ -19,6 +19,18 @@ export type NewVideoSpeed = (typeof NEW_VIDEO_SPEED)[number];
 /** 'youtube': leave the volume to YouTube. */
 export const NEW_VIDEO_VOLUME = ['youtube', ...NEW_VIDEO_SPEED] as const;
 export type NewVideoVolume = (typeof NEW_VIDEO_VOLUME)[number];
+/**
+ * Quality a video starts at: 'auto' leaves it to YouTube; 'screen' and 'player' are computed
+ * from the screen's or the player's size; the others are a resolution (height in pixels).
+ */
+export const QUALITY_TARGETS = ['auto', 'screen', 'player', '4320', '2160', '1440', '1080', '720', '480', '360', '240', '144'] as const;
+export type QualityTarget = (typeof QUALITY_TARGETS)[number];
+/** For playlists, Shorts and embedded players: 'same' uses the setting for videos. */
+export const QUALITY_OVERRIDES = ['same', ...QUALITY_TARGETS] as const;
+export type QualityOverride = (typeof QUALITY_OVERRIDES)[number];
+/** 'noAv1': VP9 instead of AV1; 'h264': H.264 (MP4) instead of VP9 and AV1. */
+export const QUALITY_CODECS = ['auto', 'noAv1', 'h264'] as const;
+export type QualityCodec = (typeof QUALITY_CODECS)[number];
 
 export interface Hotkey {
   /** Normalized `KeyboardEvent.key` (single letters lowercase, see `normalizeKey`). */
@@ -132,6 +144,22 @@ export interface Settings {
     /** Right or middle click on YouTube's speaker icon switches between mono and stereo. */
     monoOnRightOrMiddleClick: boolean;
   };
+  quality: {
+    enabled: boolean;
+    /** Videos on watch pages (and everywhere else without an own setting below). */
+    normal: QualityTarget;
+    /** Videos in a playlist; with an own setting, a quality chosen in the playlist carries over to its next videos. */
+    playlist: QualityOverride;
+    shorts: QualityOverride;
+    /** Players embedded in other websites (only while `player.embeds` is on). */
+    embeds: QualityOverride;
+    /** Set the quality again whenever YouTube changes it; otherwise only when a video starts. */
+    hold: boolean;
+    /** YouTube Premium's higher bitrate version ("1080p Premium") where it is offered. */
+    preferPremium: boolean;
+    /** Takes effect on the next page load (see quality/codec.ts). */
+    codec: QualityCodec;
+  };
   theme: {
     mode: ThemeMode;
     /** Id of the theme in use: a built-in one (`THEME_PRESETS`) or one of `themes`. */
@@ -188,6 +216,16 @@ export const DEFAULT_SETTINGS: Settings = {
     boost: false,
     boostMax: 300,
     monoOnRightOrMiddleClick: true,
+  },
+  quality: {
+    enabled: true,
+    normal: 'player',
+    playlist: 'same',
+    shorts: 'same',
+    embeds: 'same',
+    hold: true,
+    preferPremium: true,
+    codec: 'auto',
   },
   theme: {
     mode: 'off',
@@ -301,6 +339,11 @@ export function normalizeSettings(raw: unknown): Settings {
   s.volume.step = oneOf(s.volume.step, VOLUME_STEPS, d.volume.step);
   s.volume.onNewVideo = oneOf(s.volume.onNewVideo, NEW_VIDEO_VOLUME, d.volume.onNewVideo);
   s.volume.clickMode = oneOf(s.volume.clickMode, CLICK_MODES, d.volume.clickMode);
+  s.quality.normal = oneOf(s.quality.normal, QUALITY_TARGETS, d.quality.normal);
+  s.quality.playlist = oneOf(s.quality.playlist, QUALITY_OVERRIDES, d.quality.playlist);
+  s.quality.shorts = oneOf(s.quality.shorts, QUALITY_OVERRIDES, d.quality.shorts);
+  s.quality.embeds = oneOf(s.quality.embeds, QUALITY_OVERRIDES, d.quality.embeds);
+  s.quality.codec = oneOf(s.quality.codec, QUALITY_CODECS, d.quality.codec);
   s.theme.mode = oneOf(s.theme.mode, THEME_MODES, d.theme.mode);
   for (const [path, range] of Object.entries(NUMBER_RANGES)) {
     setPath(s, path, clampToRange(getPath(s, path) as number, range));

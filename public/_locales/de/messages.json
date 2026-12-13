@@ -12,7 +12,7 @@
     "message": "for YouTube™"
   },
   "extDescription": {
-    "message": "Erweiterte Steuerung für den YouTube-Player: Geschwindigkeit und Lautstärke per Mausrad, Lautstärke-Booster, Tastenkürzel und mehr."
+    "message": "Erweiterte Steuerung für den YouTube-Player: Geschwindigkeit und Lautstärke per Mausrad, Lautstärke-Booster, Standardqualität, Tastenkürzel und mehr."
   },
   "settingsTitle": {
     "message": "Einstellungen"
@@ -608,10 +608,109 @@
   "experimental": {
     "message": "Experimentell"
   },
+  "untested": {
+    "message": "Ungetestet"
+  },
+  "untestedHint": {
+    "message": "Noch nicht vollständig getestet: Fehler sind möglich."
+  },
   "playerEmbedsHint": {
     "message": "Controls Plus funktioniert auch in YouTube-Playern, die andere Websites einbetten, auch von youtube-nocookie.com."
   },
   "playerEmbedsNocookieMissing": {
     "message": "Der Zugriff auf youtube-nocookie.com ist nicht erlaubt, daher bekommen von dort eingebettete Player keine Steuerung. Schalte eingebettete Player aus und wieder an, um erneut gefragt zu werden."
+  },
+  "featureQuality": {
+    "message": "Qualität"
+  },
+  "actionQualityIncrease": {
+    "message": "Höhere Qualität"
+  },
+  "actionQualityDecrease": {
+    "message": "Niedrigere Qualität"
+  },
+  "actionQualityDefault": {
+    "message": "Auf Standardqualität zurücksetzen"
+  },
+  "qualityAuto": {
+    "message": "Auto"
+  },
+  "qualityDefault": {
+    "message": "Standard"
+  },
+  "qualityPlaying": {
+    "message": "Aktuell abgespielte Qualität"
+  },
+  "qualityNormal": {
+    "message": "Standardqualität"
+  },
+  "qualityNormalHint": {
+    "message": "Für Videos und für Playlists, Shorts und eingebettete Player ohne eigene Einstellung."
+  },
+  "qualityPlaylist": {
+    "message": "Playlists"
+  },
+  "qualityPlaylistHint": {
+    "message": "Mit eigener Einstellung gilt eine Qualität, die du in einer Playlist wählst, auch für ihre folgenden Videos."
+  },
+  "qualityShorts": {
+    "message": "Shorts"
+  },
+  "qualityEmbeds": {
+    "message": "Eingebettete Player"
+  },
+  "qualityEmbedsHint": {
+    "message": "Nur wenn eingebettete Player eingeschaltet sind (siehe Player)."
+  },
+  "qualitySame": {
+    "message": "Wie Standardqualität"
+  },
+  "qualityTargetAuto": {
+    "message": "Auto (YouTube entscheidet)"
+  },
+  "qualityTargetScreen": {
+    "message": "Aus Bildschirmauflösung"
+  },
+  "qualityTargetPlayer": {
+    "message": "Aus Playergröße"
+  },
+  "qualityScreenInfo": {
+    "message": "Nimmt die Qualität, die zur Auflösung des Bildschirms passt, auf dem das Fenster gerade ist, in echten Pixeln: zum Beispiel 1440p auf einem Bildschirm mit 2560 × 1440, egal mit welcher Anzeigeskalierung oder welchem Seitenzoom. Schiebst du das Fenster auf einen anderen Bildschirm, wechselt sie mit. Videos sind so scharf wie im Vollbild, auch in einem kleinen Player; das braucht mehr Bandbreite."
+  },
+  "qualityPlayerInfo": {
+    "message": "Nimmt die Qualität, die das Video in der Größe des Players auf dem Bildschirm scharf zeigt, in echten Pixeln: Anzeigeskalierung und Seitenzoom werden berücksichtigt. Im Kinomodus und Vollbild steigt sie; innerhalb eines Videos sinkt sie nie wieder, damit das Verlassen des Vollbilds nicht erneut puffert."
+  },
+  "qualityHold": {
+    "message": "Qualität beibehalten"
+  },
+  "qualityHoldHint": {
+    "message": "Setzt sie erneut, sobald YouTube sie ändert, z. B. nach Werbung. Aus: nur einmal beim Start eines Videos."
+  },
+  "qualityPreferPremium": {
+    "message": "Premium-Bitrate bevorzugen"
+  },
+  "qualityPreferPremiumHint": {
+    "message": "Mit YouTube Premium wird, wo vorhanden, die Version mit höherer Bitrate abgespielt (z. B. „1080p Premium“). Ohne Premium die normale Version."
+  },
+  "qualityCodec": {
+    "message": "Videocodec"
+  },
+  "qualityCodecHint": {
+    "message": "Wirkt, sobald YouTube neu geladen wird: offene YouTube-Tabs neu laden."
+  },
+  "qualityCodecAuto": {
+    "message": "Automatisch (YouTube entscheidet)"
+  },
+  "qualityCodecNoAv1": {
+    "message": "VP9 statt AV1"
+  },
+  "qualityCodecH264": {
+    "message": "Nur H.264 (MP4)"
+  },
+  "qualityCodecNoAv1Info": {
+    "message": "Nur neuere Grafikkarten (ab etwa 2020) dekodieren AV1; sonst übernimmt das der Prozessor, was Strom kostet und ruckeln kann. VP9 dekodiert fast jede Grafikkarte, bis 4K."
+  },
+  "qualityCodecH264Info": {
+    "message": "Praktisch jeder Computer dekodiert H.264 mit der Grafikkarte. YouTube bietet es höchstens bis 1080p an, viele Videos nur bis 480p oder 720p; höhere Qualitäten und HDR gibt es dann nicht."
   }
 }
