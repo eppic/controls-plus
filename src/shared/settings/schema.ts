@@ -160,6 +160,12 @@ export interface Settings {
     /** Takes effect on the next page load (see quality/codec.ts). */
     codec: QualityCodec;
   };
+  shorts: {
+    /** Open every short on the normal video page (by hand: "Open as video" in its right-click menu). */
+    openAsVideos: boolean;
+    /** Shorts opened as videos, either way, loop with YouTube's own Loop. */
+    loop: boolean;
+  };
   theme: {
     mode: ThemeMode;
     /** Id of the theme in use: a built-in one (`THEME_PRESETS`) or one of `themes`. */
@@ -226,6 +232,10 @@ export const DEFAULT_SETTINGS: Settings = {
     hold: true,
     preferPremium: true,
     codec: 'auto',
+  },
+  shorts: {
+    openAsVideos: false,
+    loop: false,
   },
   theme: {
     mode: 'off',

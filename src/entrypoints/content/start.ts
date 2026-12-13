@@ -1,4 +1,5 @@
 import { FEATURE_IMPLEMENTATIONS } from '@/features';
+import { startShorts } from '@/features/shorts';
 import type { FeatureContext } from '@/features/types';
 import { activeBindings, blockedKeys } from '@/shared/hotkeys/bindings';
 import { HotkeyDispatcher, pressForYouTube } from '@/shared/hotkeys/dispatcher';
@@ -62,6 +63,8 @@ export async function startContentScript(root: AbortSignal): Promise<void> {
   );
   // The popup's controls for the video in this tab.
   installQuickControls(root);
+  // Not switched on and off as a whole: "Open as video" is always in the menu of Shorts.
+  startShorts(root, () => settings);
 
   const settingsListeners = new Set<(s: Settings) => void>();
   const running = new Map<string, AbortController>();
