@@ -6,6 +6,13 @@ import { defineConfig } from 'wxt';
 // SponsorBlock, prepared by scripts/addons.mjs.
 const devProfile = '.cache/dev-profile';
 const useDevProfile = fs.existsSync(devProfile);
+/**
+ * Worktrees live in .claude/worktrees/ inside the main checkout. Their files must not reach this dev server: WXT matches
+ * changed HTML and CSS by file name, so another worktree's options.html would reload this extension. By absolute path,
+ * so a dev server running inside a worktree still sees its own files.
+ */
+const claudeDir = path.resolve('.claude');
+const inClaudeDir = (file: string) => file === claudeDir || file.startsWith(`${claudeDir}${path.sep}`);
 /** Name of this worktree (a worktree's .git is a file), shown as the settings page's title while developing. */
 const worktree = fs.statSync('.git', { throwIfNoEntry: false })?.isFile() ? path.basename(process.cwd()) : '';
 
@@ -16,8 +23,9 @@ export default defineConfig({
     define: { 'import.meta.env.WXT_WORKTREE': JSON.stringify(env.command === 'serve' ? worktree : '') },
     // Only scan our own pages; local folders are not part of the build.
     optimizeDeps: { entries: ['src/**/*.html'] },
-    server: { watch: { ignored: ['**/web-ext-artifacts/**', '**/.cache/**'] } },
   }),
+  // Here, not in vite.server.watch: WXT replaces that with these options.
+  watchOptions: { ignored: ['**/web-ext-artifacts/**', '**/.cache/**', inClaudeDir] },
   webExt: {
     startUrls: ['https://www.youtube.com/watch?v=FZrLLqBEsoM'],
     ...(useDevProfile && {
