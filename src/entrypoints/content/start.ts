@@ -1,4 +1,5 @@
 import { FEATURE_IMPLEMENTATIONS } from '@/features';
+import { startShorts } from '@/features/shorts';
 import type { FeatureContext } from '@/features/types';
 import { activeBindings, blockedKeys } from '@/shared/hotkeys/bindings';
 import { HotkeyDispatcher, pressForYouTube } from '@/shared/hotkeys/dispatcher';
@@ -9,10 +10,14 @@ import { OPEN_SETTINGS_ACTION, openSettings } from '@/shared/open-settings';
 import { installControlsAutohide } from '@/shared/player/autohide';
 import { setPlayerButtonPosition } from '@/shared/player/buttons';
 import { getActivePlayer, isPlayerKeyPress } from '@/shared/player/player';
-import { installSettingsMenuItem } from '@/shared/player/settings-menu-item';
+import { addMenuItem } from '@/shared/player/menu-items';
+import settingsLinkSvg from '@/shared/player/settings-link.svg?raw';
 import { installQuickControls, notifyQuickChanged } from '@/shared/quick-controls';
 import type { Settings } from '@/shared/settings/schema';
 import { loadSettings, watchSettings } from '@/shared/settings/store';
+
+/** "Controls Plus Settings" in the player's right-click menu. */
+export const SETTINGS_MENU_ITEM = 'yontrols-settings-menuitem';
 
 /**
  * Everything the content script does, on YouTube itself and in embedded players (see
@@ -44,9 +49,22 @@ export async function startContentScript(root: AbortSignal): Promise<void> {
     delay: settings.player.hideDelay,
   }));
   // After the context menu guard, so a held-back menu event only reaches it when replayed.
-  installSettingsMenuItem(root, () => settings.player.settingsInContextMenu);
+  addMenuItem(
+    {
+      className: SETTINGS_MENU_ITEM,
+      icon: settingsLinkSvg,
+      labelKey: 'settingsMenuItem',
+      // Below the features' entries.
+      order: 100,
+      shown: () => settings.player.settingsInContextMenu,
+      activate: openSettings,
+    },
+    root,
+  );
   // The popup's controls for the video in this tab.
   installQuickControls(root);
+  // Not switched on and off as a whole: "Open as video" is always in the menu of Shorts.
+  startShorts(root, () => settings);
 
   const settingsListeners = new Set<(s: Settings) => void>();
   const running = new Map<string, AbortController>();

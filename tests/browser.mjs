@@ -1920,6 +1920,29 @@ try {
     await resetSettings();
   });
 
+  await step('settings page: Shorts options in the Advanced card right below Display, both off by default', async () => {
+    await freshOptions('');
+    const card = await opts.evaluate(() => {
+      const c = document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card');
+      const on = (x) => c.querySelector(`input[data-setting="${x}"]`).checked;
+      return {
+        title: c.querySelector('h2').textContent,
+        icon: !!c.querySelector('.card-icon svg'),
+        after: c.previousElementSibling.querySelector('h2').textContent,
+        page: c.closest('[data-page]').dataset.page,
+        options: [on('shorts.openAsVideos'), on('shorts.loop')],
+      };
+    });
+    assert.deepEqual(card, { title: 'Advanced', icon: true, after: 'Display', page: 'settings', options: [false, false] });
+    await opts.click('input[data-setting="shorts.openAsVideos"]');
+    await sleep(500);
+    const cardHandle = await opts.evaluateHandle(() => document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card'));
+    await cardHandle.screenshot({ path: path.join(SHOTS, 'settings-advanced.png') });
+    const { shorts } = await stored();
+    assert.deepEqual(shorts, { openAsVideos: true, loop: false });
+    await resetSettings();
+  });
+
   await step('changes in the settings form apply live in the YouTube tab', async () => {
     await freshOptions('');
     await opts.click('input[data-setting="speed.wheelModifiers"][value="ctrl"]');
@@ -3248,6 +3271,118 @@ try {
       await page.bringToFront();
       await resetSettings();
     }
+  });
+
+  block('Shorts as videos');
+  const href = () => page.evaluate(() => location.href).catch(() => '');
+  const waitForUrl = async (re, what, timeout = 20000) => {
+    try {
+      await waitFor(async () => re.test(await href()), what, timeout);
+    } catch (err) {
+      // E.g. google.com/sorry: YouTube took the test for a bot.
+      err.message += ` (at ${(await href()) || page.url()})`;
+      throw err;
+    }
+  };
+  const watchUrl = (id) => new RegExp(`/watch\\?v=${id}(&|$)`);
+  /** Loads a page without waiting for it: ours may leave it right away. */
+  const goto = (url) => page.goto(url, { waitUntil: 'domcontentloaded' }).catch(() => {});
+  const visibleVideo = (fn) =>
+    page.evaluate(`(${fn})([...document.querySelectorAll('.html5-video-player video')].find((v) => v.getClientRects().length > 0))`);
+  const waitForVideo = () => waitFor(() => visibleVideo((v) => v?.readyState >= 1).catch(() => false), 'video', 30000);
+  const rightClickVideo = async () => {
+    const c = await visibleVideo((v) => {
+      const r = v.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+    await page.mouse.click(c.x, c.y, { button: 'right' });
+    await sleep(500);
+  };
+  /** A short YouTube offers now (the Shorts tab opens one); found while the feature is off. */
+  let shortId = null;
+
+  await step('Shorts as videos: off by default; "Open as video", always in the Shorts menu, opens the video at its time, Back returns to the short', async () => {
+    await resetSettings();
+    await goto('https://www.youtube.com/shorts/');
+    await waitForUrl(/\/shorts\/[\w-]+/, 'a short');
+    shortId = /\/shorts\/([\w-]+)/.exec(await href())[1];
+    await waitForVideo();
+    await sleep(1500);
+    assert.match(await href(), /\/shorts\//, 'stays a short');
+    await visibleVideo((v) => (v.currentTime = 3));
+    await rightClickVideo();
+    const menu = await playerMenu();
+    assert.deepEqual(menu.labels.slice(-2), ['Open as video', 'Controls Plus Settings']);
+    assert.ok(menu.fits, 'fits in the menu');
+    await shot('shorts-menu');
+    await page.evaluate(() => document.querySelector('.yontrols-shorts-menuitem').click());
+    await waitForUrl(new RegExp(`/watch\\?v=${shortId}&t=[2-5]s`), 'video page at the time');
+    await waitForVideo();
+    await page.goBack().catch(() => {});
+    await waitForUrl(new RegExp(`/shorts/${shortId}`), 'back on the short');
+  });
+
+  await step('Shorts as videos: a short opened directly goes to the video page, Back skips it', async () => {
+    assert.ok(shortId, 'needs a short from the step before');
+    await changeSettings((s) => (s.shorts = { openAsVideos: true }));
+    await goto(VIDEO);
+    await waitForVideo();
+    await goto(`https://www.youtube.com/shorts/${shortId}`);
+    await waitForUrl(watchUrl(shortId), 'video page');
+    await waitForVideo();
+    await shot('shorts-as-video');
+    assert.equal(await page.evaluate(() => document.querySelector('#movie_player video').loop), false, 'no loop by default');
+    await page.goBack().catch(() => {});
+    await waitForUrl(new RegExp(`/watch\\?v=${VIDEO_ID}`), 'back on the page before');
+  });
+
+  await step('Shorts as videos: a click on a short in YouTube opens it as a video', async () => {
+    await changeSettings((s) => (s.shorts = { openAsVideos: true }));
+    await goto('https://www.youtube.com/results?search_query=shorts');
+    await page.waitForSelector('a[href^="/shorts/"]', { timeout: 30000 });
+    const id = await page.evaluate(() => {
+      const a = document.querySelector('a[href^="/shorts/"]');
+      a.scrollIntoView({ block: 'center' });
+      return /\/shorts\/([\w-]+)/.exec(a.getAttribute('href'))[1];
+    });
+    await sleep(500);
+    await page.click(`a[href^="/shorts/${id}"]`);
+    await waitForUrl(watchUrl(id), 'video page');
+    await waitForVideo();
+  });
+
+  await step('Shorts as videos: YouTube\'s own way onto a short (the Shorts tab) leaves it', async () => {
+    await changeSettings((s) => (s.shorts = { openAsVideos: true }));
+    await goto('https://www.youtube.com/results?search_query=shorts');
+    // The Shorts tab in the sidebar has no address: YouTube opens the Shorts player first.
+    const tab = 'ytd-guide-entry-renderer a[title="Shorts"]';
+    await page.waitForSelector(tab, { visible: true, timeout: 30000 });
+    await page.click(tab);
+    await waitForUrl(/\/watch\?v=/, 'video page');
+  });
+
+  await step('Shorts as videos: loop on: the video loops with YouTube\'s own Loop', async () => {
+    assert.ok(shortId, 'needs a short from the first step');
+    await changeSettings((s) => (s.shorts = { openAsVideos: true, loop: true }));
+    await goto(`https://www.youtube.com/shorts/${shortId}`);
+    await waitForUrl(watchUrl(shortId), 'video page');
+    await waitForVideo();
+    await waitFor(() => page.evaluate(() => document.querySelector('#movie_player video').loop), 'loop');
+    await sleep(2000);
+    assert.equal(await page.evaluate(() => document.querySelector('#movie_player video').loop), true, 'YouTube keeps it');
+    await rightClickVideo();
+    assert.deepEqual(
+      await page.evaluate(() => [...document.querySelectorAll('.ytp-contextmenu .ytp-menuitem')].map((i) => i.getAttribute('aria-checked')).find((c) => c)),
+      'true',
+      'YouTube\'s Loop is checked',
+    );
+    await closeMenu();
+    // Only the short opened as a video: a reload of the page does not loop again.
+    await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+    await waitForVideo();
+    await sleep(2000);
+    assert.equal(await page.evaluate(() => document.querySelector('#movie_player video').loop), false, 'once');
+    await resetSettings();
   });
 
   block('other pages, browser preferences');

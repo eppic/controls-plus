@@ -712,5 +712,23 @@
   },
   "qualityCodecH264Info": {
     "message": "Praktisch jeder Computer dekodiert H.264 mit der Grafikkarte. YouTube bietet es höchstens bis 1080p an, viele Videos nur bis 480p oder 720p; höhere Qualitäten und HDR gibt es dann nicht."
+  },
+  "shortsLoop": {
+    "message": "Als Video geöffnete Shorts in Schleife abspielen"
+  },
+  "shortsLoopHint": {
+    "message": "Wie bei Shorts selbst, auch wenn sie über das Rechtsklickmenü geöffnet wurden. Für ein Video ausschalten mit „Schleife“ im Rechtsklickmenü."
+  },
+  "shortsOpenAsVideo": {
+    "message": "Als Video öffnen"
+  },
+  "shortsOpenAsVideos": {
+    "message": "Shorts als normale Videos öffnen"
+  },
+  "shortsOpenAsVideosHint": {
+    "message": "Jedes Short öffnet auf der normalen Videoseite, mit dem gewohnten Player, Beschreibung und Kommentaren. Ohne das macht „Als Video öffnen“ im Rechtsklickmenü eines Shorts das für ein einzelnes."
+  },
+  "sectionAdvanced": {
+    "message": "Erweitert"
   }
 }

@@ -10,6 +10,7 @@ Firefox extension that adds advanced controls to the YouTube player, styled like
 - Volume per tab or globally for new videos, finer steps below 10%.
 - **Volume booster** (off by default): keep turning up past 100%; a "!" next to the speaker icon shows it.
 - **Mono** (optional): right or middle click on the speaker icon, a MONO badge clicks back to stereo.
+- **Shorts as videos**: "Open as video" in the right-click menu of a short; optionally (Advanced settings) open every short that way, and loop them.
 - **Themes** (off by default): recolor YouTube with a built-in theme or your own, use your system's accent color instead of YouTube's red (adjusted for contrast), or add your own CSS.
 - Fully configurable hotkeys.
 - Settings sync via Firefox Sync, plus import/export.
