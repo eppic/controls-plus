@@ -1984,7 +1984,7 @@ try {
       resetVisible: [...document.querySelectorAll('.hotkey-row .reset')].filter((b) => getComputedStyle(b).visibility !== 'hidden').length,
     }));
     assert.equal(info.custom, false, 'no "Your hotkeys" section');
-    assert.deepEqual(info.ours, ['D', 'S', 'R', 'No key', '↑', '↓', ...Array(5).fill('No key')]);
+    assert.deepEqual(info.ours, ['D', 'S', 'R', 'No key', '↑', '↓', ...Array(4).fill('No key'), 'N', 'B', 'V', 'No key']);
     assert.deepEqual(info.youtubeArrows, ['No key', 'No key'], 'YouTube\'s ↑ and ↓ are ours');
     assert.deepEqual(info.replaceHints, [
       ...Array(2).fill('Replaces the YouTube hotkey, same functionality.'),
@@ -2436,6 +2436,367 @@ try {
     await page.bringToFront();
   });
 
+  block('quality control');
+  // A video with several qualities: the default test video has only 240p and 144p.
+  const QUALITY_VIDEO = `https://www.youtube.com/watch?v=${process.env.QUALITY_VIDEO || 'FZrLLqBEsoM'}`;
+  /** The visible player's quality: what it was told to play, what it plays, what it offers. */
+  const qualityOf = (p = page) =>
+    p.evaluate(() => {
+      const player = [...document.querySelectorAll('.html5-video-player')].find((x) => x.getClientRects().length);
+      return { preferred: player.getPreferredQuality(), playing: player.getPlaybackQuality(), levels: player.getAvailableQualityLevels() };
+    });
+  const waitForQuality = (q, what, p = page, timeout = 8000) =>
+    waitFor(async () => (await qualityOf(p)).preferred === q, `${what} (${q})`, timeout).catch(async (err) => {
+      console.log('     DEBUG', JSON.stringify(await qualityOf(p)));
+      throw err;
+    });
+  /** Sets the quality like YouTube does on its own, e.g. after an ad. */
+  const setYtQuality = (q, p = page) =>
+    p.evaluate((x) => [...document.querySelectorAll('.html5-video-player')].find((y) => y.getClientRects().length).setPlaybackQualityRange(x, x), q);
+  const openQualityVideo = async (url = QUALITY_VIDEO) => {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.querySelector('#movie_player')?.getAvailableQualityLevels?.().length > 2, { timeout: 30000 });
+    // Loop it, so it neither ends nor autoplays the next one.
+    await page.evaluate(() => {
+      const v = document.querySelector('#movie_player video');
+      v.loop = true;
+      v.play().catch(() => {});
+    });
+  };
+  const toastTexts = (p = page) =>
+    p.evaluate(() => [...document.querySelectorAll('.yontrols-toast')].filter((t) => !t.hidden).map((t) => t.querySelector('.yontrols-toast-text').textContent));
+  /** Picks a quality in YouTube's own gear menu. */
+  const pickInMenu = async (label) => {
+    await page.evaluate(() => document.querySelector('.ytp-settings-button').click());
+    await sleep(400);
+    await page.evaluate(() => [...document.querySelectorAll('.ytp-settings-menu .ytp-menuitem')].find((m) => m.querySelector('.ytp-menuitem-label')?.textContent === 'Quality').click());
+    await sleep(400);
+    await page.evaluate((l) => [...document.querySelectorAll('.ytp-quality-menu .ytp-menuitem')].find((m) => m.textContent.startsWith(l)).click(), label);
+  };
+
+  await step('quality: by default from the player size; a fixed quality is set and set again when YouTube changes it, with "keep" off only at the start', async () => {
+    await resetSettings();
+    await openQualityVideo();
+    // The player is about 967 × 645 px in the 1400 × 900 window.
+    await waitForQuality('hd720', 'from the player size');
+    await changeSettings((s) => (s.quality = { normal: '480' }));
+    await waitForQuality('large', 'a fixed quality, live');
+    await setYtQuality('medium');
+    await waitForQuality('large', 'set again');
+    await changeSettings((s) => (s.quality = { normal: '480', hold: false }));
+    await sleep(1500);
+    await setYtQuality('medium');
+    await sleep(2500);
+    assert.equal((await qualityOf()).preferred, 'medium', '"keep" off: left alone after the start');
+    // More than the video has: its highest.
+    await changeSettings((s) => (s.quality = { normal: '4320' }));
+    await waitForQuality('hd1080', 'the highest there is');
+    await resetSettings();
+    // A larger player (here: window) goes up, a smaller one doesn't go back down for the same video.
+    try {
+      await page.setViewport({ width: 700, height: 600 });
+      await openQualityVideo();
+      await waitForQuality('large', 'small player');
+      await page.setViewport({ width: 1400, height: 900 });
+      await waitForQuality('hd720', 'larger player: higher');
+      await page.setViewport({ width: 700, height: 600 });
+      await sleep(2500);
+      assert.equal((await qualityOf()).preferred, 'hd720', 'smaller again: no change');
+    } finally {
+      await page.setViewport({ width: 1400, height: 900 });
+    }
+  });
+
+  /** The quality the extension picks for an area in device pixels, among the video's qualities (its `heightForArea` and `pickOption`). */
+  const QUALITY_NAMES = { 4320: 'highres', 2160: 'hd2160', 1440: 'hd1440', 1080: 'hd1080', 720: 'hd720', 480: 'large', 360: 'medium', 240: 'small', 144: 'tiny' };
+  const qualityForArea = ({ width, height, aspect, levels }) => {
+    const w = Math.min(width, height * aspect);
+    const h = w / aspect;
+    const needed = Math.max(Math.min(w, h), (Math.max(w, h) * 9) / 16);
+    const steps = [144, 240, 360, 480, 720, 1080, 1440, 2160, 4320];
+    const target = steps.find((x) => x * 1.1 >= needed) ?? 4320;
+    const offered = steps.filter((x) => levels.includes(QUALITY_NAMES[x])).reverse();
+    return QUALITY_NAMES[offered.find((x) => x <= target) ?? offered.at(-1)];
+  };
+  /** The screen's and the player's size in device pixels, and the video's qualities. */
+  const sizes = () =>
+    page.evaluate(() => {
+      const player = document.querySelector('#movie_player');
+      const video = player.querySelector('video');
+      const r = player.getBoundingClientRect();
+      // A copy each: WebDriver BiDi doesn't send an object twice.
+      const base = () => ({ aspect: video.videoWidth / video.videoHeight || 16 / 9, levels: [...player.getAvailableQualityLevels()] });
+      const dpr = devicePixelRatio;
+      return {
+        dpr,
+        screen: { ...base(), width: screen.width * dpr, height: screen.height * dpr },
+        player: { ...base(), width: r.width * dpr, height: r.height * dpr },
+      };
+    });
+
+  await step('quality: from the screen resolution in real pixels; another screen (display scaling) switches it, up and down', async () => {
+    await resetSettings();
+    await changeSettings((s) => (s.quality = { normal: 'screen' }));
+    try {
+      await openQualityVideo();
+      const at1 = await sizes();
+      console.log('     screen at 100 %:', JSON.stringify({ dpr: at1.dpr, w: at1.screen.width, h: at1.screen.height }));
+      const q1 = qualityForArea(at1.screen);
+      await waitForQuality(q1, 'the screen');
+      // Like moving the window to a screen with twice the pixel density.
+      await page.setViewport({ width: 1400, height: 900, deviceScaleFactor: 2 });
+      const at2 = await sizes();
+      console.log('     screen at 200 %:', JSON.stringify({ dpr: at2.dpr, w: at2.screen.width, h: at2.screen.height }));
+      const q2 = qualityForArea(at2.screen);
+      await waitForQuality(q2, 'the other screen');
+      // Without a factor: the screen's own density again.
+      await page.setViewport({ width: 1400, height: 900 });
+      await waitForQuality(q1, 'back on the first screen');
+    } finally {
+      await page.setViewport({ width: 1400, height: 900 });
+      await resetSettings();
+    }
+  });
+
+  await step('quality: page zoom: the player\'s size counts in real pixels, the screen\'s resolution stays the same', async () => {
+    await resetSettings();
+    const zoom = (factor) =>
+      settingsTab.evaluate(`browser.tabs.query({ url: '*://www.youtube.com/*' }).then((tabs) => Promise.all(tabs.map((t) => browser.tabs.setZoom(t.id, ${factor}))))`);
+    try {
+      await openQualityVideo();
+      const base = await sizes();
+      for (const factor of [0.5, 1.4]) {
+        await zoom(factor);
+        // A new video: the quality from the player's size only goes up within a video.
+        await openQualityVideo();
+        const z = await sizes();
+        console.log(`     zoom ${factor * 100} %:`, JSON.stringify({ dpr: z.dpr, player: [Math.round(z.player.width), Math.round(z.player.height)] }));
+        assert.ok(Math.abs(z.dpr - factor * base.dpr) < 0.01, `zoom shows in devicePixelRatio: ${z.dpr}`);
+        assert.ok(Math.abs(z.screen.width - base.screen.width) <= 2 && Math.abs(z.screen.height - base.screen.height) <= 2, 'the screen in real pixels');
+        await waitForQuality(qualityForArea(z.player), `player size at ${factor * 100} %`);
+      }
+    } finally {
+      await zoom(0);
+    }
+  });
+
+  await step('quality: hotkeys N and B step after a pause, with a toast right away; V goes back to the default', async () => {
+    await resetSettings();
+    await changeSettings((s) => (s.quality = { normal: '480' }));
+    await openQualityVideo();
+    await waitForQuality('large', 'default');
+    await blur();
+    await press('n');
+    assert.ok((await toastTexts()).includes('720p'), `toast: ${await toastTexts()}`);
+    await press('n');
+    assert.ok((await toastTexts()).includes('1080p'), `toast: ${await toastTexts()}`);
+    assert.equal((await qualityOf()).preferred, 'large', 'waits for further presses');
+    await waitForQuality('hd1080', 'set after the pause', page, 3000);
+    await sleep(2000);
+    assert.equal((await qualityOf()).preferred, 'hd1080', 'the choice is kept for this video');
+    await press('b');
+    await waitForQuality('hd720', 'B: one lower', page, 3000);
+    await press('v');
+    await waitForQuality('large', 'V: the default', page, 3000);
+    assert.ok((await toastTexts()).includes('480p'), `toast: ${await toastTexts()}`);
+    await shot('quality-toast');
+    await resetSettings();
+  });
+
+  await step('quality: a pick in YouTube\'s menu is kept for the video; the next video starts at the default', async () => {
+    await resetSettings();
+    await changeSettings((s) => (s.quality = { normal: '360' }));
+    await openQualityVideo();
+    await waitForQuality('medium', 'default');
+    await pickInMenu('480p');
+    await sleep(3000);
+    assert.equal((await qualityOf()).preferred, 'large', 'kept, not set back to the default');
+    await nextVideo();
+    await waitForQuality('medium', 'next video: the default');
+    await resetSettings();
+  });
+
+  await step('quality: playlists: with an own setting a choice carries over to the next video; "same as default" doesn\'t', async () => {
+    await resetSettings();
+    await changeSettings((s) => (s.quality = { normal: '240', playlist: '360' }));
+    // Blender's open movies: a public playlist whose videos have several qualities (YouTube's mixes don't show up here).
+    await openQualityVideo('https://www.youtube.com/watch?v=l5OZu-IrXpw&list=PL6B3937A5D230E335');
+    await waitForQuality('medium', 'own playlist setting');
+    await blur();
+    await press('n');
+    await waitForQuality('large', 'N in the playlist', page, 3000);
+    await nextVideo();
+    assert.ok(await page.evaluate(() => new URLSearchParams(location.search).has('list')), 'still in the playlist');
+    await waitForQuality('large', 'carried over to the next video');
+    await changeSettings((s) => (s.quality = { normal: '240' }));
+    await blur();
+    await press('n');
+    await sleep(1500);
+    const chosen = (await qualityOf()).preferred;
+    assert.notEqual(chosen, 'small', 'N chose another quality');
+    await nextVideo();
+    await waitForQuality('small', '"same as default": the default for the next video');
+    await resetSettings();
+  });
+
+  await step('quality: popup shows the quality playing; chips for default, auto and every quality set it', async () => {
+    await resetSettings();
+    await changeSettings((s) => (s.quality = { normal: '480' }));
+    await openQualityVideo();
+    await waitForQuality('large', 'default');
+    const p = await openPopup();
+    const card = () =>
+      p.evaluate(() => {
+        const c = document.querySelector('[data-feature="quality"]');
+        return {
+          hidden: c.hidden,
+          disabled: c.querySelector('fieldset').disabled,
+          playing: c.querySelector('.quality-playing').textContent,
+          chips: [...c.querySelectorAll('.quality-chip')].map((b) => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+        };
+      });
+    await waitFor(async () => (await card()).playing === '480p', 'playing 480p');
+    let st = await card();
+    assert.equal(st.hidden || st.disabled, false);
+    assert.deepEqual(st.chips.slice(0, 2), ['Default*', 'Auto']);
+    assert.ok(['720p', '480p', '360p'].every((l) => st.chips.includes(l)), st.chips.join(' '));
+    await p.screenshot({ path: path.join(SHOTS, 'popup-quality.png') });
+    await popupClick(p, '.quality-chip[data-quality="medium"]');
+    await waitForQuality('medium', 'chip 360p');
+    await waitFor(async () => (await card()).chips.includes('360p*'), '360p pressed');
+    await popupClick(p, '.quality-chip[data-quality="auto"]');
+    await waitForQuality('auto', 'chip Auto');
+    await sleep(2000);
+    assert.equal((await qualityOf()).preferred, 'auto', 'Auto is kept');
+    await popupClick(p, '.quality-chip[data-quality=""]');
+    await waitForQuality('large', 'chip Default');
+    st = await card();
+    assert.equal(st.chips[0], 'Default*');
+    await closePopup(p);
+    await resetSettings();
+  });
+
+  await step('quality: switched off, the quality and the keys N, B and V are left alone', async () => {
+    await resetSettings();
+    await changeSettings((s) => (s.quality = { enabled: false }));
+    await openQualityVideo();
+    await setYtQuality('medium');
+    await sleep(2500);
+    assert.equal((await qualityOf()).preferred, 'medium');
+    await blur();
+    await press('n');
+    await sleep(1500);
+    assert.equal((await qualityOf()).preferred, 'medium', 'N does nothing');
+    assert.deepEqual(await toastTexts(), []);
+    await resetSettings();
+  });
+
+  await step('quality: Shorts use their own setting', async () => {
+    await resetSettings();
+    await changeSettings((s) => (s.quality = { normal: '720', shorts: '360' }));
+    const p = await browser.newPage();
+    try {
+      await p.goto('https://www.youtube.com/shorts/', { waitUntil: 'domcontentloaded' });
+      await p.waitForFunction(() => document.querySelector('#shorts-player')?.getAvailableQualityLevels?.().length > 2, { timeout: 30000 });
+      await waitForQuality('medium', 'Shorts setting', p);
+    } finally {
+      await p.close();
+      await page.bringToFront();
+      await resetSettings();
+    }
+  });
+
+  await step('quality: settings card: quality dropdowns, a neutral box explains screen and player size, codec is experimental, Premium untested', async () => {
+    await resetSettings();
+    await freshOptions('');
+    const card = () =>
+      opts.evaluate(() => {
+        const c = document.querySelector('[data-feature="quality"]');
+        const info = [...c.querySelectorAll('.info')].filter((e) => !e.hidden && e.getClientRects().length);
+        return {
+          normal: [...document.querySelector('#quality-normal').options].map((o) => o.textContent),
+          playlist: [...document.querySelector('#quality-playlist').options].map((o) => o.textContent),
+          value: document.querySelector('#quality-normal').value,
+          info: info.map((e) => e.textContent),
+          infoBackground: info[0] && getComputedStyle(info[0]).backgroundColor,
+          embedsDisabled: document.querySelector('#quality-embeds').closest('fieldset').disabled,
+          experimental: document.querySelector('#quality-codec').closest('.row').querySelector('.experimental')?.textContent,
+          untested: (({ textContent: text, title }) => ({ text, title }))(document.querySelector('[data-setting="quality.preferPremium"]').closest('.row').querySelector('.untested')),
+        };
+      });
+    let st = await card();
+    assert.deepEqual(st.normal, [
+      'Auto (YouTube decides)',
+      'From screen resolution',
+      'From player size',
+      '4320p (8K)',
+      '2160p (4K)',
+      '1440p',
+      '1080p',
+      '720p',
+      '480p',
+      '360p',
+      '240p',
+      '144p',
+    ]);
+    assert.deepEqual(st.playlist, ['Same as default', ...st.normal]);
+    assert.deepEqual(st.untested, { text: 'Untested', title: 'Not fully tested yet: expect bugs.' }, 'Premium is marked untested');
+    assert.equal(st.value, 'player');
+    assert.equal(st.info.length, 1);
+    assert.match(st.info[0], /player's size/);
+    assert.equal(st.infoBackground, await opts.evaluate(() => getComputedStyle(document.body).backgroundColor), 'neutral, not the yellow notice');
+    assert.equal(st.embedsDisabled, true, 'embedded players greyed out while off');
+    assert.equal(st.experimental, 'Experimental');
+    const clip = await opts.evaluate(() => JSON.parse(JSON.stringify(document.querySelector('[data-feature="quality"]').getBoundingClientRect())));
+    await opts.screenshot({ path: path.join(SHOTS, 'settings-quality.png'), clip });
+
+    await opts.select('#quality-normal', 'screen');
+    await sleep(500);
+    assert.equal((await stored()).quality.normal, 'screen');
+    st = await card();
+    assert.equal(st.info.length, 1);
+    assert.match(st.info[0], /resolution of the screen/);
+    await opts.select('#quality-normal', '1080');
+    await opts.select('#quality-shorts', 'player');
+    await sleep(500);
+    st = await card();
+    assert.equal(st.info.length, 1, 'only under Shorts');
+    await opts.select('#quality-codec', 'h264');
+    await sleep(500);
+    st = await card();
+    assert.equal(st.info.length, 2);
+    assert.match(st.info[1], /1080p at most/);
+    await resetSettings();
+  });
+
+  await step('quality: codec preference "H.264 only" and "VP9 instead of AV1" after a reload, automatic again after one', async () => {
+    await resetSettings();
+    const formats = () =>
+      page.evaluate(() => ({
+        codecs: document.querySelector('#movie_player').getStatsForNerds?.()?.codecs ?? '',
+        vp9: MediaSource.isTypeSupported('video/webm; codecs="vp09.00.51.08"'),
+        av1: MediaSource.isTypeSupported('video/mp4; codecs="av01.0.05M.08"'),
+        avc: MediaSource.isTypeSupported('video/mp4; codecs="avc1.4d401f"'),
+      }));
+    const reloadWith = async (codec) => {
+      await changeSettings((s, c) => (s.quality = { codec: c }), codec);
+      // The background registers the script for the next page load.
+      await sleep(1000);
+      await openQualityVideo();
+      await waitFor(async () => (await formats()).codecs !== '', 'codecs in the stats', 10000);
+      return formats();
+    };
+    let f = await reloadWith('h264');
+    assert.deepEqual([f.vp9, f.av1, f.avc], [false, false, true], 'only H.264 reported');
+    assert.match(f.codecs, /^avc1/, f.codecs);
+    f = await reloadWith('noAv1');
+    assert.deepEqual([f.vp9, f.av1, f.avc], [true, false, true], 'all but AV1');
+    assert.doesNotMatch(f.codecs, /av01/, f.codecs);
+    f = await reloadWith('auto');
+    assert.deepEqual([f.vp9, f.av1], [true, true], 'nothing blocked');
+    await resetSettings();
+  });
+
   block('embedded players on other websites');
   /*
    * YouTube's newer embeds have their own control bar, in an overlay next to the player element:
@@ -2672,6 +3033,30 @@ try {
     assert.equal(await f.evaluate(() => document.querySelector('video').paused), false, 'still playing');
     await p.close();
     await page.bringToFront();
+  });
+
+  await step('embedded player: quality uses the setting for embedded players; hotkey N with a toast', async () => {
+    await resetSettings();
+    await changeSettings((s) => {
+      s.player = { embeds: true };
+      s.quality = { normal: '240', embeds: '144' };
+    });
+    const { p, frames } = await openSite('one.html');
+    const [f] = frames;
+    try {
+      // The embedded player knows its qualities once the video plays.
+      await startEmbed(p);
+      await f.waitForFunction(() => document.querySelector('.html5-video-player')?.getAvailableQualityLevels?.().length > 1, { timeout: 20000 });
+      await waitForQuality('tiny', 'embed setting', f);
+      await p.keyboard.press('n');
+      await sleep(200);
+      assert.ok((await toastTexts(f)).includes('240p'), `toast: ${await toastTexts(f)}`);
+      await waitForQuality('small', 'N', f, 3000);
+    } finally {
+      await p.close();
+      await page.bringToFront();
+      await resetSettings();
+    }
   });
 
   await step('popup: controls the only embedded player of a website, greyed out with several', async () => {
