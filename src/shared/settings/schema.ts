@@ -108,6 +108,8 @@ export interface Settings {
     embeds: boolean;
     /** In fullscreen, the wheel doesn't scroll to YouTube's recommendations (see features/fullscreen-scroll). */
     blockFullscreenScroll: boolean;
+    /** Switch YouTube's "Stable Volume" off whenever a video starts with it on (see features/stable-volume). */
+    stableVolumeOff: boolean;
   };
   hotkeys: HotkeySettings;
   speed: {
@@ -201,6 +203,7 @@ export const DEFAULT_SETTINGS: Settings = {
     buttonPosition: 'first',
     embeds: false,
     blockFullscreenScroll: false,
+    stableVolumeOff: false,
   },
   hotkeys: {
     keys: {},

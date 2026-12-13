@@ -1,3 +1,4 @@
+import { playerApi } from '@/shared/player/api';
 import { type QualityData, type QualityOption, qualityOptions } from './logic';
 
 /** The parts of YouTube's player API (methods on the player element) used here. */
@@ -11,13 +12,7 @@ interface PlayerApi {
   getVideoData?(): { video_id?: unknown } | undefined;
 }
 
-/**
- * The page's player API. Content scripts see the page's objects through Xray wrappers
- * (Firefox); `wrappedJSObject` reaches the methods YouTube defines on the element.
- */
-function api(player: HTMLElement): PlayerApi {
-  return ((player as { wrappedJSObject?: PlayerApi }).wrappedJSObject ?? player) as PlayerApi;
-}
+const api = (player: HTMLElement) => playerApi<PlayerApi>(player);
 
 const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? [...(v as unknown[])] : []);
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined);

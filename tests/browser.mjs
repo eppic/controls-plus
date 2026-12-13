@@ -1743,6 +1743,44 @@ try {
     await resetSettings();
   });
 
+  await step('Stable Volume: off by default left to YouTube; on, it is switched off right away and again when a video starts with it on', async () => {
+    await resetSettings();
+    const drc = () => page.evaluate(() => document.querySelector('#movie_player').getDrcUserPreference());
+    const setDrc = (on) => page.evaluate((v) => document.querySelector('#movie_player').setDrcUserPreference(v), on);
+    const menuChecked = async () => {
+      await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
+      await page.click('.ytp-settings-button');
+      await sleep(600);
+      const checked = await page.evaluate(() => document.querySelector('.ytp-settings-menu .ytp-drc-menu-item')?.getAttribute('aria-checked'));
+      await page.keyboard.press('Escape');
+      await sleep(300);
+      return checked;
+    };
+    try {
+      await setDrc(true);
+      await openYouTube();
+      assert.ok(await drc(), 'YouTube\'s own choice while off');
+      await changeSettings((s) => {
+        s.player = { stableVolumeOff: true };
+      });
+      assert.equal(await drc(), false, 'switched off live');
+      assert.equal(await menuChecked(), 'false', 'YouTube\'s menu follows');
+      // On again (as in YouTube's menu): the next video starts without it.
+      await setDrc(true);
+      await openYouTube();
+      assert.equal(await drc(), false, 'off again for the next video');
+      await changeSettings((s) => {
+        s.player = {};
+      });
+      await setDrc(true);
+      await openYouTube();
+      assert.ok(await drc(), 'left alone once switched off');
+    } finally {
+      await setDrc(true).catch(() => {});
+      await resetSettings();
+    }
+  });
+
   block('settings page and popup');
   await step('settings page renders both pages', async () => {
     const p = await extPage('options.html', { width: 900, height: 1900 });
@@ -2069,7 +2107,7 @@ try {
     await resetSettings();
   });
 
-  await step('settings page: Shorts options and fullscreen scroll block in the Advanced card right below Display, all off by default', async () => {
+  await step('settings page: the Advanced card right below Display (Shorts, fullscreen scroll, Stable Volume, SponsorBlock), all off by default', async () => {
     await freshOptions('');
     const card = await opts.evaluate(() => {
       const c = document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card');
@@ -2079,13 +2117,13 @@ try {
         icon: !!c.querySelector('.card-icon svg'),
         after: c.previousElementSibling.querySelector('h2').textContent,
         page: c.closest('[data-page]').dataset.page,
-        options: [on('shorts.openAsVideos'), on('shorts.loop'), on('player.blockFullscreenScroll')],
+        options: [on('shorts.openAsVideos'), on('shorts.loop'), on('player.blockFullscreenScroll'), on('player.stableVolumeOff'), on('sponsorBlock.compactButton')],
         fullscreenHint: c.querySelector('input[data-setting="player.blockFullscreenScroll"]').closest('.row').querySelector('.hint').textContent,
       };
     });
     assert.ok(card.fullscreenHint.includes('mouse wheel'), 'says how it works');
     delete card.fullscreenHint;
-    assert.deepEqual(card, { title: 'Advanced', icon: true, after: 'Display', page: 'settings', options: [false, false, false] });
+    assert.deepEqual(card, { title: 'Advanced', icon: true, after: 'Display', page: 'settings', options: [false, false, false, false, false] });
     await opts.click('input[data-setting="shorts.openAsVideos"]');
     await sleep(500);
     const cardHandle = await opts.evaluateHandle(() => document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card'));

@@ -754,5 +754,11 @@
   },
   "sponsorBlockTooltip": {
     "message": "SponsorBlock\nLeft click to record a section\nMiddle or right click to open the popup"
+  },
+  "playerStableVolumeOff": {
+    "message": "Turn off Stable Volume"
+  },
+  "playerStableVolumeOffHint": {
+    "message": "Switches off YouTube's “Stable Volume” whenever a video starts with it on. YouTube remembers it in this browser itself, but not in private windows or after clearing site data."
   }
 }

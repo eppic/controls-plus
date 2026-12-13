@@ -2,6 +2,7 @@ import { FEATURE_IMPLEMENTATIONS } from '@/features';
 import { startFullscreenScrollBlock } from '@/features/fullscreen-scroll';
 import { startShorts } from '@/features/shorts';
 import { startCompactSponsorBlock } from '@/features/sponsorblock';
+import { startStableVolumeOff } from '@/features/stable-volume';
 import type { FeatureContext } from '@/features/types';
 import { activeBindings, blockedKeys } from '@/shared/hotkeys/bindings';
 import { HotkeyDispatcher, pressForYouTube } from '@/shared/hotkeys/dispatcher';
@@ -69,6 +70,7 @@ export async function startContentScript(root: AbortSignal): Promise<void> {
   // Not switched on and off as a whole: "Open as video" is always in the menu of Shorts.
   startShorts(root, () => settings);
   void runWhile((s) => s.player.blockFullscreenScroll, startFullscreenScrollBlock, root);
+  void runWhile((s) => s.player.stableVolumeOff, startStableVolumeOff, root);
   void runWhile((s) => s.sponsorBlock.compactButton, (signal) => startCompactSponsorBlock(signal, () => settings), root);
 
   const settingsListeners = new Set<(s: Settings) => void>();
