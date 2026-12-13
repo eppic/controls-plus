@@ -299,7 +299,8 @@ textarea.code {
 .setting-name { display: inline-flex; align-items: center; gap: 4px; }
 .card-header > .setting-name { flex: 1; min-width: 0; }
 .card-header > .setting-name > h2 { flex: none; }
-.reset-setting { flex: none; width: 20px; height: 20px; cursor: pointer; }
+/* Taller than a line of text: the negative margin keeps it out of the line height, so showing it moves nothing. */
+.reset-setting { flex: none; width: 20px; height: 20px; margin-block: -10px; cursor: pointer; }
 .reset-setting svg { width: 14px; height: 14px; }
 .reset-setting[hidden] { display: none; }
 fieldset:disabled .reset-setting { pointer-events: none; }
