@@ -138,7 +138,7 @@ describe('resolveTheme', () => {
         s.theme.selected = 'own-1';
       }),
     );
-    expect(state.colors?.background).toBe('#f7f2e8');
+    expect(state.colors?.background).toBe('#faf2e2');
     expect(themeVariablesCss(state)).toContain('color-scheme: light');
   });
   it('passes own CSS on, unless empty', () => {
