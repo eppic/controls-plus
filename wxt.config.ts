@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'wxt';
 
-// Profile with uBlock Origin (skipped with NO_UBLOCK=1) and I still don't care about cookies,
-// prepared by scripts/addons.mjs.
+// Profile with uBlock Origin (skipped with NO_UBLOCK=1), I still don't care about cookies and, with SPONSORBLOCK=1,
+// SponsorBlock, prepared by scripts/addons.mjs.
 const devProfile = '.cache/dev-profile';
 const useDevProfile = fs.existsSync(devProfile);
 /** Name of this worktree (a worktree's .git is a file), shown as the settings page's title while developing. */
