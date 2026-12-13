@@ -1306,6 +1306,115 @@ try {
     await page.waitForFunction(() => !document.fullscreenElement, { timeout: 5000 });
   });
 
+  await step('theater mode fills the window: on by default; the top bar slides up to a strip and back on hover, focus or its open menu; both can be switched off; only on the watch page', async () => {
+    await resetSettings();
+    await page.mouse.move(700, 400);
+    /** Tops and heights of the player's container and the top bar, the window's height, whether the title is out of view. */
+    const layout = () =>
+      page.evaluate(() => {
+        const r = (sel) => document.querySelector(sel).getBoundingClientRect();
+        return {
+          theater: document.querySelector('ytd-watch-flexy').hasAttribute('theater'),
+          player: { top: Math.round(r('#full-bleed-container').top), height: Math.round(r('#full-bleed-container').height) },
+          video: Math.round(r('#movie_player').height),
+          bar: Math.round(r('#masthead-container').top),
+          window: innerHeight,
+          titleBelow: r('#below').top >= innerHeight,
+        };
+      });
+    const barAt = (top, what) => waitFor(async () => (await layout()).bar === top, what);
+    const theater = async (on) => {
+      if ((await layout()).theater === on) return;
+      await blur();
+      await press('t');
+      await page.waitForFunction((x) => document.querySelector('ytd-watch-flexy')?.hasAttribute('theater') === x, { timeout: 5000 }, on);
+      await sleep(800);
+    };
+    try {
+      // Outside theater mode nothing changes.
+      await theater(false);
+      let l = await layout();
+      assert.equal(l.bar, 0, 'normal: top bar in place');
+      assert.ok(!l.titleBelow, 'normal: title in view');
+
+      await theater(true);
+      await barAt(-42, 'top bar tucked away');
+      l = await layout();
+      assert.deepEqual(l.player, { top: 14, height: l.window - 14 }, 'player fills the window below the strip');
+      assert.equal(l.video, l.window - 14, 'YouTube\'s player follows');
+      assert.ok(l.titleBelow, 'title below the window');
+      await shot('fill-theater');
+
+      await page.mouse.move(700, 5);
+      await barAt(0, 'top bar back with the mouse on the strip');
+      await shot('fill-theater-hover');
+      await page.mouse.move(700, 400);
+      await barAt(-42, 'top bar away again after leaving it');
+
+      await blur();
+      await page.keyboard.press('/');
+      await barAt(0, 'top bar back while the search has focus (YouTube\'s key /)').catch(async (err) => {
+        console.log('     DEBUG', await page.evaluate(() => `${document.activeElement?.tagName}.${document.activeElement?.className} in masthead: ${!!document.activeElement?.closest('#masthead-container')}`));
+        throw err;
+      });
+      await blur();
+      await barAt(-42, 'top bar away after the search lost focus');
+
+      // Reduced motion: it jumps.
+      const transition = () => page.evaluate(() => getComputedStyle(document.querySelector('#masthead-container')).transitionDuration);
+      assert.notEqual(await transition(), '0s', 'slides');
+      await changeSettings((s) => (s.ui = { reducedMotion: 'on' }));
+      assert.equal(await transition(), '0s', 'jumps with reduced motion');
+      await changeSettings((s) => delete s.ui);
+
+      // Another page: the top bar is in place, also with theater mode on.
+      await page.mouse.move(100, 5);
+      await sleep(400);
+      await page.evaluate(() => document.querySelector('#masthead #logo a').click());
+      await page.waitForFunction(() => location.pathname === '/' && !document.querySelector('ytd-app').hasAttribute('is-watch-page'), { timeout: 10000 });
+      await page.mouse.move(700, 400);
+      await sleep(800);
+      assert.equal((await layout()).bar, 0, 'home page: top bar in place');
+      await page.goBack();
+      await page.waitForFunction(() => location.pathname === '/watch', { timeout: 10000 });
+      await barAt(-42, 'back on the video: tucked away again');
+
+      // Tucking switched off: the player fills the window below the whole bar.
+      await changeSettings((s) => (s.player = { fillTheaterTuckMasthead: false }));
+      await barAt(0, 'top bar stays');
+      l = await layout();
+      assert.deepEqual(l.player, { top: 56, height: l.window - 56 }, 'player fills the window below the top bar');
+
+      // Switched off: YouTube's own theater mode, with room for the title.
+      await changeSettings((s) => (s.player = { fillTheater: false }));
+      l = await layout();
+      assert.equal(l.bar, 0, 'off: top bar in place');
+      assert.ok(l.player.height < l.window - 56 - 30, 'off: YouTube\'s height');
+      assert.ok(!l.titleBelow, 'off: title in view');
+
+      // A menu of the top bar keeps it out while the mouse is elsewhere. Last: Escape also ends YouTube's theater mode.
+      await changeSettings((s) => delete s.player);
+      await barAt(-42, 'on again');
+      await page.mouse.move(700, 5);
+      await barAt(0, 'top bar back for its menu');
+      const menu = await page.evaluate(() => {
+        const r = document.querySelector('#masthead #end button[aria-label="Settings"]').getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+      await page.mouse.click(menu.x, menu.y);
+      await sleep(500);
+      await page.mouse.move(menu.x - 100, menu.y + 150);
+      await sleep(800);
+      assert.equal((await layout()).bar, 0, 'top bar stays while its menu is open');
+      await page.keyboard.press('Escape');
+      await page.mouse.move(700, 400);
+    } finally {
+      await page.keyboard.press('Escape');
+      await theater(false);
+      await resetSettings();
+    }
+  });
+
   await step('miniplayer: wheel, hotkeys and toast', async () => {
     await resetSettings();
     await blur();
@@ -2129,7 +2238,7 @@ try {
     await resetSettings();
   });
 
-  await step('settings page: the Advanced card right below Display (Shorts, Stable Volume, SponsorBlock), all off by default', async () => {
+  await step('settings page: the Advanced card right below Display (Shorts, Stable Volume, filling theater mode, SponsorBlock), only theater mode on by default; tucking the top bar greyed out without it', async () => {
     await freshOptions('');
     const card = await opts.evaluate(() => {
       const c = document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card');
@@ -2139,10 +2248,18 @@ try {
         icon: !!c.querySelector('.card-icon svg'),
         after: c.previousElementSibling.querySelector('h2').textContent,
         page: c.closest('[data-page]').dataset.page,
-        options: [on('shorts.openAsVideos'), on('shorts.loop'), on('player.stableVolumeOff'), on('sponsorBlock.compactButton')],
+        options: [on('shorts.openAsVideos'), on('shorts.loop'), on('player.stableVolumeOff'), on('player.fillTheater'), on('player.fillTheaterTuckMasthead'), on('sponsorBlock.compactButton')],
       };
     });
-    assert.deepEqual(card, { title: 'Advanced', icon: true, after: 'Display', page: 'settings', options: [false, false, false, false] });
+    assert.deepEqual(card, { title: 'Advanced', icon: true, after: 'Display', page: 'settings', options: [false, false, false, true, true, false] });
+    const tuckDisabled = () => opts.evaluate(() => document.querySelector('input[data-setting="player.fillTheaterTuckMasthead"]').closest('fieldset').disabled);
+    assert.equal(await tuckDisabled(), false, 'tucking available');
+    await opts.click('input[data-setting="player.fillTheater"]');
+    await sleep(300);
+    assert.equal(await tuckDisabled(), true, 'tucking greyed out without filling');
+    assert.equal((await stored()).player.fillTheater, false);
+    await resetSettings();
+    await freshOptions('');
     await opts.click('input[data-setting="shorts.openAsVideos"]');
     await sleep(500);
     const cardHandle = await opts.evaluateHandle(() => document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card'));

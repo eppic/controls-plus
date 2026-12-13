@@ -769,5 +769,17 @@
   },
   "playerStableVolumeOffHint": {
     "message": "Schaltet YouTubes „Stabile Lautstärke“ aus, sobald ein Video damit startet. YouTube merkt sich das selbst in diesem Browser, aber nicht in privaten Fenstern oder nach dem Löschen der Websitedaten."
+  },
+  "playerFillTheater": {
+    "message": "Kinomodus füllt das Fenster"
+  },
+  "playerFillTheaterHint": {
+    "message": "Im Kinomodus nimmt das Video das ganze Browserfenster ein, statt unten Platz für Titel und Likes zu lassen. Nach unten scrollen, um sie zu sehen."
+  },
+  "playerFillTheaterTuckMasthead": {
+    "message": "Obere Leiste einklappen"
+  },
+  "playerFillTheaterTuckMastheadHint": {
+    "message": "In diesem Kinomodus gleitet YouTubes obere Leiste nach oben und lässt einen schmalen Streifen stehen. Mit der Maus darauf kommt die Leiste zurück."
   }
 }

@@ -110,6 +110,10 @@ export interface Settings {
     embeds: boolean;
     /** Switch YouTube's "Stable Volume" off whenever a video starts with it on (see features/stable-volume). */
     stableVolumeOff: boolean;
+    /** Theater mode fills the browser window (see features/fill-theater). */
+    fillTheater: boolean;
+    /** In that theater mode, YouTube's top bar slides up until hovered (see features/fill-theater). */
+    fillTheaterTuckMasthead: boolean;
   };
   hotkeys: HotkeySettings;
   speed: {
@@ -204,6 +208,8 @@ export const DEFAULT_SETTINGS: Settings = {
     buttonPosition: 'first',
     embeds: false,
     stableVolumeOff: false,
+    fillTheater: true,
+    fillTheaterTuckMasthead: true,
   },
   hotkeys: {
     keys: {},
