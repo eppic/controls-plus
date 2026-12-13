@@ -153,7 +153,7 @@
     "message": "Right mouse button"
   },
   "hotkeysIntro": {
-    "message": "Hotkeys work while a video is on the page and you are not typing. Click a key to change it. Keys you set win over default keys; a default key comes back once you free it."
+    "message": "Hotkeys work while a video is on the page and you are not typing. Click a key to change it. Keys you set win over default keys; a default key comes back once you free it. Arrow keys, Home and End only work in the player, as on YouTube, and not on Shorts, where ↑ and ↓ switch shorts."
   },
   "hotkeyPress": {
     "message": "Press a key…"
@@ -186,7 +186,13 @@
     "message": "YouTube"
   },
   "hotkeysYouTubeHint": {
-    "message": "YouTube's own shortcuts. Put one on another key, or remove its key so YouTube ignores it."
+    "message": "YouTube's own shortcuts. Put one on another key, or remove its key so YouTube ignores it. Where Controls Plus has a key by default (↑ and ↓ for the volume), YouTube's shortcut has none; it gets its key back while that feature is switched off."
+  },
+  "hotkeyReplacesYouTube": {
+    "message": "Replaces the YouTube hotkey, same functionality."
+  },
+  "hotkeyReplacedByOurs": {
+    "message": "Replaced by Controls Plus."
   },
   "hotkeyFeatureOff": {
     "message": "Does nothing while \"$1\" is switched off."

@@ -14,13 +14,26 @@ export interface HotkeyDef {
   labelArgs?: string[];
   /** The key it has until the user changes it; null: none. */
   defaultHotkey: Hotkey | null;
+  /** YouTube's own key of a YouTube shortcut. */
+  youtubeHotkey?: Hotkey;
 }
+
+const OUR_DEFAULTS = ALL_ACTIONS.flatMap((a) => (a.defaultHotkey ? [a.defaultHotkey] : []));
+/** Our default keys win over YouTube's: a YouTube shortcut on such a key has none by default. */
+const takenByOurs = (h: Hotkey) => OUR_DEFAULTS.some((o) => sameHotkey(o, h));
 
 /** All of them, in display order: ours, then YouTube's. */
 export const HOTKEY_DEFS: HotkeyDef[] = [
   ...ALL_ACTIONS.map((a): HotkeyDef => ({ id: a.id, source: 'controlsPlus', labelKey: a.labelKey, defaultHotkey: a.defaultHotkey ?? null })),
   ...YOUTUBE_SHORTCUTS.map(
-    (y): HotkeyDef => ({ id: y.id, source: 'youtube', labelKey: y.labelKey, labelArgs: y.labelArgs, defaultHotkey: y.hotkey }),
+    (y): HotkeyDef => ({
+      id: y.id,
+      source: 'youtube',
+      labelKey: y.labelKey,
+      labelArgs: y.labelArgs,
+      defaultHotkey: takenByOurs(y.hotkey) ? null : y.hotkey,
+      youtubeHotkey: y.hotkey,
+    }),
   ),
 ];
 

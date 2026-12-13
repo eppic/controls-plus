@@ -42,6 +42,13 @@ export function sameHotkey(a: Hotkey, b: Hotkey): boolean {
   );
 }
 
+/**
+ * Keys YouTube only takes while the input is in the player (elsewhere they scroll the page, and
+ * on Shorts ↑ and ↓ switch shorts). Our actions on them follow YouTube, so the page keeps them.
+ */
+const PLAYER_ONLY_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End']);
+export const isPlayerOnlyKey = (h: Hotkey) => PLAYER_ONLY_KEYS.has(h.key);
+
 export function eventMatches(h: Hotkey, e: KeyboardEvent): boolean {
   const pressed = hotkeyFromEvent(e);
   return pressed !== null && sameHotkey(h, pressed);

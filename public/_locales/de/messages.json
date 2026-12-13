@@ -153,7 +153,7 @@
     "message": "Rechte Maustaste"
   },
   "hotkeysIntro": {
-    "message": "Tastenkürzel funktionieren, solange ein Video auf der Seite ist und du nicht tippst. Klicke auf eine Taste, um sie zu ändern. Deine Tasten haben Vorrang vor Standardtasten; eine Standardtaste kommt zurück, sobald du sie wieder freigibst."
+    "message": "Tastenkürzel funktionieren, solange ein Video auf der Seite ist und du nicht tippst. Klicke auf eine Taste, um sie zu ändern. Deine Tasten haben Vorrang vor Standardtasten; eine Standardtaste kommt zurück, sobald du sie wieder freigibst. Pfeiltasten, Pos1 und Ende wirken wie bei YouTube nur im Player und nicht bei Shorts, wo ↑ und ↓ zwischen Shorts wechseln."
   },
   "hotkeyPress": {
     "message": "Taste drücken…"
@@ -186,7 +186,13 @@
     "message": "YouTube"
   },
   "hotkeysYouTubeHint": {
-    "message": "YouTubes eigene Tastenkürzel. Leg sie auf eine andere Taste oder entferne die Taste, damit YouTube sie ignoriert."
+    "message": "YouTubes eigene Tastenkürzel. Leg sie auf eine andere Taste oder entferne die Taste, damit YouTube sie ignoriert. Wo Controls Plus standardmäßig eine Taste hat (↑ und ↓ für die Lautstärke), hat YouTubes Kürzel keine; es bekommt sie zurück, solange diese Funktion ausgeschaltet ist."
+  },
+  "hotkeyReplacesYouTube": {
+    "message": "Ersetzt das YouTube-Tastenkürzel, gleiche Funktion."
+  },
+  "hotkeyReplacedByOurs": {
+    "message": "Durch Controls Plus ersetzt."
   },
   "hotkeyFeatureOff": {
     "message": "Bewirkt nichts, solange „$1“ ausgeschaltet ist."

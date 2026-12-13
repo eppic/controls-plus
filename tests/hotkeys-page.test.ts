@@ -149,4 +149,14 @@ describe('hotkeys page', () => {
     expect(row('speed.increase').classList.contains('off')).toBe(true);
     expect(row('youtube.k').querySelector('.hotkey-hint')).toBeNull();
   });
+  it('our default key in place of a YouTube shortcut: both rows say so, until the key is changed', () => {
+    mount();
+    const hint = (id: string) => row(id).querySelector('.hotkey-hint')?.textContent ?? null;
+    expect(hint('volume.increase')).toBe('hotkeyReplacesYouTube');
+    expect(hint('youtube.up')).toBe('hotkeyReplacedByOurs');
+    expect(hint('youtube.k')).toBeNull();
+    setKey('volume.increase', 'u');
+    expect(hint('volume.increase')).toBeNull();
+    expect(hint('youtube.up')).toBeNull();
+  });
 });

@@ -8,7 +8,7 @@ import { installContextMenuGuard, openMenuOnRelease } from '@/shared/input/conte
 import { OPEN_SETTINGS_ACTION, openSettings } from '@/shared/open-settings';
 import { installControlsAutohide } from '@/shared/player/autohide';
 import { setPlayerButtonPosition } from '@/shared/player/buttons';
-import { getActivePlayer } from '@/shared/player/player';
+import { getActivePlayer, isPlayerKeyPress } from '@/shared/player/player';
 import { installSettingsMenuItem } from '@/shared/player/settings-menu-item';
 import { installQuickControls, notifyQuickChanged } from '@/shared/quick-controls';
 import type { Settings } from '@/shared/settings/schema';
@@ -27,6 +27,7 @@ export async function startContentScript(root: AbortSignal): Promise<void> {
     () => activeBindings(settings),
     () => getActivePlayer() !== null,
     () => blockedKeys(settings),
+    isPlayerKeyPress,
   );
   hotkeys.start(root);
   hotkeys.register(OPEN_SETTINGS_ACTION, openSettings);

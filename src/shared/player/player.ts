@@ -20,6 +20,18 @@ export function playerForInput(node: EventTarget | null): HTMLElement | null {
   return document.querySelector<HTMLElement>(PLAYER_SELECTOR);
 }
 
+/**
+ * True if YouTube takes the arrow keys, Home and End for this key press: it is in a player,
+ * a player is in fullscreen, or the page is an embed (there is nothing else on it). Never on
+ * Shorts: there ↑ and ↓ go to the previous and next short.
+ */
+export function isPlayerKeyPress(e: Event): boolean {
+  if (location.pathname.startsWith('/shorts/')) return false;
+  if (location.pathname.startsWith('/embed/') || playerForInput(e.target)) return true;
+  const fullscreen = document.fullscreenElement;
+  return !!fullscreen && (fullscreen.matches(PLAYER_SELECTOR) || !!fullscreen.querySelector(PLAYER_SELECTOR));
+}
+
 /** Where the player's controls are: in the player, or in the overlay of the newer embedded player. */
 export function controlsOf(player: HTMLElement): HTMLElement {
   return player.ownerDocument.querySelector<HTMLElement>(EMBED_CONTROLS) ?? player;

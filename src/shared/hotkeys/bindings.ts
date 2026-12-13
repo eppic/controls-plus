@@ -10,10 +10,14 @@ export interface HotkeyEntry extends HotkeyDef {
   hotkey: Hotkey | null;
   /** The user changed the key (or removed it). */
   changed: boolean;
-  /** Its default key is in effect. */
-  atDefault: boolean;
+  /** A YouTube shortcut on YouTube's own key: YouTube handles it itself. */
+  onYouTubeKey: boolean;
   /** The feature of the action, if it is switched off: the key then does nothing. */
   featureOff?: FeatureInfo;
+  /** Our action has a YouTube shortcut's own key by default, in place of that shortcut. */
+  replacesYouTube?: boolean;
+  /** A YouTube shortcut whose own key one of our actions has by default. */
+  replacedByOurs?: boolean;
 }
 
 const featureOfAction = (action: string) => FEATURES.find((f) => f.actions.some((a) => a.id === action));
@@ -27,16 +31,26 @@ export function disabledFeature(s: Settings, action: string): FeatureInfo | unde
 /** Every action and YouTube shortcut with its key, in display order. */
 export function hotkeyEntries(s: Settings): HotkeyEntry[] {
   const keys = s.hotkeys.keys;
-  return HOTKEY_DEFS.map((def) => {
+  const entries = HOTKEY_DEFS.map((def): HotkeyEntry => {
     const hotkey = keyOf(keys, def);
     return {
       ...def,
       hotkey,
       changed: Object.hasOwn(keys, def.id),
-      atDefault: !!hotkey && !!def.defaultHotkey && sameHotkey(hotkey, def.defaultHotkey),
+      onYouTubeKey: !!hotkey && !!def.youtubeHotkey && sameHotkey(hotkey, def.youtubeHotkey),
       featureOff: def.source === 'controlsPlus' ? disabledFeature(s, def.id) : undefined,
     };
   });
+  // A YouTube shortcut whose key is one of our default keys: replaced by that action, or
+  // back with YouTube while the action's feature is off.
+  for (const e of entries) {
+    if (e.changed || e.hotkey || !e.youtubeHotkey) continue;
+    const holder = entries.find((o) => o.source === 'controlsPlus' && o.hotkey && sameHotkey(o.hotkey, e.youtubeHotkey!));
+    if (!holder || holder.changed) continue;
+    if (holder.featureOff) Object.assign(e, { hotkey: e.youtubeHotkey, onYouTubeKey: true });
+    else holder.replacesYouTube = e.replacedByOurs = true;
+  }
+  return entries;
 }
 
 /**
@@ -45,7 +59,7 @@ export function hotkeyEntries(s: Settings): HotkeyEntry[] {
  */
 export function activeBindings(s: Settings): HotkeyBinding[] {
   return hotkeyEntries(s)
-    .filter((e) => e.hotkey && !e.featureOff && !(e.source === 'youtube' && e.atDefault))
+    .filter((e) => e.hotkey && !e.featureOff && !e.onYouTubeKey)
     .map((e) => ({ action: e.id, hotkey: e.hotkey! }));
 }
 
@@ -61,6 +75,6 @@ export function shortcutLabel(s: Settings, action: string): string | null {
  */
 export function blockedKeys(s: Settings): Hotkey[] {
   return hotkeyEntries(s)
-    .filter((e) => e.source === 'youtube' && !e.atDefault)
-    .map((e) => e.defaultHotkey!);
+    .filter((e) => e.youtubeHotkey && !e.onYouTubeKey)
+    .map((e) => e.youtubeHotkey!);
 }
