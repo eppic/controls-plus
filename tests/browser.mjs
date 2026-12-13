@@ -1202,6 +1202,78 @@ try {
     await resetSettings();
   });
 
+  await step('block scrolling in fullscreen: off by default the wheel opens YouTube\'s grid; on, neither the wheel nor V do, "More videos" is gone, Ctrl + wheel still works', async () => {
+    await resetSettings();
+    /** YouTube's grid of recommendations came up into view (it scrolls up from below the video). */
+    const gridOpen = () =>
+      page.evaluate(() => {
+        const grid = document.querySelector('.ytp-fullscreen-grid');
+        return !!grid && grid.getClientRects().length > 0 && grid.getBoundingClientRect().top < innerHeight * 0.8;
+      });
+    const enterFullscreen = async () => {
+      await blur();
+      await press('f');
+      await page.waitForFunction(() => !!document.fullscreenElement, { timeout: 5000 });
+      await sleep(1000);
+    };
+    const leaveFullscreen = async () => {
+      await page.evaluate(() => document.exitFullscreen());
+      await page.waitForFunction(() => !document.fullscreenElement, { timeout: 5000 });
+      await sleep(500);
+    };
+    const scrollDown = async () => {
+      const pos = await center('#movie_player video', 0.4);
+      for (let i = 0; i < 3; i++) await realWheel(pos, 120);
+      await sleep(800);
+    };
+    try {
+      await enterFullscreen();
+      await scrollDown();
+      assert.equal(await gridOpen(), true, 'YouTube\'s own behavior while off');
+      await leaveFullscreen();
+
+      await changeSettings((s) => {
+        s.player = { blockFullscreenScroll: true };
+      });
+      await page.waitForSelector('html.yontrols-no-fullscreen-grid', { timeout: 5000 });
+      await enterFullscreen();
+      await scrollDown();
+      assert.equal(await gridOpen(), false, 'wheel blocked');
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      const before = await rate();
+      await realWheel(await center('#movie_player video', 0.4), 100, ['Control']);
+      assert.notEqual(await rate(), before, 'Ctrl + wheel changes the speed');
+      // Controls showing: no "More videos" button, no grid peeking in.
+      await page.mouse.move(683, 740);
+      await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
+      await sleep(300);
+      const hidden = await page.evaluate(() =>
+        ['.ytp-fullscreen-grid', '.ytp-fullscreen-grid-expand-button'].map((sel) => {
+          const el = document.querySelector(sel);
+          return !el || el.getClientRects().length === 0;
+        }),
+      );
+      assert.deepEqual(hidden, [true, true], 'grid and "More videos" button hidden');
+      await shot('fullscreen-scroll-blocked');
+      await blur();
+      await press('v');
+      await sleep(800);
+      assert.equal(await gridOpen(), false, 'V does nothing');
+      assert.equal(await page.evaluate(() => document.querySelector('#movie_player').classList.contains('ytp-fullscreen-grid-active')), false, 'V: grid not active');
+
+      // Switched off live: YouTube's grid is back.
+      await changeSettings((s) => {
+        s.player = {};
+      });
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('yontrols-no-fullscreen-grid')), false);
+      await scrollDown();
+      assert.equal(await gridOpen(), true, 'wheel opens the grid again');
+    } finally {
+      if (await page.evaluate(() => !!document.fullscreenElement)) await leaveFullscreen();
+      await resetSettings();
+    }
+  });
+
   await step('theater mode and fullscreen: button and toast', async () => {
     await blur();
     await press('t');
@@ -1989,7 +2061,7 @@ try {
     await resetSettings();
   });
 
-  await step('settings page: Shorts options in the Advanced card right below Display, both off by default', async () => {
+  await step('settings page: Shorts options and fullscreen scroll block in the Advanced card right below Display, all off by default', async () => {
     await freshOptions('');
     const card = await opts.evaluate(() => {
       const c = document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card');
@@ -1999,10 +2071,13 @@ try {
         icon: !!c.querySelector('.card-icon svg'),
         after: c.previousElementSibling.querySelector('h2').textContent,
         page: c.closest('[data-page]').dataset.page,
-        options: [on('shorts.openAsVideos'), on('shorts.loop')],
+        options: [on('shorts.openAsVideos'), on('shorts.loop'), on('player.blockFullscreenScroll')],
+        fullscreenHint: c.querySelector('input[data-setting="player.blockFullscreenScroll"]').closest('.row').querySelector('.hint').textContent,
       };
     });
-    assert.deepEqual(card, { title: 'Advanced', icon: true, after: 'Display', page: 'settings', options: [false, false] });
+    assert.ok(card.fullscreenHint.includes('mouse wheel'), 'says how it works');
+    delete card.fullscreenHint;
+    assert.deepEqual(card, { title: 'Advanced', icon: true, after: 'Display', page: 'settings', options: [false, false, false] });
     await opts.click('input[data-setting="shorts.openAsVideos"]');
     await sleep(500);
     const cardHandle = await opts.evaluateHandle(() => document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card'));

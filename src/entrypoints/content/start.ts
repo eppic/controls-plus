@@ -1,4 +1,5 @@
 import { FEATURE_IMPLEMENTATIONS } from '@/features';
+import { startFullscreenScrollBlock } from '@/features/fullscreen-scroll';
 import { startShorts } from '@/features/shorts';
 import type { FeatureContext } from '@/features/types';
 import { activeBindings, blockedKeys } from '@/shared/hotkeys/bindings';
@@ -11,6 +12,7 @@ import { installControlsAutohide } from '@/shared/player/autohide';
 import { setPlayerButtonPosition } from '@/shared/player/buttons';
 import { getActivePlayer, isPlayerKeyPress } from '@/shared/player/player';
 import { addMenuItem } from '@/shared/player/menu-items';
+import { runWhile } from '@/shared/run-while';
 import settingsLinkSvg from '@/shared/player/settings-link.svg?raw';
 import { installQuickControls, notifyQuickChanged } from '@/shared/quick-controls';
 import type { Settings } from '@/shared/settings/schema';
@@ -65,6 +67,7 @@ export async function startContentScript(root: AbortSignal): Promise<void> {
   installQuickControls(root);
   // Not switched on and off as a whole: "Open as video" is always in the menu of Shorts.
   startShorts(root, () => settings);
+  void runWhile((s) => s.player.blockFullscreenScroll, startFullscreenScrollBlock, root);
 
   const settingsListeners = new Set<(s: Settings) => void>();
   const running = new Map<string, AbortController>();

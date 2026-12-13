@@ -736,5 +736,11 @@
   },
   "numberIncrease": {
     "message": "Increase"
+  },
+  "playerBlockFullscreenScroll": {
+    "message": "Block scrolling in fullscreen"
+  },
+  "playerBlockFullscreenScrollHint": {
+    "message": "Catches the mouse wheel in fullscreen, so YouTube no longer scrolls down to its recommendations. Also hides the “More videos” button and turns off its key V."
   }
 }

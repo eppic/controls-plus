@@ -736,5 +736,11 @@
   },
   "numberIncrease": {
     "message": "Erhöhen"
+  },
+  "playerBlockFullscreenScroll": {
+    "message": "Scrollen im Vollbild sperren"
+  },
+  "playerBlockFullscreenScrollHint": {
+    "message": "Fängt im Vollbild das Mausrad ab, damit YouTube nicht mehr nach unten zu den Empfehlungen scrollt. Blendet auch den Button „Weitere Videos“ aus und schaltet seine Taste V ab."
   }
 }

@@ -106,6 +106,8 @@ export interface Settings {
     buttonPosition: PlayerButtonPosition;
     /** Also work in YouTube players embedded in other websites (see embed.content.ts). */
     embeds: boolean;
+    /** In fullscreen, the wheel doesn't scroll to YouTube's recommendations (see features/fullscreen-scroll). */
+    blockFullscreenScroll: boolean;
   };
   hotkeys: HotkeySettings;
   speed: {
@@ -194,6 +196,7 @@ export const DEFAULT_SETTINGS: Settings = {
     settingsInContextMenu: true,
     buttonPosition: 'first',
     embeds: false,
+    blockFullscreenScroll: false,
   },
   hotkeys: {
     keys: {},
