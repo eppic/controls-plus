@@ -70,7 +70,8 @@ main,
 /* Hint right under a header gets breathing room from the divider. */
 .card-header + .hint,
 .card-header + fieldset > .hint:first-child { margin: 10px 0 8px; }
-.card.disabled .card-header > :not(.switch) { opacity: 0.5; }
+.card.disabled .card-header > :not(.switch, .setting-name),
+.card.disabled .card-header h2 { opacity: 0.5; }
 
 .card-header + .row,
 .card-header + p + .row,
@@ -290,3 +291,15 @@ textarea.code {
   font-size: 13px;
   resize: vertical;
 }
+
+/*
+ * Reset button after a setting's name, only while it differs from its default
+ * (shared/ui/reset-markers.ts): the hotkey page's reset icon, sized to the text.
+ */
+.setting-name { display: inline-flex; align-items: center; gap: 4px; }
+.card-header > .setting-name { flex: 1; min-width: 0; }
+.card-header > .setting-name > h2 { flex: none; }
+.reset-setting { flex: none; width: 20px; height: 20px; cursor: pointer; }
+.reset-setting svg { width: 14px; height: 14px; }
+.reset-setting[hidden] { display: none; }
+fieldset:disabled .reset-setting { pointer-events: none; }

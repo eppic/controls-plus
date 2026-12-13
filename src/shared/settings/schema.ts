@@ -376,6 +376,21 @@ export function normalizeSettings(raw: unknown): Settings {
   return s;
 }
 
+/** Whether the setting at `path` has its default value; lists count as equal in any order. */
+export function isDefaultSetting(s: Settings, path: string): boolean {
+  const value = getPath(s, path);
+  const def = getPath(DEFAULT_SETTINGS, path);
+  if (Array.isArray(value) && Array.isArray(def)) {
+    return value.length === def.length && def.every((v) => value.includes(v));
+  }
+  return value === def;
+}
+
+/** Puts the setting at `path` back to its default value. */
+export function resetSetting(s: Settings, path: string): void {
+  setPath(s, path, structuredClone(getPath(DEFAULT_SETTINGS, path)));
+}
+
 /** Reads a dotted path like `speed.step`. */
 export function getPath(obj: unknown, path: string): unknown {
   return path.split('.').reduce<unknown>((o, k) => (isPlainObject(o) ? o[k] : undefined), obj);

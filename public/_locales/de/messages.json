@@ -170,6 +170,15 @@
   "hotkeyReset": {
     "message": "Auf Standard zurücksetzen ($1)"
   },
+  "settingReset": {
+    "message": "Auf Standard zurücksetzen ($1)"
+  },
+  "settingOn": {
+    "message": "An"
+  },
+  "settingOff": {
+    "message": "Aus"
+  },
   "hotkeyTakenFrom": {
     "message": "Von „$1“ übernommen, das jetzt keine Taste hat"
   },

@@ -170,6 +170,15 @@
   "hotkeyReset": {
     "message": "Reset to default ($1)"
   },
+  "settingReset": {
+    "message": "Reset to default ($1)"
+  },
+  "settingOn": {
+    "message": "On"
+  },
+  "settingOff": {
+    "message": "Off"
+  },
   "hotkeyTakenFrom": {
     "message": "Taken from “$1”, which now has no key"
   },
