@@ -1,15 +1,19 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'wxt';
 
 // Profile with uBlock Origin (skipped with NO_UBLOCK=1) and I still don't care about cookies,
 // prepared by scripts/addons.mjs.
 const devProfile = '.cache/dev-profile';
 const useDevProfile = fs.existsSync(devProfile);
+/** Name of this worktree (a worktree's .git is a file), shown as the settings page's title while developing. */
+const worktree = fs.statSync('.git', { throwIfNoEntry: false })?.isFile() ? path.basename(process.cwd()) : '';
 
 export default defineConfig({
   srcDir: 'src',
   imports: false,
-  vite: () => ({
+  vite: (env) => ({
+    define: { 'import.meta.env.WXT_WORKTREE': JSON.stringify(env.command === 'serve' ? worktree : '') },
     // Only scan our own pages; local folders are not part of the build.
     optimizeDeps: { entries: ['src/**/*.html'] },
     server: { watch: { ignored: ['**/web-ext-artifacts/**', '**/.cache/**'] } },

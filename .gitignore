@@ -6,5 +6,5 @@ web-ext.config.ts
 web-ext-artifacts/
 .amo-upload-uuid
 .env*
-.cache/
+.cache
 .claude/

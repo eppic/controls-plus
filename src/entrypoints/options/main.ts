@@ -64,7 +64,8 @@ for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-q
 /** Texts that are not rendered from the settings; again on a change of language. */
 const localizePage = () => {
   localizeDocument();
-  document.title = `${t('extName')} – ${t('settingsTitle')}`;
+  // While developing in a worktree: its name, to tell the dev browsers apart (scripts/start.mjs).
+  document.title = import.meta.env.WXT_WORKTREE || `${t('extName')} – ${t('settingsTitle')}`;
   document.getElementById('page-version')!.textContent = t('versionLabel', browser.runtime.getManifest().version);
   for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-number-options]')) {
     const { format } = NUMBER_OPTIONS[select.dataset.numberOptions!]!;
