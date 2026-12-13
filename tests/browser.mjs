@@ -539,6 +539,14 @@ try {
     await sleep(500);
   };
   const hotkey = (key, mods = {}) => ({ key, ctrl: false, alt: false, shift: false, meta: false, ...mods });
+  /** ↑ and ↓ back on YouTube's volume shortcuts (by default they are ours). */
+  const youtubeArrows = () =>
+    changeSettings((s, k) => (s.hotkeys = { keys: k }), {
+      'youtube.up': hotkey('ArrowUp'),
+      'youtube.down': hotkey('ArrowDown'),
+      'volume.increase': null,
+      'volume.decrease': null,
+    });
   const video = (fn, p = page) => p.evaluate(`(${fn})(document.querySelector('#movie_player video'))`);
   const paused = () => video((v) => v.paused);
   const play = () => video((v) => v.play().catch(() => {}));
@@ -984,6 +992,7 @@ try {
   });
 
   await step('toast: the centered message looks like YouTube\'s own for the arrow keys, which replaces it', async () => {
+    await youtubeArrows();
     await play();
     const look = (sel) =>
       page.evaluate((x) => {
@@ -1004,6 +1013,7 @@ try {
     t = await toastState();
     assert.ok(!t.visible, 'YouTube\'s message replaces ours');
     await blur();
+    await resetSettings();
   });
 
   await step('toast: wheel over the button at the button, Ctrl + wheel on the video centered, also after moving the mouse', async () => {
@@ -1363,6 +1373,36 @@ try {
     await resetSettings();
   });
 
+  await step('volume hotkeys: ↑ and ↓ by default, like YouTube only in the player (the page scrolls elsewhere); YouTube has them while volume is off', async () => {
+    await resetSettings();
+    await setYtVolume(50);
+    const focusPlayer = () => page.evaluate(() => document.querySelector('#movie_player').focus());
+    await focusPlayer();
+    await press('ArrowUp');
+    assert.equal(await volume(), 55);
+    assert.equal((await toastState()).text, '55%', 'our message');
+    await press('ArrowDown');
+    await press('ArrowDown');
+    assert.equal(await volume(), 45);
+
+    await blur();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await press('ArrowDown');
+    await sleep(300);
+    assert.equal(await volume(), 45, 'outside the player nothing changes');
+    assert.ok((await page.evaluate(() => window.scrollY)) > 0, 'the page scrolled');
+    await page.evaluate(() => window.scrollTo(0, 0));
+
+    await changeSettings((s) => {
+      s.volume = { enabled: false };
+    });
+    await focusPlayer();
+    await press('ArrowUp');
+    assert.equal(await volume(), 50, 'YouTube\'s ↑');
+    await blur();
+    await resetSettings();
+  });
+
   await step('volume: a change survives a reload', async () => {
     await setYtVolume(40);
     await wheelSteps(VOLUME_AREA, -2);
@@ -1430,6 +1470,7 @@ try {
     await sleep(600);
     await volumeShot('volume-boost-hover');
     // YouTube's own arrow key lowers its volume: the boost is gone.
+    await youtubeArrows();
     await page.evaluate(() => document.querySelector('#movie_player').focus());
     await page.keyboard.press('ArrowDown');
     await sleep(300);
@@ -1912,13 +1953,20 @@ try {
       custom: !!document.querySelector('#hotkeys-custom, #hotkey-add'),
       ours: [...document.querySelectorAll('#hotkeys-controls-plus .hotkey-key')].map((k) => k.textContent),
       youtube: document.querySelectorAll('#hotkeys-youtube .hotkey-row').length,
+      youtubeArrows: ['up', 'down'].map((d) => document.querySelector(`[data-hotkey-id="youtube.${d}"] .hotkey-key`).textContent),
+      replaceHints: ['volume.increase', 'volume.decrease', 'youtube.up', 'youtube.down'].map((id) => document.querySelector(`[data-hotkey-id="${id}"] .hotkey-hint`)?.textContent),
       power: document.querySelectorAll('.hotkey-row .power').length,
       clear: document.querySelectorAll('.hotkey-row .clear').length,
       keys: [...document.querySelectorAll('.hotkey-key')].filter((k) => !k.classList.contains('unset')).length,
       resetVisible: [...document.querySelectorAll('.hotkey-row .reset')].filter((b) => getComputedStyle(b).visibility !== 'hidden').length,
     }));
     assert.equal(info.custom, false, 'no "Your hotkeys" section');
-    assert.deepEqual(info.ours, ['D', 'S', 'R', ...Array(8).fill('No key')]);
+    assert.deepEqual(info.ours, ['D', 'S', 'R', 'No key', '↑', '↓', ...Array(5).fill('No key')]);
+    assert.deepEqual(info.youtubeArrows, ['No key', 'No key'], 'YouTube\'s ↑ and ↓ are ours');
+    assert.deepEqual(info.replaceHints, [
+      ...Array(2).fill('Replaces the YouTube hotkey, same functionality.'),
+      ...Array(2).fill('Replaced by Controls Plus.'),
+    ]);
     assert.ok(info.youtube > 30, 'each digit has its own row');
     assert.equal(info.power, 0);
     assert.equal(info.clear, info.keys, '× on every key');
@@ -2476,6 +2524,11 @@ try {
     await p.keyboard.press('d');
     await sleep(300);
     assert.equal(await frameRate(f), 1.2, 'hotkey D');
+    const before = await f.evaluate(() => Math.round(document.querySelector('.html5-video-player video').volume * 100));
+    await p.keyboard.press('ArrowDown');
+    await sleep(300);
+    const toasts = await f.evaluate(() => [...document.querySelectorAll('.yontrols-toast')].filter((t) => !t.hidden).map((t) => t.querySelector('.yontrols-toast-text').textContent));
+    assert.ok(toasts.includes(`${before - 5}%`), `our ↓, also with the focus outside the player element (${toasts})`);
     await p.screenshot({ path: path.join(SHOTS, 'embed.png') });
     await p.close();
     await page.bringToFront();
@@ -2820,6 +2873,20 @@ try {
       await p.keyboard.press('r');
       await sleep(200);
       assert.equal(await r(), 1, 'hotkey R');
+      if (name === 'shorts') {
+        // ↑ and ↓ switch shorts there: our volume keys leave them to YouTube, also in the player.
+        for (const inPlayer of [false, true]) {
+          await p.evaluate((focusPlayer) => {
+            document.activeElement?.blur();
+            if (focusPlayer) [...document.querySelectorAll('.html5-video-player')].find((x) => x.getClientRects().length).focus();
+            window.__arrow = null;
+            document.addEventListener('keydown', (e) => (window.__arrow ??= { key: e.key, prevented: e.defaultPrevented }), { capture: true, once: true });
+          }, inPlayer);
+          await p.keyboard.press('ArrowDown');
+          await sleep(200);
+          assert.deepEqual(await p.evaluate(() => window.__arrow), { key: 'ArrowDown', prevented: false }, `↓ reaches YouTube (in the player: ${inPlayer})`);
+        }
+      }
     } finally {
       await p.close();
       await page.bringToFront();

@@ -1,6 +1,6 @@
 import type { Hotkey } from '../settings/schema';
 import { isTypingTarget } from '../dom';
-import { eventMatches } from './hotkey';
+import { eventMatches, isPlayerOnlyKey } from './hotkey';
 import type { KeyPress } from './youtube-shortcuts';
 
 export type ActionHandler = (e: KeyboardEvent) => void;
@@ -52,6 +52,8 @@ export class HotkeyDispatcher {
     private isActive: () => boolean,
     /** Keys YouTube must not see. */
     private getBlocked: () => Hotkey[] = () => [],
+    /** The key press is where YouTube takes the arrow keys, Home and End (see `isPlayerOnlyKey`). */
+    private inPlayer: (e: KeyboardEvent) => boolean = () => true,
   ) {}
 
   register(action: string, handler: ActionHandler): () => void {
@@ -71,13 +73,18 @@ export class HotkeyDispatcher {
     window.addEventListener('keydown', (e) => this.onKeydown(e), { capture: true, signal });
   }
 
+  /** Arrow keys, Home and End only count where YouTube takes them; elsewhere they stay the page's. */
+  private matches(h: Hotkey, e: KeyboardEvent): boolean {
+    return eventMatches(h, e) && (!isPlayerOnlyKey(h) || this.inPlayer(e));
+  }
+
   /** Returns true if the event was handled or blocked. */
   onKeydown(e: KeyboardEvent): boolean {
     if (e.defaultPrevented || e.isComposing || isSentToYouTube(e) || isTypingTarget(e)) return false;
     if (this.isActive()) {
       for (const binding of this.getBindings()) {
         const handler = this.handlers.get(binding.action);
-        if (handler && eventMatches(binding.hotkey, e)) {
+        if (handler && this.matches(binding.hotkey, e)) {
           e.preventDefault();
           e.stopImmediatePropagation();
           handler(e);
@@ -85,7 +92,7 @@ export class HotkeyDispatcher {
         }
       }
     }
-    if (this.getBlocked().some((h) => eventMatches(h, e))) {
+    if (this.getBlocked().some((h) => this.matches(h, e))) {
       // Only YouTube is kept out: the browser's own handling (e.g. scrolling) stays.
       e.stopImmediatePropagation();
       return true;

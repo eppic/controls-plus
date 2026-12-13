@@ -47,12 +47,14 @@ describe('sameHotkey / formatHotkey', () => {
 });
 
 describe('hotkey list', () => {
-  it('Controls Plus has D, S and R for speed, every other action starts without a key', () => {
+  it('Controls Plus has D, S and R for speed and the arrow keys for volume, every other action starts without a key', () => {
     const ours = HOTKEY_DEFS.filter((d) => d.source === 'controlsPlus');
     expect(ours.filter((d) => d.defaultHotkey).map((d) => [d.id, d.defaultHotkey!.key])).toEqual([
       ['speed.increase', 'd'],
       ['speed.decrease', 's'],
       ['speed.toggle', 'r'],
+      ['volume.increase', 'ArrowUp'],
+      ['volume.decrease', 'ArrowDown'],
     ]);
     expect(ours.map((d) => d.id)).toContain('volume.mono');
   });
@@ -62,6 +64,11 @@ describe('hotkey list', () => {
     const keys = YOUTUBE_SHORTCUTS.map((y) => formatHotkey(y.hotkey));
     expect(new Set(keys).size).toBe(keys.length);
     expect(YOUTUBE_SHORTCUTS.find((y) => y.id === 'youtube.5')).toMatchObject({ labelKey: 'ytSeekTo', labelArgs: ['50'], press: { key: '5', keyCode: 53 } });
+  });
+  it("YouTube's volume shortcuts have no key by default, but know YouTube's own", () => {
+    const up = HOTKEY_DEFS.find((d) => d.id === 'youtube.up')!;
+    expect(up).toMatchObject({ defaultHotkey: null, youtubeHotkey: h('ArrowUp') });
+    expect(HOTKEY_DEFS.find((d) => d.id === 'youtube.left')).toMatchObject({ defaultHotkey: h('ArrowLeft'), youtubeHotkey: h('ArrowLeft') });
   });
   it('no key is used twice by default; nothing is changed', () => {
     const keys = HOTKEY_DEFS.flatMap((d) => (d.defaultHotkey ? [formatHotkey(d.defaultHotkey)] : []));
@@ -125,23 +132,63 @@ describe('keys in effect', () => {
     expect(activeBindings(s)).toEqual([
       { action: 'speed.increase', hotkey: h('d') },
       { action: 'speed.toggle', hotkey: h('r') },
+      { action: 'volume.increase', hotkey: h('ArrowUp') },
+      { action: 'volume.decrease', hotkey: h('ArrowDown') },
       { action: 'volume.toggle', hotkey: h('v') },
       { action: 'youtube.j', hotkey: h('q') },
     ]);
   });
   it("YouTube's own keys of moved or removed shortcuts are kept from YouTube", () => {
-    expect(blockedKeys(settings({ 'youtube.j': h('q'), 'youtube.5': null, 'speed.increase': null }))).toEqual([plainKey('j'), plainKey('5')]);
-    expect(blockedKeys(settings())).toEqual([]);
+    expect(blockedKeys(settings({ 'youtube.j': h('q'), 'youtube.5': null, 'speed.increase': null }))).toEqual([
+      plainKey('j'),
+      plainKey('ArrowUp'),
+      plainKey('ArrowDown'),
+      plainKey('5'),
+    ]);
+    expect(blockedKeys(settings())).toEqual([plainKey('ArrowUp'), plainKey('ArrowDown')]);
+  });
+  it('our volume actions have the arrow keys by default; YouTube gets them back while volume is off', () => {
+    expect(entry(settings(), 'youtube.up')).toMatchObject({ hotkey: null, changed: false, onYouTubeKey: false, replacedByOurs: true });
+    expect(entry(settings(), 'volume.increase')).toMatchObject({ replacesYouTube: true });
+    expect(entry(settings(), 'volume.toggle').replacesYouTube).toBeUndefined();
+    expect(entry(settings(), 'youtube.k').replacedByOurs).toBeUndefined();
+    const off = settings({}, (x) => (x.volume.enabled = false));
+    expect(entry(off, 'youtube.up')).toMatchObject({ hotkey: h('ArrowUp'), onYouTubeKey: true });
+    expect(entry(off, 'youtube.up').replacedByOurs).toBeUndefined();
+    expect(entry(off, 'volume.increase').replacesYouTube).toBeUndefined();
+    expect(activeBindings(off).map((b) => b.action)).toEqual(['speed.increase', 'speed.decrease', 'speed.toggle']);
+    expect(blockedKeys(off)).toEqual([]);
+  });
+  it('a volume arrow key the user chose stays with volume while it is off; YouTube keeps a shortcut the user changed', () => {
+    const keys: Keymap = {};
+    assignHotkey(keys, 'volume.mono', h('ArrowUp'));
+    expect(keys).toEqual({ 'volume.mono': h('ArrowUp'), 'volume.increase': null });
+    const off = settings(keys, (x) => (x.volume.enabled = false));
+    expect(entry(off, 'youtube.up').hotkey).toBeNull();
+    expect(entry(off, 'youtube.up').replacedByOurs).toBeUndefined(); // ↑ was put elsewhere: no longer by default
+    expect(blockedKeys(off)).toContainEqual(plainKey('ArrowUp'));
+    expect(blockedKeys(off)).not.toContainEqual(plainKey('ArrowDown'));
+  });
+  it("putting YouTube's shortcut on its own arrow key takes it from volume and leaves it to YouTube", () => {
+    const keys: Keymap = {};
+    expect(assignHotkey(keys, 'youtube.down', h('ArrowDown'))).toEqual(['volume.decrease']);
+    expect(keys).toEqual({ 'youtube.down': h('ArrowDown'), 'volume.decrease': null });
+    const s = settings(keys);
+    expect(entry(s, 'youtube.down')).toMatchObject({ hotkey: h('ArrowDown'), onYouTubeKey: true });
+    expect(activeBindings(s).map((b) => b.action)).not.toContain('youtube.down');
+    expect(blockedKeys(s)).toEqual([plainKey('ArrowUp')]);
+    expect(resetHotkey(keys, 'youtube.down')).toEqual([]);
+    expect(keys).toEqual({ 'volume.decrease': null });
   });
   it('entries tell the key, what is changed, and a switched-off feature', () => {
     const s = settings({ 'speed.default': h('k'), 'youtube.k': null }, (x) => (x.speed.enabled = false));
-    expect(entry(s, 'speed.default')).toMatchObject({ hotkey: h('k'), changed: true, atDefault: false, featureOff: { id: 'speed' } });
-    expect(entry(s, 'youtube.k')).toMatchObject({ hotkey: null, changed: true, atDefault: false, featureOff: undefined });
-    expect(entry(s, 'youtube.j')).toMatchObject({ hotkey: h('j'), changed: false, atDefault: true });
-    expect(entry(s, 'volume.mono')).toMatchObject({ hotkey: null, changed: false, atDefault: false });
+    expect(entry(s, 'speed.default')).toMatchObject({ hotkey: h('k'), changed: true, onYouTubeKey: false, featureOff: { id: 'speed' } });
+    expect(entry(s, 'youtube.k')).toMatchObject({ hotkey: null, changed: true, onYouTubeKey: false, featureOff: undefined });
+    expect(entry(s, 'youtube.j')).toMatchObject({ hotkey: h('j'), changed: false, onYouTubeKey: true });
+    expect(entry(s, 'volume.mono')).toMatchObject({ hotkey: null, changed: false, onYouTubeKey: false });
     // The feature is off: its key does nothing, but K still belongs to it, not to YouTube.
-    expect(activeBindings(s).map((b) => b.action)).toEqual([]);
-    expect(blockedKeys(s)).toEqual([plainKey('k')]);
+    expect(activeBindings(s).map((b) => b.action)).toEqual(['volume.increase', 'volume.decrease']);
+    expect(blockedKeys(s)).toEqual([plainKey('k'), plainKey('ArrowUp'), plainKey('ArrowDown')]);
   });
   it("a YouTube key taken by an action goes to that action, not to YouTube", () => {
     const keys: Keymap = {};
@@ -149,7 +196,7 @@ describe('keys in effect', () => {
     const s = settings(keys);
     expect(activeBindings(s)).toContainEqual({ action: 'volume.mono', hotkey: h('f') });
     expect(activeBindings(s).map((b) => b.action)).not.toContain('youtube.f');
-    expect(blockedKeys(s)).toEqual([plainKey('f')]);
+    expect(blockedKeys(s)).toEqual([plainKey('ArrowUp'), plainKey('ArrowDown'), plainKey('f')]);
   });
 });
 
@@ -231,6 +278,29 @@ describe('HotkeyDispatcher', () => {
     expect(ran).toBe(0);
     expect(isSentToYouTube(kev('k'))).toBe(false);
     player.remove();
+  });
+  it('an action or block on an arrow key, Home or End only applies where YouTube takes that key; elsewhere the page keeps it', () => {
+    let ran = 0;
+    let inPlayer = false;
+    const d = new HotkeyDispatcher(
+      () => [{ action: 'test', hotkey: h('ArrowUp') }, { action: 'test', hotkey: h('End') }, ...bindings],
+      () => true,
+      () => [h('ArrowUp')],
+      () => inPlayer,
+    );
+    d.register('test', () => ran++);
+    const outside = kev('ArrowUp');
+    expect(d.onKeydown(outside)).toBe(false); // neither run nor blocked
+    expect(outside.defaultPrevented).toBe(false);
+    expect(d.onKeydown(kev('End'))).toBe(false);
+    expect(d.onKeydown(kev('d'))).toBe(true);
+    expect(ran).toBe(1);
+    inPlayer = true;
+    const inside = kev('ArrowUp');
+    expect(d.onKeydown(inside)).toBe(true);
+    expect(d.onKeydown(kev('End'))).toBe(true);
+    expect(inside.defaultPrevented).toBe(true);
+    expect(ran).toBe(3);
   });
   it('an action on a blocked key still runs', () => {
     let ran = 0;

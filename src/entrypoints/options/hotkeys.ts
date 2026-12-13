@@ -94,14 +94,18 @@ export function setupHotkeys(state: SettingsState): void {
   const noteAbout = (other: HotkeyDef, key: string) =>
     note(t(other.source === 'youtube' ? `${key}YouTube` : key, label(other)), () => jumpTo(other.id));
 
-  /** Notices about keys taken from others, and a switched-off feature. */
-  const notes = (entry: HotkeyEntry): HTMLElement[] => {
-    const out: HTMLElement[] = [];
-    if (takeover?.id === entry.id) {
-      for (const id of takeover.from) out.push(noteAbout(HOTKEY_DEFS.find((d) => d.id === id)!, 'hotkeyTakenFrom'));
-    }
-    if (entry.featureOff) out.push(el('p', { className: 'hint hotkey-hint', text: t('hotkeyFeatureOff', t(entry.featureOff.labelKey)) }));
-    return out;
+  /** Notices below the row about keys taken from others; they jump to them. */
+  const notes = (entry: HotkeyEntry): HTMLElement[] =>
+    takeover?.id === entry.id ? takeover.from.map((id) => noteAbout(HOTKEY_DEFS.find((d) => d.id === id)!, 'hotkeyTakenFrom')) : [];
+
+  /** Hints right of the name: a switched-off feature, a YouTube shortcut replaced by our action. */
+  const hints = (entry: HotkeyEntry): HTMLElement[] => {
+    const texts = [
+      entry.featureOff && t('hotkeyFeatureOff', t(entry.featureOff.labelKey)),
+      entry.replacesYouTube && t('hotkeyReplacesYouTube'),
+      entry.replacedByOurs && t('hotkeyReplacedByOurs'),
+    ];
+    return texts.filter((text): text is string => !!text).map((text) => el('span', { className: 'hint hotkey-hint', text }));
   };
 
   const row = (entry: HotkeyEntry) => {
@@ -127,7 +131,8 @@ export function setupHotkeys(state: SettingsState): void {
     reset.disabled = !entry.changed;
     reset.addEventListener('click', () => change(entry.id, (keys) => resetHotkey(keys, entry.id)));
 
-    const r = el('div', { className: 'hotkey-row', dataset: { hotkeyId: entry.id } }, field, el('span', { className: 'hotkey-label', text: name }), reset, ...notes(entry));
+    const text = el('span', 'hotkey-text', el('span', { className: 'hotkey-label', text: name }), ...hints(entry));
+    const r = el('div', { className: 'hotkey-row', dataset: { hotkeyId: entry.id } }, field, text, reset, ...notes(entry));
     r.classList.toggle('off', !!entry.featureOff);
     return r;
   };

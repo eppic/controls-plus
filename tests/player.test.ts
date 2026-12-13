@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { controlsOf, currentPlaylistId, currentVideoKey, playerForInput } from '@/shared/player/player';
+import { controlsOf, currentPlaylistId, currentVideoKey, isPlayerKeyPress, playerForInput } from '@/shared/player/player';
 
 const loc = (url: string) => {
   const u = new URL(url);
@@ -40,5 +40,33 @@ describe('newer embedded player: controls in an overlay next to the player', () 
     document.body.innerHTML = '<div class="html5-video-player"><div class="ytp-right-controls"></div></div>';
     const watch = document.querySelector<HTMLElement>('.html5-video-player')!;
     expect(controlsOf(watch)).toBe(watch);
+  });
+});
+
+describe('key presses YouTube takes in the player only (arrows, Home, End)', () => {
+  const pressOn = (target: Element) => {
+    let seen = false;
+    target.addEventListener('keydown', (e) => (seen = isPlayerKeyPress(e)), { once: true });
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    return seen;
+  };
+
+  it('count in the player and on the embed controls overlay, not elsewhere on the page', () => {
+    document.body.innerHTML = `
+      <div class="html5-video-player"><button id="in"></button></div>
+      <div class="ytPlayerControlsContainerHost"><button id="overlay"></button></div>
+      <div id="comments"></div>`;
+    expect(pressOn(document.querySelector('#in')!)).toBe(true);
+    expect(pressOn(document.querySelector('#overlay')!)).toBe(true);
+    expect(pressOn(document.querySelector('#comments')!)).toBe(false);
+    expect(pressOn(document.body)).toBe(false);
+  });
+  it('never count on Shorts, where ↑ and ↓ switch shorts', () => {
+    history.replaceState(null, '', '/shorts/abc');
+    document.body.innerHTML = '<div class="html5-video-player"><button id="in"></button></div>';
+    expect(pressOn(document.querySelector('#in')!)).toBe(false);
+    history.replaceState(null, '', '/embed/abc');
+    expect(pressOn(document.body)).toBe(true); // an embed is all player
+    history.replaceState(null, '', '/');
   });
 });
