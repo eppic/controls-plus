@@ -354,10 +354,10 @@
     "message": "„Pro Tab“ übersteht auch ein Neuladen des Tabs. „Global“ nimmt die zuletzt genutzte Geschwindigkeit aus irgendeinem Tab."
   },
   "inputWheelOverControls": {
-    "message": "Mausrad über dem Geschwindigkeits-Button und YouTubes Lautstärkeregler funktioniert ohne Taste"
+    "message": "Mausrad über Player-Steuerelementen funktioniert ohne Taste"
   },
   "inputWheelOverControlsHint": {
-    "message": "Aus: Dort scrollt die Seite ganz normal; mit gedrückter Taste geht es weiterhin."
+    "message": "Gilt für Steuerelemente, die auf das Mausrad reagieren, etwa den Geschwindigkeits-Button und den Lautstärkeregler. Aus: Dort scrollt die Seite ganz normal; mit gedrückter Taste geht es weiterhin."
   },
   "playerCustomHideDelay": {
     "message": "Eigene Verzögerung zum Ausblenden der Player-Steuerung"

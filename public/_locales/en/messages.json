@@ -354,10 +354,10 @@
     "message": "Per tab also survives reloading the tab. Globally uses the last speed from any tab."
   },
   "inputWheelOverControls": {
-    "message": "The wheel over the speed button and YouTube's volume control works without a modifier"
+    "message": "Mouse wheel over player controls works without a modifier"
   },
   "inputWheelOverControlsHint": {
-    "message": "Off: the page scrolls there as usual; holding the modifier still works."
+    "message": "Applies to controls that react to the wheel, such as the speed button and the volume control. Off: the page scrolls there as usual; holding the modifier still works."
   },
   "playerCustomHideDelay": {
     "message": "Custom delay for hiding the player controls"
