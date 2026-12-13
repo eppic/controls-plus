@@ -1,4 +1,5 @@
 import { FEATURE_IMPLEMENTATIONS } from '@/features';
+import { startFillTheater, startTuckMasthead } from '@/features/fill-theater';
 import { startFullscreenScrollBlock } from '@/features/fullscreen-scroll';
 import { startShorts } from '@/features/shorts';
 import { startCompactSponsorBlock } from '@/features/sponsorblock';
@@ -71,6 +72,8 @@ export async function startContentScript(root: AbortSignal): Promise<void> {
   startShorts(root, () => settings);
   void runWhile((s) => s.input.blockFullscreenScroll, startFullscreenScrollBlock, root);
   void runWhile((s) => s.player.stableVolumeOff, startStableVolumeOff, root);
+  void runWhile((s) => s.player.fillTheater, startFillTheater, root);
+  void runWhile((s) => s.player.fillTheater && s.player.fillTheaterTuckMasthead, (signal) => startTuckMasthead(signal, settings), root);
   void runWhile((s) => s.sponsorBlock.compactButton, (signal) => startCompactSponsorBlock(signal, () => settings), root);
 
   const settingsListeners = new Set<(s: Settings) => void>();

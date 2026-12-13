@@ -156,6 +156,39 @@
 }
 
 /*
+ * Theater mode fills the window (see features/fill-theater): the player gets the window's height
+ * below YouTube's top bar, or below the strip left of it while the bar is tucked away.
+ * Only on the watch page, in theater mode and outside fullscreen.
+ */
+.controlsplus-fill-theater ytd-app[is-watch-page]:not([player-fullscreen]):has(ytd-watch-flexy[theater]:not([fullscreen])) {
+  --controlsplus-masthead-space: var(--ytd-watch-flexy-masthead-height, 56px);
+}
+.controlsplus-fill-theater ytd-app[is-watch-page]:not([player-fullscreen]) ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container {
+  height: calc(100vh - var(--controlsplus-masthead-space)) !important;
+  max-height: none !important;
+  min-height: 240px !important;
+}
+
+/* At the very top of the page, the top bar slides up and leaves its lowest quarter. Back once the
+   page is scrolled, with the mouse on it, focus in it (e.g. "/" for the search) or one of its menus
+   open; it slides away again a moment after. The page keeps its place: no jump while scrolling. */
+.controlsplus-fill-theater.controlsplus-tuck-masthead ytd-app[is-watch-page]:not([player-fullscreen]):has(ytd-watch-flexy[theater]:not([fullscreen])) {
+  --controlsplus-masthead-space: calc(var(--ytd-watch-flexy-masthead-height, 56px) / 4);
+}
+.controlsplus-fill-theater.controlsplus-tuck-masthead ytd-app[is-watch-page]:not([player-fullscreen]):has(ytd-watch-flexy[theater]:not([fullscreen])) #page-manager {
+  margin-top: var(--controlsplus-masthead-space) !important;
+}
+.controlsplus-fill-theater.controlsplus-tuck-masthead.controlsplus-page-top
+  ytd-app[is-watch-page]:not([player-fullscreen]):has(ytd-watch-flexy[theater]:not([fullscreen])):not(:has(ytd-popup-container tp-yt-iron-dropdown:not([aria-hidden="true"]) ytd-multi-page-menu-renderer))
+  #masthead-container:not(:hover):not(:focus-within) {
+  transform: translateY(-75%);
+  transition-delay: 0.25s;
+}
+.controlsplus-tuck-masthead-instant #masthead-container {
+  transition: none !important;
+}
+
+/*
  * Compact SponsorBlock button (see features/sponsorblock): ours while SponsorBlock is idle, its own
  * while a segment is recorded or submitted. Its info button (which slides out on hover) never shows.
  */

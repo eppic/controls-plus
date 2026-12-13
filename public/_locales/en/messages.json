@@ -769,5 +769,17 @@
   },
   "playerStableVolumeOffHint": {
     "message": "Switches off YouTube's “Stable Volume” whenever a video starts with it on. YouTube remembers it in this browser itself, but not in private windows or after clearing site data."
+  },
+  "playerFillTheater": {
+    "message": "Theater mode fills the window"
+  },
+  "playerFillTheaterHint": {
+    "message": "In theater mode, the video takes up the whole browser window instead of leaving room for the title and likes below it. Scroll down to see them."
+  },
+  "playerFillTheaterTuckMasthead": {
+    "message": "Tuck away the top bar"
+  },
+  "playerFillTheaterTuckMastheadHint": {
+    "message": "In this theater mode, YouTube's top bar slides up and leaves a narrow strip while the page is at the top. It comes back when you scroll down or move the mouse onto the strip."
   }
 }
