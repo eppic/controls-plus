@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { FILL_CLASS, startFillTheater, startTuckMasthead, TUCK_CLASS, TUCK_INSTANT_CLASS } from '@/features/fill-theater';
+import { FILL_CLASS, PAGE_TOP_CLASS, startFillTheater, startTuckMasthead, TUCK_CLASS, TUCK_INSTANT_CLASS } from '@/features/fill-theater';
 import { DEFAULT_SETTINGS, type Settings } from '@/shared/settings/schema';
 import { saveSettings } from '@/shared/settings/store';
 
@@ -48,6 +48,24 @@ describe('tuck away the top bar', () => {
     expect(has(TUCK_INSTANT_CLASS)).toBe(false);
     ac.abort();
     expect(has(TUCK_CLASS)).toBe(false);
+  });
+
+  it('only at the very top of the page', () => {
+    const scrollTo = (y: number) => {
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: y });
+      window.dispatchEvent(new Event('scroll'));
+    };
+    scrollTo(0);
+    startTuckMasthead(ac.signal, DEFAULT_SETTINGS);
+    expect(has(PAGE_TOP_CLASS)).toBe(true);
+    scrollTo(1);
+    expect(has(PAGE_TOP_CLASS)).toBe(false);
+    scrollTo(0);
+    expect(has(PAGE_TOP_CLASS)).toBe(true);
+    ac.abort();
+    expect(has(PAGE_TOP_CLASS)).toBe(false);
+    scrollTo(0);
+    expect(has(PAGE_TOP_CLASS)).toBe(false);
   });
 
   it('jumps instead of sliding with reduced motion, also when the setting changes later', async () => {

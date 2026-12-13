@@ -780,6 +780,6 @@
     "message": "Obere Leiste einklappen"
   },
   "playerFillTheaterTuckMastheadHint": {
-    "message": "In diesem Kinomodus gleitet YouTubes obere Leiste nach oben und lässt einen schmalen Streifen stehen. Mit der Maus darauf kommt die Leiste zurück."
+    "message": "In diesem Kinomodus gleitet YouTubes obere Leiste nach oben und lässt einen schmalen Streifen stehen, solange die Seite ganz oben ist. Beim Runterscrollen oder mit der Maus auf dem Streifen kommt sie zurück."
   }
 }

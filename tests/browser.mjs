@@ -1306,7 +1306,7 @@ try {
     await page.waitForFunction(() => !document.fullscreenElement, { timeout: 5000 });
   });
 
-  await step('theater mode fills the window: on by default; the top bar slides up to a strip and back on hover, focus or its open menu; both can be switched off; only on the watch page', async () => {
+  await step('theater mode fills the window: on by default; at the top of the page the top bar slides up to a strip, back when scrolled, on hover, focus or its open menu; both can be switched off; only on the watch page', async () => {
     await resetSettings();
     await page.mouse.move(700, 400);
     /** Tops and heights of the player's container and the top bar, the window's height, whether the title is out of view. */
@@ -1350,6 +1350,16 @@ try {
       await shot('fill-theater-hover');
       await page.mouse.move(700, 400);
       await barAt(-42, 'top bar away again after leaving it');
+
+      // Scrolled down, the bar is back; the page doesn't jump. At the top again, it slides away.
+      await page.evaluate(() => window.scrollTo(0, 5));
+      await barAt(0, 'top bar back when scrolled a bit');
+      assert.equal((await layout()).player.top, 9, 'page keeps its place');
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await sleep(300);
+      assert.equal((await layout()).bar, 0, 'top bar stays further down');
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await barAt(-42, 'top bar away again at the top');
 
       await blur();
       await page.keyboard.press('/');

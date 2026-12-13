@@ -780,6 +780,6 @@
     "message": "Tuck away the top bar"
   },
   "playerFillTheaterTuckMastheadHint": {
-    "message": "In this theater mode, YouTube's top bar slides up and leaves a narrow strip. Move the mouse onto it to bring the bar back."
+    "message": "In this theater mode, YouTube's top bar slides up and leaves a narrow strip while the page is at the top. It comes back when you scroll down or move the mouse onto the strip."
   }
 }

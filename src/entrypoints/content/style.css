@@ -169,15 +169,16 @@
   min-height: 240px !important;
 }
 
-/* The top bar slides up and leaves its lowest quarter. Back with the mouse on it, focus in it (e.g.
-   "/" for the search) or one of its menus open; it slides away again a moment after. */
+/* At the very top of the page, the top bar slides up and leaves its lowest quarter. Back once the
+   page is scrolled, with the mouse on it, focus in it (e.g. "/" for the search) or one of its menus
+   open; it slides away again a moment after. The page keeps its place: no jump while scrolling. */
 .controlsplus-fill-theater.controlsplus-tuck-masthead ytd-app[is-watch-page]:not([player-fullscreen]):has(ytd-watch-flexy[theater]:not([fullscreen])) {
   --controlsplus-masthead-space: calc(var(--ytd-watch-flexy-masthead-height, 56px) / 4);
 }
 .controlsplus-fill-theater.controlsplus-tuck-masthead ytd-app[is-watch-page]:not([player-fullscreen]):has(ytd-watch-flexy[theater]:not([fullscreen])) #page-manager {
   margin-top: var(--controlsplus-masthead-space) !important;
 }
-.controlsplus-fill-theater.controlsplus-tuck-masthead
+.controlsplus-fill-theater.controlsplus-tuck-masthead.controlsplus-page-top
   ytd-app[is-watch-page]:not([player-fullscreen]):has(ytd-watch-flexy[theater]:not([fullscreen])):not(:has(ytd-popup-container tp-yt-iron-dropdown:not([aria-hidden="true"]) ytd-multi-page-menu-renderer))
   #masthead-container:not(:hover):not(:focus-within) {
   transform: translateY(-75%);
