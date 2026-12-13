@@ -1,13 +1,13 @@
 import { browser } from 'wxt/browser';
 import { DEFAULT_SETTINGS, normalizeSettings, type Settings } from './schema';
 
-const STORAGE_KEY = 'yontrols.settings';
-const EXPORT_FORMAT = 'yontrols-settings';
+const STORAGE_KEY = 'controlsplus.settings';
+const EXPORT_FORMAT = 'controlsplus-settings';
 /**
  * The user's own CSS has no size limit, so it lives in local storage: sync storage allows
  * only 8 KB per item and 100 KB in all. It is not synced, but export and import include it.
  */
-const CSS_KEY = 'yontrols.settings.css';
+const CSS_KEY = 'controlsplus.settings.css';
 
 function fromStorage(raw: unknown, css: unknown): Settings {
   if (typeof raw !== 'object' || raw === null) return normalizeSettings({ theme: { css } });

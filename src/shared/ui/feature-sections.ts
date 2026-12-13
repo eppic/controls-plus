@@ -4,7 +4,7 @@ import { t } from '../i18n';
 
 /** Random needle angle so the speed gauge (and similar icons) look alive. */
 const randomNeedle = (icon: Element) =>
-  (icon as HTMLElement).style.setProperty('--yontrols-needle-angle', `${Math.round(Math.random() * 170 - 85)}deg`);
+  (icon as HTMLElement).style.setProperty('--controlsplus-needle-angle', `${Math.round(Math.random() * 170 - 85)}deg`);
 
 /** The feature's icon as an element, e.g. for lists of features. */
 export function featureIcon(featureId: string): HTMLElement {

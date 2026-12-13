@@ -63,7 +63,7 @@ class VolumeController {
   private lastUserInput = -Infinity;
   /** Effects the browser did not allow yet (no user interaction); retried on the next one. */
   private pending: { player: HTMLElement; boosted: number; mono: boolean } | null = null;
-  private readonly memory = new ValueMemory('yontrols.volume', 'yontrols.volume.global', numberIn(0, MAX_STORED_VOLUME));
+  private readonly memory = new ValueMemory('controlsplus.volume', 'controlsplus.volume.global', numberIn(0, MAX_STORED_VOLUME));
   /** False until the remembered global volume is loaded. */
   private ready = false;
 

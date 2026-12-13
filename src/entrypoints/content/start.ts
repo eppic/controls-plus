@@ -21,7 +21,7 @@ import type { Settings } from '@/shared/settings/schema';
 import { loadSettings, watchSettings } from '@/shared/settings/store';
 
 /** "Controls Plus Settings" in the player's right-click menu. */
-export const SETTINGS_MENU_ITEM = 'yontrols-settings-menuitem';
+export const SETTINGS_MENU_ITEM = 'controlsplus-settings-menuitem';
 
 /**
  * Everything the content script does, on YouTube itself and in embedded players (see

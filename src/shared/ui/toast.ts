@@ -16,11 +16,11 @@ export interface ToastOptions {
   anchorText?: string;
 }
 
-const TOAST_CLASS = 'yontrols-toast';
+const TOAST_CLASS = 'controlsplus-toast';
 /** Tooltip above a control: YouTube's tooltip classes. */
-const TOOLTIP_CLASS = 'yontrols-toast--tooltip';
+const TOOLTIP_CLASS = 'controlsplus-toast--tooltip';
 /** Message centered near the top: YouTube's classes for its own messages (e.g. "60%" for the arrow keys). */
-const CENTER_CLASS = 'yontrols-toast--center';
+const CENTER_CLASS = 'controlsplus-toast--center';
 /** Distance between the button and the tooltip, as in YouTube's own player. */
 const ANCHOR_GAP = 22;
 const timers = new WeakMap<HTMLElement, number>();
@@ -48,7 +48,7 @@ const tooltipFor = (player: HTMLElement) =>
         el(
           'div',
           'ytp-tooltip-bottom-text',
-          el('span', 'ytp-tooltip-text yontrols-toast-text'),
+          el('span', 'ytp-tooltip-text controlsplus-toast-text'),
           el('div', 'ytp-tooltip-keyboard-shortcut'),
         ),
       ),
@@ -60,7 +60,7 @@ function centerFor(player: HTMLElement): HTMLElement {
   if (existing) return existing;
   const root = create(
     player,
-    el('div', `ytp-bezel-text-wrapper ${TOAST_CLASS} ${CENTER_CLASS}`, el('div', 'ytp-bezel-text yontrols-toast-text')),
+    el('div', `ytp-bezel-text-wrapper ${TOAST_CLASS} ${CENTER_CLASS}`, el('div', 'ytp-bezel-text controlsplus-toast-text')),
   );
   // YouTube's own message (arrow keys) replaces ours, so they never show both.
   const native = player.querySelector(`.ytp-bezel-text-wrapper:not(.${TOAST_CLASS}) .ytp-bezel-text`);
@@ -85,7 +85,7 @@ export function showToast(player: HTMLElement, text: string, ui: Settings['ui'],
   const root = atAnchor ? tooltipFor(player) : centerFor(player);
   const other = own(player, atAnchor ? CENTER_CLASS : TOOLTIP_CLASS);
   if (other) other.hidden = true;
-  root.querySelector('.yontrols-toast-text')!.textContent = atAnchor ? (options.anchorText ?? text) : text;
+  root.querySelector('.controlsplus-toast-text')!.textContent = atAnchor ? (options.anchorText ?? text) : text;
   root.hidden = false;
 
   if (atAnchor) {

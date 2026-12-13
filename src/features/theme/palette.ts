@@ -50,13 +50,13 @@ export const isDark = (colors: ThemeColors): boolean => luminance(parseColor(col
 
 /** Names of the CSS variables the remapped YouTube styles refer to. */
 export const THEME_VARS = {
-  bg: '--yontrols-theme-bg',
-  surface: '--yontrols-theme-surface',
-  text: '--yontrols-theme-text',
-  text2: '--yontrols-theme-text2',
-  link: '--yontrols-theme-link',
-  accent: '--yontrols-theme-accent',
-  accentEnd: '--yontrols-theme-accent-end',
+  bg: '--controlsplus-theme-bg',
+  surface: '--controlsplus-theme-surface',
+  text: '--controlsplus-theme-text',
+  text2: '--controlsplus-theme-text2',
+  link: '--controlsplus-theme-link',
+  accent: '--controlsplus-theme-accent',
+  accentEnd: '--controlsplus-theme-accent-end',
 } as const;
 export type ThemeVar = keyof typeof THEME_VARS;
 

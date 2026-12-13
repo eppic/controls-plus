@@ -4,7 +4,7 @@ import { loadSettings, watchSettings } from '@/shared/settings/store';
 import { resolveTheme, themeVariablesCss, type ThemeState } from './palette';
 import { accentRule, STATIC_ACCENT_RULES, STATIC_THEME_RULES, TokenCollector } from './remap';
 
-const CACHE_KEY = 'yontrols.themeCache';
+const CACHE_KEY = 'controlsplus.themeCache';
 /** Upper bound for cached rules, so rules of old YouTube versions don't pile up. */
 const CACHE_MAX_RULES = 3000;
 const SCAN_DELAY_MS = 150;
@@ -62,7 +62,7 @@ function walkRules(list: CSSRuleList, conditions: string[], visit: Visit): void 
  */
 export async function startTheme(signal: AbortSignal): Promise<void> {
   const style = document.createElement('style');
-  style.id = 'yontrols-theme';
+  style.id = 'controlsplus-theme';
 
   const tokens = new TokenCollector();
   const accentRules = new Set<string>();

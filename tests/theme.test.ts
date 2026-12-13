@@ -55,13 +55,13 @@ describe('tokenScope', () => {
 
 describe('tokenRole', () => {
   it('maps known dark/light pairs to theme colors', () => {
-    expect(tokenRole(rgb('#0f0f0f'), rgb('#fff'))).toBe('var(--yontrols-theme-bg)');
-    expect(tokenRole(rgb('#f1f1f1'), rgb('#0f0f0f'))).toBe('var(--yontrols-theme-text)');
-    expect(tokenRole(rgb('#3ea6ff'), rgb('#065fd4'))).toBe('var(--yontrols-theme-link)');
+    expect(tokenRole(rgb('#0f0f0f'), rgb('#fff'))).toBe('var(--controlsplus-theme-bg)');
+    expect(tokenRole(rgb('#f1f1f1'), rgb('#0f0f0f'))).toBe('var(--controlsplus-theme-text)');
+    expect(tokenRole(rgb('#3ea6ff'), rgb('#065fd4'))).toBe('var(--controlsplus-theme-link)');
   });
   it('turns translucent layers into tints of text or background', () => {
-    expect(tokenRole(rgb('rgba(255,255,255,0.2)'), rgb('rgba(0,0,0,0.1)'))).toContain('--yontrols-theme-text) 15%');
-    expect(tokenRole(rgb('rgba(15,15,15,0.6)'), rgb('rgba(255,255,255,0.6)'))).toContain('--yontrols-theme-bg) 60%');
+    expect(tokenRole(rgb('rgba(255,255,255,0.2)'), rgb('rgba(0,0,0,0.1)'))).toContain('--controlsplus-theme-text) 15%');
+    expect(tokenRole(rgb('rgba(15,15,15,0.6)'), rgb('rgba(255,255,255,0.6)'))).toContain('--controlsplus-theme-bg) 60%');
   });
   it('keeps colors that are the same in both modes (video overlays) or unknown', () => {
     expect(tokenRole(WHITE, WHITE)).toBeNull();
@@ -76,27 +76,27 @@ describe('TokenCollector', () => {
     c.add('[dark], html[dark]', '--tabc', '#0f0f0f');
     c.add('ytd-app', '--tother', '#0f0f0f');
     c.add('[dark]', 'color', '#0f0f0f');
-    expect(c.rules()).toEqual([':root, [dark], [light] { --tabc: var(--yontrols-theme-bg) !important; }']);
+    expect(c.rules()).toEqual([':root, [dark], [light] { --tabc: var(--controlsplus-theme-bg) !important; }']);
   });
   it('uses the base value for a mode without its own definition', () => {
     const c = new TokenCollector();
     c.add(':root', '--tx', '#aaa');
     c.add('[light]', '--tx', '#606060');
-    expect(c.rules()[0]).toContain('--tx: var(--yontrols-theme-text2)');
+    expect(c.rules()[0]).toContain('--tx: var(--controlsplus-theme-text2)');
   });
 });
 
 describe('replaceReds / accentRule', () => {
   it("replaces the progress bar's gradient", () => {
     expect(replaceReds('linear-gradient(90deg, rgb(255, 0, 51) 80%, rgb(255, 39, 145))')).toBe(
-      'linear-gradient(90deg, var(--yontrols-theme-accent) 80%, var(--yontrols-theme-accent-end))',
+      'linear-gradient(90deg, var(--controlsplus-theme-accent) 80%, var(--controlsplus-theme-accent-end))',
     );
   });
   it('replaces reds in fallbacks and keeps their alpha', () => {
     expect(replaceReds('var(--yt-sys-color-baseline--static-brand-red,#f03)')).toBe(
-      'var(--yt-sys-color-baseline--static-brand-red,var(--yontrols-theme-accent))',
+      'var(--yt-sys-color-baseline--static-brand-red,var(--controlsplus-theme-accent))',
     );
-    expect(replaceReds('rgba(225,0,45,0.9)')).toBe('color-mix(in srgb, var(--yontrols-theme-accent) 90%, transparent)');
+    expect(replaceReds('rgba(225,0,45,0.9)')).toBe('color-mix(in srgb, var(--controlsplus-theme-accent) 90%, transparent)');
   });
   it('leaves other colors alone', () => {
     expect(replaceReds('#ff2791')).toBeNull();
@@ -105,7 +105,7 @@ describe('replaceReds / accentRule', () => {
   });
   it('builds an !important override inside the same media query', () => {
     expect(accentRule('.ytp-swatch-color', 'color', '#f03', ['@media (min-width: 1px)'])).toBe(
-      '@media (min-width: 1px) { .ytp-swatch-color { color: var(--yontrols-theme-accent) !important; } }',
+      '@media (min-width: 1px) { .ytp-swatch-color { color: var(--controlsplus-theme-accent) !important; } }',
     );
   });
 });
@@ -122,12 +122,12 @@ describe('resolveTheme', () => {
     const state = resolveTheme(settings((s) => (s.theme.mode = 'accent')));
     expect(state.mode).toBe('accent');
     expect(state.accent).toBe(readableAccent('AccentColor'));
-    expect(themeVariablesCss(state)).toContain(`--yontrols-theme-accent: ${readableAccent('AccentColor')}`);
-    expect(themeVariablesCss(state)).not.toContain('--yontrols-theme-bg');
+    expect(themeVariablesCss(state)).toContain(`--controlsplus-theme-accent: ${readableAccent('AccentColor')}`);
+    expect(themeVariablesCss(state)).not.toContain('--controlsplus-theme-bg');
   });
   it('applies the selected built-in theme', () => {
     const css = themeVariablesCss(resolveTheme(settings((s) => (s.theme.mode = 'custom'))));
-    expect(css).toContain(`--yontrols-theme-bg: ${midnight.background}`);
+    expect(css).toContain(`--controlsplus-theme-bg: ${midnight.background}`);
     expect(css).toContain('color-scheme: dark');
   });
   it('applies an own theme', () => {
@@ -193,7 +193,7 @@ describe('theme settings', () => {
     await saveSettings(settings((s) => ((s.theme.mode = 'css'), (s.theme.css = css))));
     expect((await loadSettings()).theme.css).toBe(css);
     const { browser } = await import('wxt/browser');
-    const synced = (await browser.storage.sync.get('yontrols.settings'))['yontrols.settings'] as Settings;
+    const synced = (await browser.storage.sync.get('controlsplus.settings'))['controlsplus.settings'] as Settings;
     expect(synced.theme).toMatchObject({ mode: 'css', css: '' });
     expect(JSON.stringify(synced).length).toBeLessThan(8192);
   });

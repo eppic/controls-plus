@@ -8,9 +8,9 @@ import { hideToast, showToast } from '@/shared/ui/toast';
 import { SB, sponsorBlockState } from './logic';
 import shieldSvg from './shield.svg?raw';
 
-export const BUTTON_CLASS = 'yontrols-sponsorblock-button';
+export const BUTTON_CLASS = 'controlsplus-sponsorblock-button';
 /** On a player: SponsorBlock's state there (see logic.ts). content/style.css shows and hides the buttons by it. */
-export const STATE_ATTR = 'data-yontrols-sponsorblock';
+export const STATE_ATTR = 'data-controlsplus-sponsorblock';
 const RIGHT_CONTROLS = '.ytp-right-controls';
 
 /**

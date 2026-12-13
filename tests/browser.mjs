@@ -150,7 +150,7 @@ try {
   const hoverButton = async () => {
     const buttonCenter = () =>
       page.evaluate(() => {
-        const r = document.querySelector('.yontrols-speed-button').getBoundingClientRect();
+        const r = document.querySelector('.controlsplus-speed-button').getBoundingClientRect();
         return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
       });
     // Right after loading, YouTube still adds controls and the button moves: retry until the mouse is on it.
@@ -167,11 +167,11 @@ try {
       }
       await page.mouse.move(box.x, box.y);
       await sleep(300);
-      if (await page.evaluate(() => document.querySelector('.yontrols-speed-button').matches(':hover'))) return;
+      if (await page.evaluate(() => document.querySelector('.controlsplus-speed-button').matches(':hover'))) return;
     }
   };
   const clickButton = async () => {
-    await page.evaluate(() => document.querySelector('.yontrols-speed-button').click());
+    await page.evaluate(() => document.querySelector('.controlsplus-speed-button').click());
     await sleep(200);
   };
   // Extension pages: navigation never reports "load" over WebDriver BiDi, so don't wait for it.
@@ -188,14 +188,14 @@ try {
    */
   const setSettings = (mutate, arg = null) =>
     settingsTab.evaluate(`(async () => {
-      const key = 'yontrols.settings';
+      const key = 'controlsplus.settings';
       const data = (await browser.storage.sync.get(key))[key] ?? {};
       (${mutate})(data, ${JSON.stringify(arg)});
       await browser.storage.sync.set({ [key]: data });
     })()`);
   const openYouTube = async () => {
     await page.goto(VIDEO, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.yontrols-speed-button', { timeout: 30000 }).catch(async (err) => {
+    await page.waitForSelector('.controlsplus-speed-button', { timeout: 30000 }).catch(async (err) => {
       await shot('open-failed').catch(() => {});
       console.log('     DEBUG', await page.evaluate(() => JSON.stringify({ url: location.href, ad: document.querySelector('#movie_player')?.classList.contains('ad-showing'), player: !!document.querySelector('#movie_player'), controls: !!document.querySelector('.ytp-right-controls') })).catch((e) => e.message));
       throw err;
@@ -237,7 +237,7 @@ try {
 
   block('player: button, wheel, clicks, menus');
   await step('speed button appears in the player controls', async () => {
-    const inControls = await page.evaluate(() => !!document.querySelector('.ytp-right-controls .yontrols-speed-button'));
+    const inControls = await page.evaluate(() => !!document.querySelector('.ytp-right-controls .controlsplus-speed-button'));
     assert.ok(inControls);
     assert.equal(await rate(), 1);
   });
@@ -245,7 +245,7 @@ try {
   await step('hover shows a native-style tooltip "Speed: 1×" with the shortcut', async () => {
     await hoverButton();
     const tip = await page.evaluate(() => {
-      const t = document.querySelector('.yontrols-toast--tooltip');
+      const t = document.querySelector('.controlsplus-toast--tooltip');
       const bottom = t.querySelector('.ytp-tooltip-bottom-text');
       return {
         hidden: t.hidden,
@@ -262,9 +262,9 @@ try {
   });
 
   await step('wheel over the button changes speed by 0.1 per notch', async () => {
-    await wheelSteps('.yontrols-speed-button', 5);
+    await wheelSteps('.controlsplus-speed-button', 5);
     assert.equal(await rate(), 1.5);
-    await wheelSteps('.yontrols-speed-button', -2);
+    await wheelSteps('.controlsplus-speed-button', -2);
     assert.equal(await rate(), 1.3);
   });
 
@@ -291,7 +291,7 @@ try {
   });
 
   await step('icon shakes at 4× and above', async () => {
-    assert.ok(await page.evaluate(() => document.querySelector('.yontrols-speed-button').classList.contains('yontrols-shake')));
+    assert.ok(await page.evaluate(() => document.querySelector('.controlsplus-speed-button').classList.contains('controlsplus-shake')));
     await hoverButton();
     await shot('fast', { clip: { x: 600, y: 600, width: 450, height: 180 } });
   });
@@ -380,10 +380,10 @@ try {
       s.speed = { ...s.speed, step: 0.25, clickMode: 'fixed', customDefault: true, defaultSpeed: 2 };
     });
     await sleep(500);
-    await wheelSteps('.yontrols-speed-button', 1);
+    await wheelSteps('.controlsplus-speed-button', 1);
     assert.equal(await rate(), 1, 'from 0.9×, crossing 1× stops there first');
     await sleep(500); // the wait at 1×
-    await wheelSteps('.yontrols-speed-button', 1);
+    await wheelSteps('.controlsplus-speed-button', 1);
     assert.equal(await rate(), 1.25);
     await clickButton();
     assert.equal(await rate(), 2);
@@ -448,7 +448,7 @@ try {
       const r = last?.getBoundingClientRect();
       return {
         labels: items.map((i) => i.querySelector('.ytp-menuitem-label')?.textContent),
-        lastIsOurs: !!last?.classList.contains('yontrols-settings-menuitem'),
+        lastIsOurs: !!last?.classList.contains('controlsplus-settings-menuitem'),
         icon: !!last?.querySelector('.ytp-menuitem-icon svg'),
         fits: !!r && r.height > 0 && r.bottom <= m.querySelector('.ytp-panel-menu').getBoundingClientRect().bottom + 1,
       };
@@ -490,7 +490,7 @@ try {
       s.speed = { ...s.speed, onNewVideo: 'tab', clickMode: 'toggle', step: 0.1 };
     });
     await sleep(500);
-    await wheelSteps('.yontrols-speed-button', 1);
+    await wheelSteps('.controlsplus-speed-button', 1);
     const speed = await rate();
     await openYouTube();
     assert.equal(await rate(), speed);
@@ -501,7 +501,7 @@ try {
       s.speed = { ...s.speed, onNewVideo: 'global' };
     });
     await sleep(500);
-    await wheelSteps('.yontrols-speed-button', 2);
+    await wheelSteps('.controlsplus-speed-button', 2);
     const speed = await rate();
     await sleep(800); // global speed is saved debounced
     const other = await browser.newPage();
@@ -518,7 +518,7 @@ try {
       s.speed = { ...s.speed, showButton: false, wheelModifiers: ['ctrl'], step: 0.1 };
     });
     await sleep(500);
-    assert.equal(await page.evaluate(() => document.querySelector('.yontrols-speed-button')), null);
+    assert.equal(await page.evaluate(() => document.querySelector('.controlsplus-speed-button')), null);
     const before = await rate();
     await wheelSteps('#movie_player video', 2, { ctrlKey: true });
     assert.equal(await rate(), Math.round((before + 0.2) * 100) / 100);
@@ -532,7 +532,7 @@ try {
     const before = await rate();
     await wheelSteps('#movie_player video', 2, { ctrlKey: true });
     assert.equal(await rate(), before);
-    assert.equal(await page.evaluate(() => document.querySelector('.yontrols-speed-button')), null);
+    assert.equal(await page.evaluate(() => document.querySelector('.controlsplus-speed-button')), null);
   });
 
   // ---- Further player checks. Each starts from the default settings. ----
@@ -558,7 +558,7 @@ try {
   const video = (fn, p = page) => p.evaluate(`(${fn})(document.querySelector('#movie_player video'))`);
   const paused = () => video((v) => v.paused);
   const play = () => video((v) => v.play().catch(() => {}));
-  const buttonLabel = () => page.evaluate(() => document.querySelector('.yontrols-speed-button')?.getAttribute('aria-label'));
+  const buttonLabel = () => page.evaluate(() => document.querySelector('.controlsplus-speed-button')?.getAttribute('aria-label'));
   /** Sets the speed with the wheel over the button (needs the default step and click mode). */
   const speedTo = async (target) => {
     const current = await rate();
@@ -567,10 +567,10 @@ try {
     const from = await rate();
     if ((from - 1) * (target - 1) < 0) {
       // Steps wait at 1× before going on.
-      await wheelSteps('.yontrols-speed-button', Math.round((1 - from) * 10));
+      await wheelSteps('.controlsplus-speed-button', Math.round((1 - from) * 10));
       await sleep(500);
     }
-    await wheelSteps('.yontrols-speed-button', Math.round((target - (await rate())) * 10));
+    await wheelSteps('.controlsplus-speed-button', Math.round((target - (await rate())) * 10));
     assert.equal(await rate(), target);
   };
   const center = (sel, fy = 0.5, p = page) =>
@@ -616,18 +616,18 @@ try {
     page.evaluate(() => {
       const player = document.querySelector('#movie_player');
       // The visible one: tooltip at a control, or the message centered near the top.
-      const t = [...player.querySelectorAll(':scope > .yontrols-toast')].find((x) => !x.hidden) ?? null;
+      const t = [...player.querySelectorAll(':scope > .controlsplus-toast')].find((x) => !x.hidden) ?? null;
       const rect = (el) => el && JSON.parse(JSON.stringify(el.getBoundingClientRect()));
       return {
         visible: !!t && !t.hidden && t.getClientRects().length > 0,
-        center: !!t?.classList.contains('yontrols-toast--center'),
-        text: t?.querySelector('.yontrols-toast-text').textContent,
+        center: !!t?.classList.contains('controlsplus-toast--center'),
+        text: t?.querySelector('.controlsplus-toast-text').textContent,
         style: t && (() => {
           const box = getComputedStyle(t.querySelector('.ytp-bezel-text, .ytp-tooltip-text-wrapper'));
           return { font: parseFloat(box.fontSize), animation: getComputedStyle(t).animationName };
         })(),
         toast: rect(t?.querySelector('.ytp-bezel-text') ?? t),
-        button: rect(player.querySelector('.yontrols-speed-button')),
+        button: rect(player.querySelector('.controlsplus-speed-button')),
         player: rect(player),
       };
     });
@@ -660,10 +660,10 @@ try {
   await step('reduce motion: on stops shake and needle animation, off animates', async () => {
     const motion = () =>
       page.evaluate(() => {
-        const b = document.querySelector('.yontrols-speed-button');
+        const b = document.querySelector('.controlsplus-speed-button');
         return {
           shake: getComputedStyle(b.querySelector('svg')).animationName,
-          needle: getComputedStyle(b.querySelector('.yontrols-needle')).transitionDuration,
+          needle: getComputedStyle(b.querySelector('.controlsplus-needle')).transitionDuration,
         };
       });
     await resetSettings();
@@ -675,13 +675,13 @@ try {
     await changeSettings((s) => {
       s.ui = { reducedMotion: 'off' };
     });
-    assert.deepEqual(await motion(), { shake: 'yontrols-shake', needle: '0.15s' });
+    assert.deepEqual(await motion(), { shake: 'controlsplus-shake', needle: '0.15s' });
     await changeSettings((s) => {
       s.ui = { reducedMotion: 'system' };
     });
     const reduce = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
     assert.equal(reduce, false, 'this browser does not ask for reduced motion');
-    assert.deepEqual(await motion(), { shake: 'yontrols-shake', needle: '0.15s' }, 'system follows the browser');
+    assert.deepEqual(await motion(), { shake: 'controlsplus-shake', needle: '0.15s' }, 'system follows the browser');
     await resetSettings();
     await press('r');
   });
@@ -728,7 +728,7 @@ try {
     await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
     const before = await rate();
     // Pixel based like a trackpad with natural scrolling: positive delta = faster.
-    await realWheel(await center('.yontrols-speed-button'), 100);
+    await realWheel(await center('.controlsplus-speed-button'), 100);
     assert.equal(await rate(), Math.round((before + 0.1) * 100) / 100);
     assert.equal(await page.evaluate(() => scrollY), 0, 'page did not scroll');
   });
@@ -747,7 +747,7 @@ try {
     await changeSettings((s) => (s.input = { wheelOverControls: false }));
     await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
     const before = await rate();
-    const button = await center('.yontrols-speed-button');
+    const button = await center('.controlsplus-speed-button');
     await realWheel(button, 300);
     await sleep(300);
     assert.equal(await rate(), before, 'no speed change');
@@ -755,7 +755,7 @@ try {
     await page.evaluate(() => scrollTo(0, 0));
     await sleep(300);
     await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
-    await realWheel(await center('.yontrols-speed-button'), 100, ['Control']);
+    await realWheel(await center('.controlsplus-speed-button'), 100, ['Control']);
     assert.equal(await rate(), Math.round((before + 0.1) * 100) / 100, 'Ctrl + wheel');
     await resetSettings();
   });
@@ -852,7 +852,7 @@ try {
     }
     await shot('player-menu-settings');
     assert.equal(await visibleOptions(), false);
-    await page.evaluate(() => document.querySelector('.yontrols-settings-menuitem').click());
+    await page.evaluate(() => document.querySelector('.controlsplus-settings-menuitem').click());
     await waitFor(visibleOptions, 'settings tab');
     await page.bringToFront();
     assert.equal(await ytMenuOpen(), false, 'menu closed');
@@ -928,7 +928,7 @@ try {
     const layout = () =>
       page.evaluate(() => {
         const x = (sel) => document.querySelector(`#movie_player ${sel}`).getBoundingClientRect().x;
-        return { ours: x('.yontrols-speed-button'), other: x('#other-extension'), youtube: x('.ytp-settings-button') };
+        return { ours: x('.controlsplus-speed-button'), other: x('#other-extension'), youtube: x('.ytp-settings-button') };
       });
     let l = await layout();
     assert.ok(l.ours < l.other && l.other < l.youtube, `first: ${JSON.stringify(l)}`);
@@ -1009,12 +1009,12 @@ try {
       }, sel);
     await page.evaluate(() => document.querySelector('#movie_player').focus());
     await press('ArrowDown');
-    const youtube = await look('#movie_player .ytp-bezel-text-wrapper:not(.yontrols-toast) .ytp-bezel-text');
+    const youtube = await look('#movie_player .ytp-bezel-text-wrapper:not(.controlsplus-toast) .ytp-bezel-text');
     await blur();
     await press('d');
     let t = await toastState();
     assert.ok(t.visible && t.center);
-    assert.equal(await look('#movie_player .yontrols-toast--center .ytp-bezel-text'), youtube, 'same look');
+    assert.equal(await look('#movie_player .controlsplus-toast--center .ytp-bezel-text'), youtube, 'same look');
     assert.equal(t.style.animation, 'none', 'no fade-out of its own: the toast duration decides');
     await page.evaluate(() => document.querySelector('#movie_player').focus());
     await press('ArrowUp');
@@ -1027,7 +1027,7 @@ try {
   await step('toast: wheel over the button at the button, Ctrl + wheel on the video centered, also after moving the mouse', async () => {
     await play();
     await showControls();
-    await wheelSteps('.yontrols-speed-button', 1);
+    await wheelSteps('.controlsplus-speed-button', 1);
     let t = await toastState();
     assert.ok(t.visible && !t.center && t.toast.bottom <= t.button.top, 'at the button');
     await showControls();
@@ -1041,9 +1041,9 @@ try {
     await wheelSteps('#movie_player video', -1, { ctrlKey: true });
     t = await toastState();
     assert.ok(t.visible && t.center, 'still centered after moving the mouse');
-    await wheelSteps('.yontrols-speed-button', 1);
+    await wheelSteps('.controlsplus-speed-button', 1);
     assert.equal((await toastState()).center, false, 'at the button again');
-    const transition = await page.evaluate(() => getComputedStyle(document.querySelector('.yontrols-toast--tooltip')).transitionDuration);
+    const transition = await page.evaluate(() => getComputedStyle(document.querySelector('.controlsplus-toast--tooltip')).transitionDuration);
     assert.ok(transition.split(',').every((d) => parseFloat(d) === 0), `jumps between positions, no slide (${transition})`);
     await shot('toast-wheel-center');
   });
@@ -1053,7 +1053,7 @@ try {
     const before = await rate();
     await page.evaluate(() => {
       const div = document.createElement('div');
-      div.id = 'yontrols-test-editable';
+      div.id = 'controlsplus-test-editable';
       div.contentEditable = 'true';
       div.style.cssText = 'position:fixed;top:0;left:0;width:200px;height:40px;z-index:99999;background:#fff';
       document.body.append(div);
@@ -1061,8 +1061,8 @@ try {
     });
     await page.keyboard.type('dsr');
     assert.equal(await rate(), before);
-    assert.equal(await page.evaluate(() => document.getElementById('yontrols-test-editable').textContent), 'dsr');
-    await page.evaluate(() => document.getElementById('yontrols-test-editable').remove());
+    assert.equal(await page.evaluate(() => document.getElementById('controlsplus-test-editable').textContent), 'dsr');
+    await page.evaluate(() => document.getElementById('controlsplus-test-editable').remove());
   });
 
   await step('hotkeys do nothing on pages without a video', async () => {
@@ -1243,7 +1243,7 @@ try {
       await changeSettings((s) => {
         s.player = { blockFullscreenScroll: true };
       });
-      await page.waitForSelector('html.yontrols-no-fullscreen-grid', { timeout: 5000 });
+      await page.waitForSelector('html.controlsplus-no-fullscreen-grid', { timeout: 5000 });
       await enterFullscreen();
       await scrollDown();
       assert.equal(await gridOpen(), false, 'wheel blocked');
@@ -1273,7 +1273,7 @@ try {
       await changeSettings((s) => {
         s.player = {};
       });
-      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('yontrols-no-fullscreen-grid')), false);
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains('controlsplus-no-fullscreen-grid')), false);
       await scrollDown();
       assert.equal(await gridOpen(), true, 'wheel opens the grid again');
     } finally {
@@ -1352,12 +1352,12 @@ try {
   /** Which volume badges are shown, and whether the "!" sits right of the speaker icon. */
   const badges = () =>
     page.evaluate(() => {
-      const root = document.querySelector('#movie_player .yontrols-volume-badges');
-      const on = (k) => !!root?.querySelector(`.yontrols-badge--${k}.yontrols-badge--on`);
+      const root = document.querySelector('#movie_player .controlsplus-volume-badges');
+      const on = (k) => !!root?.querySelector(`.controlsplus-badge--${k}.controlsplus-badge--on`);
       // The speaker icon has 12px padding; the "!" may sit in it.
       const mute = document.querySelector('#movie_player .ytp-mute-button').getBoundingClientRect();
-      const boost = root?.querySelector('.yontrols-badge--boost').getBoundingClientRect();
-      return { boost: on('boost'), mono: on('mono'), rightOfIcon: !!boost && boost.width > 0 && boost.left >= mute.right - 12, reduced: !!root?.classList.contains('yontrols-reduced-motion') };
+      const boost = root?.querySelector('.controlsplus-badge--boost').getBoundingClientRect();
+      return { boost: on('boost'), mono: on('mono'), rightOfIcon: !!boost && boost.width > 0 && boost.left >= mute.right - 12, reduced: !!root?.classList.contains('controlsplus-reduced-motion') };
     });
   /** Makes YouTube start new players at `v`, as another tab would. */
   const setYtStoredVolume = (v, p = page) =>
@@ -1681,7 +1681,7 @@ try {
     assert.equal(b.reduced, false);
     assert.equal((await toastState()).text, 'Mono audio');
     await volumeShot('volume-mono');
-    await page.evaluate(() => document.querySelector('#movie_player .yontrols-badge--mono button').click());
+    await page.evaluate(() => document.querySelector('#movie_player .controlsplus-badge--mono button').click());
     await sleep(500);
     assert.equal((await badges()).mono, false, 'stereo again');
     assert.equal((await toastState()).text, 'Stereo audio');
@@ -1689,7 +1689,7 @@ try {
     await showControls();
     await rightClickIcon();
     assert.equal((await badges()).mono, true);
-    const badge = await center('#movie_player .yontrols-badge--mono button');
+    const badge = await center('#movie_player .controlsplus-badge--mono button');
     await page.mouse.click(badge.x, badge.y, { button: 'right' });
     await sleep(500);
     assert.equal((await badges()).mono, false, 'stereo after a right click on MONO');
@@ -1700,7 +1700,7 @@ try {
     await sleep(500);
     assert.equal((await badges()).mono, true, 'mono after a middle click on the icon');
     assert.equal((await toastState()).text, 'Mono audio');
-    const middleBadge = await center('#movie_player .yontrols-badge--mono button');
+    const middleBadge = await center('#movie_player .controlsplus-badge--mono button');
     await page.mouse.click(middleBadge.x, middleBadge.y, { button: 'middle' });
     await sleep(500);
     assert.equal((await badges()).mono, false, 'stereo after a middle click on MONO');
@@ -1807,7 +1807,7 @@ try {
   });
   // ---- Settings page, popup ----
   /** Raw stored settings (only what differs from a reset is guaranteed to be there). */
-  const stored = () => settingsTab.evaluate(`browser.storage.sync.get('yontrols.settings').then((d) => d['yontrols.settings'] ?? {})`);
+  const stored = () => settingsTab.evaluate(`browser.storage.sync.get('controlsplus.settings').then((d) => d['controlsplus.settings'] ?? {})`);
   let opts;
   /**
    * Opens a new settings tab and closes the previous one. Extension tabs can't be brought to the
@@ -1954,10 +1954,10 @@ try {
     await opts.screenshot({ path: path.join(SHOTS, 'settings-language.png'), clip: { x: 0, y: 0, width: 900, height: 320 } });
 
     // Switched in place: a reload would flash.
-    await opts.evaluate(() => (window.yontrolsNoReload = true));
+    await opts.evaluate(() => (window.controlsplusNoReload = true));
     await opts.select('#language', 'de');
     await waitFor(async () => (await info())?.nav === 'Einstellungen', 'German settings page');
-    assert.equal(await opts.evaluate(() => window.yontrolsNoReload), true, 'not reloaded');
+    assert.equal(await opts.evaluate(() => window.controlsplusNoReload), true, 'not reloaded');
     const de = await info();
     const deMessages = JSON.parse(fs.readFileSync(path.join(EXT, '_locales', 'de', 'messages.json'), 'utf8'));
     assert.equal(await opts.evaluate(() => document.querySelector('[data-feature="speed"] h2').textContent), deMessages.featureSpeed.message);
@@ -2151,7 +2151,7 @@ try {
     assert.equal(await wheelEvent('#movie_player video', { shiftKey: true }), false, 'Shift used');
     await sleep(200);
     assert.equal(await rate(), Math.round((before + 0.1) * 100) / 100);
-    assert.ok(await page.evaluate(() => document.querySelector('.yontrols-speed-button').classList.contains('yontrols-reduced-motion')));
+    assert.ok(await page.evaluate(() => document.querySelector('.controlsplus-speed-button').classList.contains('controlsplus-reduced-motion')));
     // Toast duration of 3 s.
     await page.mouse.move(5, 300);
     await blur();
@@ -2467,7 +2467,7 @@ try {
     await waitFor(() => (file = fs.readdirSync(DOWNLOADS).find((f) => /^controls-plus-settings-.*\.json$/.test(f))), 'download');
     await sleep(300);
     const data = JSON.parse(fs.readFileSync(path.join(DOWNLOADS, file), 'utf8'));
-    assert.equal(data.format, 'yontrols-settings');
+    assert.equal(data.format, 'controlsplus-settings');
     assert.deepEqual(data.settings.hotkeys, (await stored()).hotkeys ?? { keys: {} }, 'current settings');
   });
 
@@ -2483,12 +2483,12 @@ try {
         input.files = dt.files;
         input.dispatchEvent(new Event('change'));
       }, content);
-    await choose(JSON.stringify({ format: 'yontrols-settings', version: 1, settings: { speed: { step: 0.5 } } }));
+    await choose(JSON.stringify({ format: 'controlsplus-settings', version: 1, settings: { speed: { step: 0.5 } } }));
     await sleep(500);
     assert.equal(await status(), 'Settings imported.');
     assert.equal((await stored()).speed.step, 0.5);
     assert.equal(await opts.evaluate(() => document.querySelector('#speed-step').value), '0.5', 'form updated');
-    await choose('{ "format": "yontrols-settings", broken');
+    await choose('{ "format": "controlsplus-settings", broken');
     await sleep(500);
     assert.equal(await status(), 'This file is not a valid settings export.');
     assert.equal((await stored()).speed.step, 0.5, 'unchanged');
@@ -2536,7 +2536,7 @@ try {
         value: c.querySelector('.stepper-value').textContent,
         canDown: !c.querySelector('.stepper-remove').disabled,
         canUp: !c.querySelector('.stepper-add').disabled,
-        needle: c.querySelector('.card-icon').style.getPropertyValue('--yontrols-needle-angle'),
+        needle: c.querySelector('.card-icon').style.getPropertyValue('--controlsplus-needle-angle'),
         mono: c.querySelector('.text-switch')?.getAttribute('aria-checked') ?? null,
         boost: c.querySelector('.boost-chip')?.getAttribute('aria-pressed') ?? null,
       });
@@ -2709,7 +2709,7 @@ try {
       await pop.click(SWITCH);
       await sleep(500);
       assert.equal(await pop.evaluate((s) => document.querySelector(s).getAttribute('aria-checked'), SWITCH), 'true');
-      assert.equal(await yt.evaluate(() => !!document.querySelector('#movie_player .yontrols-badge--mono.yontrols-badge--on')), true, 'mono applied');
+      assert.equal(await yt.evaluate(() => !!document.querySelector('#movie_player .controlsplus-badge--mono.controlsplus-badge--on')), true, 'mono applied');
     } finally {
       await b2.close().catch(() => {});
     }
@@ -2769,7 +2769,7 @@ try {
     });
   };
   const toastTexts = (p = page) =>
-    p.evaluate(() => [...document.querySelectorAll('.yontrols-toast')].filter((t) => !t.hidden).map((t) => t.querySelector('.yontrols-toast-text').textContent));
+    p.evaluate(() => [...document.querySelectorAll('.controlsplus-toast')].filter((t) => !t.hidden).map((t) => t.querySelector('.controlsplus-toast-text').textContent));
   /** Picks a quality in YouTube's own gear menu. */
   const pickInMenu = async (label) => {
     await page.evaluate(() => document.querySelector('.ytp-settings-button').click());
@@ -3112,7 +3112,7 @@ try {
   const frontTabId = () => settingsTab.evaluate(`browser.tabs.query({ active: true }).then((t) => t[0].id)`);
   /** What our content script in the tab answers the popup (any frame), or null if none runs. */
   const quickAnswer = (tab) =>
-    settingsTab.evaluate(`browser.tabs.sendMessage(${tab}, { type: 'yontrols:quick' }).then((a) => a ?? null, () => null)`);
+    settingsTab.evaluate(`browser.tabs.sendMessage(${tab}, { type: 'controlsplus:quick' }).then((a) => a ?? null, () => null)`);
   /** Opens a page of the local website, in front, once our content script runs in its embedded players. */
   const openSite = async (file, players = 1) => {
     const p = await browser.newPage();
@@ -3216,7 +3216,7 @@ try {
     const before = await f.evaluate(() => Math.round(document.querySelector('.html5-video-player video').volume * 100));
     await p.keyboard.press('ArrowDown');
     await sleep(300);
-    const toasts = await f.evaluate(() => [...document.querySelectorAll('.yontrols-toast')].filter((t) => !t.hidden).map((t) => t.querySelector('.yontrols-toast-text').textContent));
+    const toasts = await f.evaluate(() => [...document.querySelectorAll('.controlsplus-toast')].filter((t) => !t.hidden).map((t) => t.querySelector('.controlsplus-toast-text').textContent));
     assert.ok(toasts.includes(`${before - 5}%`), `our ↓, also with the focus outside the player element (${toasts})`);
     await p.screenshot({ path: path.join(SHOTS, 'embed.png') });
     await p.close();
@@ -3264,7 +3264,7 @@ try {
     const [f] = frames;
     await startEmbed(p);
     const layout = await f.evaluate(() => {
-      const b = document.querySelector('.yontrols-speed-button');
+      const b = document.querySelector('.controlsplus-speed-button');
       const r = b?.getBoundingClientRect();
       const fs = document.querySelector('.fullscreen-icon').getBoundingClientRect();
       const circle = (e) => {
@@ -3273,7 +3273,7 @@ try {
         return [c.backgroundColor, c.borderRadius, q.width, q.height];
       };
       return {
-        next: b?.closest('.yontrols-controls').nextElementSibling?.matches('.ytwPlayerBottomControlsFullscreenButtonWrapper'),
+        next: b?.closest('.controlsplus-controls').nextElementSibling?.matches('.ytwPlayerBottomControlsFullscreenButtonWrapper'),
         size: r && [r.width, r.height],
         fs: [fs.width, fs.height],
         row: r && Math.abs(r.top - fs.top),
@@ -3286,10 +3286,10 @@ try {
     assert.equal(layout.row, 0, 'same row');
     assert.deepEqual(layout.circle, layout.fsCircle, 'the same translucent circle as the fullscreen button');
 
-    const button = await centerIn(p, f, '.yontrols-speed-button');
+    const button = await centerIn(p, f, '.controlsplus-speed-button');
     await p.mouse.move(button.x, button.y);
     await sleep(500);
-    assert.equal(await f.evaluate(() => document.querySelector('.yontrols-toast')?.textContent.includes('Speed: 1×')), true, 'tooltip at the button');
+    assert.equal(await f.evaluate(() => document.querySelector('.controlsplus-toast')?.textContent.includes('Speed: 1×')), true, 'tooltip at the button');
     await p.screenshot({ path: path.join(SHOTS, 'embed-speed-button.png'), clip: await (await p.$('iframe')).boundingBox() });
     await p.mouse.wheel({ deltaY: 100 });
     await sleep(400);
@@ -3394,7 +3394,7 @@ try {
   /** Computed colors of the page background, the played part of the progress bar and the logo. */
   const themeColors = (p = page) =>
     p.evaluate(() => ({
-      style: !!document.getElementById('yontrols-theme'),
+      style: !!document.getElementById('controlsplus-theme'),
       background: getComputedStyle(document.querySelector('ytd-app')).backgroundColor,
       progress: getComputedStyle(document.querySelector('.ytp-play-progress')).backgroundImage,
       logo: [...document.querySelectorAll('#logo-icon path')].map((x) => getComputedStyle(x).fill),
@@ -3414,7 +3414,7 @@ try {
     await shot('theme');
     // Cached overrides apply before YouTube's own scripts run.
     await page.reload({ waitUntil: 'domcontentloaded' });
-    const early = await page.evaluate(() => document.getElementById('yontrols-theme')?.textContent ?? '');
+    const early = await page.evaluate(() => document.getElementById('controlsplus-theme')?.textContent ?? '');
     assert.ok(early.includes(':root, [dark], [light] {'), 'token overrides from the cache');
     await openYouTube();
     // A light theme: no dark ambient glow, search box and formatted text follow the theme.
@@ -3484,7 +3484,7 @@ try {
       await page.waitForFunction(
         () => {
           const probe = document.createElement('span');
-          probe.style.color = 'var(--yontrols-theme-accent)';
+          probe.style.color = 'var(--controlsplus-theme-accent)';
           document.body.append(probe);
           const c = getComputedStyle(probe).color;
           probe.remove();
@@ -3597,7 +3597,7 @@ try {
     assert.deepEqual(menu.labels.slice(-2), ['Open as video', 'Controls Plus Settings']);
     assert.ok(menu.fits, 'fits in the menu');
     await shot('shorts-menu');
-    await page.evaluate(() => document.querySelector('.yontrols-shorts-menuitem').click());
+    await page.evaluate(() => document.querySelector('.controlsplus-shorts-menuitem').click());
     await waitForUrl(new RegExp(`/watch\\?v=${shortId}&t=[2-5]s`), 'video page at the time');
     await waitForVideo();
     await page.goBack().catch(() => {});
@@ -3671,7 +3671,7 @@ try {
   const sbVisible = () =>
     page.evaluate(() =>
       Object.fromEntries(
-        ['.yontrols-sponsorblock-button', '#startSegmentButton', '#infoButton', '#cancelSegmentButton', '#submitButton', '#deleteButton'].map((sel) => {
+        ['.controlsplus-sponsorblock-button', '#startSegmentButton', '#infoButton', '#cancelSegmentButton', '#submitButton', '#deleteButton'].map((sel) => {
           const el = document.querySelector(`#movie_player .ytp-right-controls ${sel}`);
           return [sel.replace(/^[#.]/, ''), !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0];
         }),
@@ -3683,7 +3683,7 @@ try {
     await page.evaluate(() => document.querySelector('#movie_player').classList.remove('ytp-autohide'));
     await sleep(300);
   };
-  const sbButton = '#movie_player .yontrols-sponsorblock-button';
+  const sbButton = '#movie_player .controlsplus-sponsorblock-button';
   const popupOpen = () => page.evaluate(() => !!document.getElementById('sponsorBlockPopupContainer'));
   const youtubeMenuOpen = () =>
     page.evaluate(() => [...document.querySelectorAll('.ytp-contextmenu')].some((m) => m.style.display !== 'none' && m.getClientRects().length > 0));
@@ -3700,12 +3700,12 @@ try {
     await sbShowControls();
     const before = await sbVisible();
     assert.equal(before['startSegmentButton'], true, 'SponsorBlock\'s start button');
-    assert.equal(before['yontrols-sponsorblock-button'], false, 'no button of ours');
+    assert.equal(before['controlsplus-sponsorblock-button'], false, 'no button of ours');
     await enableCompactSponsorBlock();
     await sbShowControls();
     const on = await sbVisible();
     assert.deepEqual(on, {
-      'yontrols-sponsorblock-button': true,
+      'controlsplus-sponsorblock-button': true,
       startSegmentButton: false,
       infoButton: false,
       cancelSegmentButton: false,
@@ -3716,8 +3716,8 @@ try {
     await page.mouse.move(pos.x, pos.y);
     await sleep(400);
     const tooltip = await page.evaluate(() => {
-      const t = document.querySelector('#movie_player .yontrols-toast--tooltip');
-      return { shown: !!t && !t.hidden, text: t?.querySelector('.yontrols-toast-text').textContent, lines: t ? Math.round(t.querySelector('.yontrols-toast-text').getBoundingClientRect().height / parseFloat(getComputedStyle(t.querySelector('.yontrols-toast-text')).lineHeight)) : 0 };
+      const t = document.querySelector('#movie_player .controlsplus-toast--tooltip');
+      return { shown: !!t && !t.hidden, text: t?.querySelector('.controlsplus-toast-text').textContent, lines: t ? Math.round(t.querySelector('.controlsplus-toast-text').getBoundingClientRect().height / parseFloat(getComputedStyle(t.querySelector('.controlsplus-toast-text')).lineHeight)) : 0 };
     });
     assert.equal(tooltip.shown, true);
     assert.equal(tooltip.text, 'SponsorBlock\nLeft click to record a section\nMiddle or right click to open the popup');
@@ -3734,7 +3734,7 @@ try {
     await sleep(800);
     await sbShowControls();
     const recording = await sbVisible();
-    assert.equal(recording['yontrols-sponsorblock-button'], false, 'ours hidden while recording');
+    assert.equal(recording['controlsplus-sponsorblock-button'], false, 'ours hidden while recording');
     assert.equal(recording.startSegmentButton, true, 'SponsorBlock\'s end button');
     assert.equal(recording.cancelSegmentButton, true);
     assert.equal(recording.infoButton, false, 'no sliding info button');
@@ -3744,13 +3744,13 @@ try {
     await sleep(800);
     const ended = await sbVisible();
     assert.equal(ended.deleteButton, true, 'submit or delete the segment');
-    assert.equal(ended['yontrols-sponsorblock-button'], false);
+    assert.equal(ended['controlsplus-sponsorblock-button'], false);
     page.once('dialog', (d) => d.accept());
     await page.evaluate(() => document.querySelector('#deleteButton').click());
     await sleep(1000);
     await sbShowControls();
     const idle = await sbVisible();
-    assert.equal(idle['yontrols-sponsorblock-button'], true, 'ours is back');
+    assert.equal(idle['controlsplus-sponsorblock-button'], true, 'ours is back');
     assert.equal(idle.startSegmentButton, false);
     assert.equal(idle.deleteButton, false);
   });
@@ -3781,9 +3781,9 @@ try {
     });
     await sbShowControls();
     const off = await sbVisible();
-    assert.equal(off['yontrols-sponsorblock-button'], false);
+    assert.equal(off['controlsplus-sponsorblock-button'], false);
     assert.equal(off.startSegmentButton, true);
-    assert.equal(await page.evaluate(() => document.querySelector('#movie_player').hasAttribute('data-yontrols-sponsorblock')), false);
+    assert.equal(await page.evaluate(() => document.querySelector('#movie_player').hasAttribute('data-controlsplus-sponsorblock')), false);
   });
 
   block('other pages, browser preferences');
@@ -3859,7 +3859,7 @@ try {
       assert.equal(await ad(), false, 'ad over');
       await sleep(2000);
       assert.equal(await video((v) => v.playbackRate, p), 1.5, 'default speed after the ad');
-      assert.equal(await p.evaluate(() => !!document.querySelector('.yontrols-speed-button')), true, 'button there');
+      assert.equal(await p.evaluate(() => !!document.querySelector('.controlsplus-speed-button')), true, 'button there');
     } finally {
       await p.close();
       await page.bringToFront();
@@ -3900,16 +3900,16 @@ try {
       await pop.waitForSelector('#sections .card');
       await pop.screenshot({ path: path.join(SHOTS, 'popup-dark.png') });
       // Player: "System default" follows the browser's reduced motion.
-      await p.evaluate(`browser.storage.sync.set({ 'yontrols.settings': { speed: { customDefault: true, defaultSpeed: 4 } } })`);
+      await p.evaluate(`browser.storage.sync.set({ 'controlsplus.settings': { speed: { customDefault: true, defaultSpeed: 4 } } })`);
       let yt = await b2.newPage();
       await yt.goto('https://www.youtube.com/robots.txt');
       if (!ublockDisabled()) await sleep(5000);
       await yt.setCookie({ name: 'SOCS', value: 'CAESEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg', domain: '.youtube.com' });
       await yt.goto(VIDEO, { waitUntil: 'domcontentloaded' });
-      await yt.waitForSelector('.yontrols-speed-button', { timeout: 30000 });
+      await yt.waitForSelector('.controlsplus-speed-button', { timeout: 30000 });
       await yt.waitForFunction(() => document.querySelector('#movie_player video')?.playbackRate === 4, { timeout: 30000 });
-      const cls = await yt.evaluate(() => [...document.querySelector('.yontrols-speed-button').classList]);
-      assert.ok(cls.includes('yontrols-reduced-motion') && !cls.includes('yontrols-shake'), cls.join(' '));
+      const cls = await yt.evaluate(() => [...document.querySelector('.controlsplus-speed-button').classList]);
+      assert.ok(cls.includes('controlsplus-reduced-motion') && !cls.includes('controlsplus-shake'), cls.join(' '));
     } finally {
       await b2.close();
     }

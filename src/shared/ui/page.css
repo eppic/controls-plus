@@ -237,14 +237,14 @@ fieldset:disabled { opacity: 0.5; }
   color: var(--text);
 }
 .card-icon svg { width: 100%; height: 100%; }
-.card-icon .yontrols-needle {
+.card-icon .controlsplus-needle {
   transform-origin: 12px 14px;
-  transform: rotate(var(--yontrols-needle-angle, 0deg));
+  transform: rotate(var(--controlsplus-needle-angle, 0deg));
   transition: transform 0.15s ease-out;
 }
 /* The speed gauge at 4× and above, like the player button (see content/style.css). */
-:root:not(.reduce-motion) .yontrols-shake svg { animation: yontrols-shake 0.25s linear infinite; }
-@keyframes yontrols-shake {
+:root:not(.reduce-motion) .controlsplus-shake svg { animation: controlsplus-shake 0.25s linear infinite; }
+@keyframes controlsplus-shake {
   0%, 100% { transform: translate(0, 0) rotate(0); }
   25% { transform: translate(0.5px, -0.5px) rotate(-1.5deg); }
   75% { transform: translate(-0.5px, 0.5px) rotate(1.5deg); }

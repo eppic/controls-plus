@@ -23,9 +23,9 @@ export const speedQuick: QuickSection = {
         const s = state as SpeedQuickState | null;
         stepper.setValue(s ? formatSpeed(s.speed) : '–');
         stepper.setLimits(!!s && s.speed > MIN_SPEED, !!s && s.speed < MAX_SPEED);
-        gauge.style.setProperty('--yontrols-needle-angle', `${needleAngle(s?.speed ?? 1)}deg`);
+        gauge.style.setProperty('--controlsplus-needle-angle', `${needleAngle(s?.speed ?? 1)}deg`);
         // Stopped by the page's reduce-motion class (see page.css).
-        gauge.classList.toggle('yontrols-shake', !!s && s.speed >= GAUGE_MAX_SPEED);
+        gauge.classList.toggle('controlsplus-shake', !!s && s.speed >= GAUGE_MAX_SPEED);
       },
     };
   },

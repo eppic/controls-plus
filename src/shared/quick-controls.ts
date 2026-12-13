@@ -8,15 +8,15 @@ import { getActivePlayer } from './player/player';
  * Message from the popup to a tab's content script: optionally runs a feature's command,
  * then answers with the state of every feature (`QuickState`).
  */
-export const QUICK_MESSAGE = 'yontrols:quick';
+export const QUICK_MESSAGE = 'controlsplus:quick';
 /** Message from a content script: its quick state changed, the popup should ask again. */
-export const QUICK_CHANGED_MESSAGE = 'yontrols:quick-changed';
+export const QUICK_CHANGED_MESSAGE = 'controlsplus:quick-changed';
 /**
  * Message from the popup to every frame of a tab (YouTube itself, embedded players): frames
  * with a player report themselves with `QUICK_PLAYER_MESSAGE`, so the popup can count them.
  */
-export const QUICK_PROBE_MESSAGE = 'yontrols:quick-probe';
-export const QUICK_PLAYER_MESSAGE = 'yontrols:quick-player';
+export const QUICK_PROBE_MESSAGE = 'controlsplus:quick-probe';
+export const QUICK_PLAYER_MESSAGE = 'controlsplus:quick-player';
 /** How long the popup waits for the frames' answers after the probe was delivered. */
 const PROBE_GRACE_MS = 100;
 
