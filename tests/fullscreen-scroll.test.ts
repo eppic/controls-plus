@@ -44,7 +44,7 @@ function keydown(id: string, key: string, init: KeyboardEventInit = {}) {
 
 describe('block scrolling in fullscreen', () => {
   it('is off by default', () => {
-    expect(DEFAULT_SETTINGS.player.blockFullscreenScroll).toBe(false);
+    expect(DEFAULT_SETTINGS.input.blockFullscreenScroll).toBe(false);
   });
 
   it('marks the page while on, so the grid and its button are hidden', () => {

@@ -69,7 +69,7 @@ export async function startContentScript(root: AbortSignal): Promise<void> {
   installQuickControls(root);
   // Not switched on and off as a whole: "Open as video" is always in the menu of Shorts.
   startShorts(root, () => settings);
-  void runWhile((s) => s.player.blockFullscreenScroll, startFullscreenScrollBlock, root);
+  void runWhile((s) => s.input.blockFullscreenScroll, startFullscreenScrollBlock, root);
   void runWhile((s) => s.player.stableVolumeOff, startStableVolumeOff, root);
   void runWhile((s) => s.sponsorBlock.compactButton, (signal) => startCompactSponsorBlock(signal, () => settings), root);
 
