@@ -359,6 +359,12 @@
   "inputWheelOverControlsHint": {
     "message": "Applies to controls that react to the wheel, such as the speed button and the volume control. Off: the page scrolls there as usual; holding the modifier still works."
   },
+  "inputBlockFullscreenScroll": {
+    "message": "Block scrolling in fullscreen"
+  },
+  "inputBlockFullscreenScrollHint": {
+    "message": "Catches the mouse wheel in fullscreen, so YouTube no longer scrolls down to its recommendations. Also hides the “More videos” button and turns off its key V."
+  },
   "playerCustomHideDelay": {
     "message": "Custom delay for hiding the player controls"
   },
@@ -745,12 +751,6 @@
   },
   "numberIncrease": {
     "message": "Increase"
-  },
-  "playerBlockFullscreenScroll": {
-    "message": "Block scrolling in fullscreen"
-  },
-  "playerBlockFullscreenScrollHint": {
-    "message": "Catches the mouse wheel in fullscreen, so YouTube no longer scrolls down to its recommendations. Also hides the “More videos” button and turns off its key V."
   },
   "sponsorBlockCompact": {
     "message": "Compact SponsorBlock button"

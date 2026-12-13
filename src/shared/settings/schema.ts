@@ -94,6 +94,8 @@ export interface Settings {
     trackpadThreshold: number;
     /** The wheel over player controls that react to it (e.g. speed button, volume control) works without a modifier. */
     wheelOverControls: boolean;
+    /** In fullscreen, the wheel doesn't scroll to YouTube's recommendations (see features/fullscreen-scroll). */
+    blockFullscreenScroll: boolean;
   };
   player: {
     /** Hide YouTube's player controls after `hideDelay` instead of YouTube's own delay (about 3 s). */
@@ -106,8 +108,6 @@ export interface Settings {
     buttonPosition: PlayerButtonPosition;
     /** Also work in YouTube players embedded in other websites (see embed.content.ts). */
     embeds: boolean;
-    /** In fullscreen, the wheel doesn't scroll to YouTube's recommendations (see features/fullscreen-scroll). */
-    blockFullscreenScroll: boolean;
     /** Switch YouTube's "Stable Volume" off whenever a video starts with it on (see features/stable-volume). */
     stableVolumeOff: boolean;
   };
@@ -195,6 +195,7 @@ export const DEFAULT_SETTINGS: Settings = {
     invertTrackpad: true,
     trackpadThreshold: 40,
     wheelOverControls: true,
+    blockFullscreenScroll: false,
   },
   player: {
     customHideDelay: false,
@@ -202,7 +203,6 @@ export const DEFAULT_SETTINGS: Settings = {
     settingsInContextMenu: true,
     buttonPosition: 'first',
     embeds: false,
-    blockFullscreenScroll: false,
     stableVolumeOff: false,
   },
   hotkeys: {

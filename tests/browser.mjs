@@ -1241,7 +1241,7 @@ try {
       await leaveFullscreen();
 
       await changeSettings((s) => {
-        s.player = { blockFullscreenScroll: true };
+        s.input = { blockFullscreenScroll: true };
       });
       await page.waitForSelector('html.controlsplus-no-fullscreen-grid', { timeout: 5000 });
       await enterFullscreen();
@@ -1271,7 +1271,7 @@ try {
 
       // Switched off live: YouTube's grid is back.
       await changeSettings((s) => {
-        s.player = {};
+        s.input = {};
       });
       assert.equal(await page.evaluate(() => document.documentElement.classList.contains('controlsplus-no-fullscreen-grid')), false);
       await scrollDown();
@@ -2107,7 +2107,29 @@ try {
     await resetSettings();
   });
 
-  await step('settings page: the Advanced card right below Display (Shorts, fullscreen scroll, Stable Volume, SponsorBlock), all off by default', async () => {
+  await step('settings page: block scrolling in fullscreen is the last row of the Input card, off by default', async () => {
+    await freshOptions('');
+    const row = await opts.evaluate(() => {
+      const input = document.querySelector('input[data-setting="input.blockFullscreenScroll"]');
+      const r = input.closest('.row');
+      const c = r.closest('.card');
+      return {
+        card: c.querySelector('h2').textContent,
+        last: c.lastElementChild === r,
+        checked: input.checked,
+        hint: r.querySelector('.hint').textContent,
+      };
+    });
+    assert.ok(row.hint.includes('mouse wheel'), 'says how it works');
+    delete row.hint;
+    assert.deepEqual(row, { card: 'Input', last: true, checked: false });
+    await opts.click('input[data-setting="input.blockFullscreenScroll"]');
+    await sleep(500);
+    assert.equal((await stored()).input?.blockFullscreenScroll, true, 'saved under input');
+    await resetSettings();
+  });
+
+  await step('settings page: the Advanced card right below Display (Shorts, Stable Volume, SponsorBlock), all off by default', async () => {
     await freshOptions('');
     const card = await opts.evaluate(() => {
       const c = document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card');
@@ -2117,13 +2139,10 @@ try {
         icon: !!c.querySelector('.card-icon svg'),
         after: c.previousElementSibling.querySelector('h2').textContent,
         page: c.closest('[data-page]').dataset.page,
-        options: [on('shorts.openAsVideos'), on('shorts.loop'), on('player.blockFullscreenScroll'), on('player.stableVolumeOff'), on('sponsorBlock.compactButton')],
-        fullscreenHint: c.querySelector('input[data-setting="player.blockFullscreenScroll"]').closest('.row').querySelector('.hint').textContent,
+        options: [on('shorts.openAsVideos'), on('shorts.loop'), on('player.stableVolumeOff'), on('sponsorBlock.compactButton')],
       };
     });
-    assert.ok(card.fullscreenHint.includes('mouse wheel'), 'says how it works');
-    delete card.fullscreenHint;
-    assert.deepEqual(card, { title: 'Advanced', icon: true, after: 'Display', page: 'settings', options: [false, false, false, false, false] });
+    assert.deepEqual(card, { title: 'Advanced', icon: true, after: 'Display', page: 'settings', options: [false, false, false, false] });
     await opts.click('input[data-setting="shorts.openAsVideos"]');
     await sleep(500);
     const cardHandle = await opts.evaluateHandle(() => document.querySelector('input[data-setting="shorts.openAsVideos"]').closest('.card'));

@@ -359,6 +359,12 @@
   "inputWheelOverControlsHint": {
     "message": "Gilt für Steuerelemente, die auf das Mausrad reagieren, etwa den Geschwindigkeits-Button und den Lautstärkeregler. Aus: Dort scrollt die Seite ganz normal; mit gedrückter Taste geht es weiterhin."
   },
+  "inputBlockFullscreenScroll": {
+    "message": "Scrollen im Vollbild sperren"
+  },
+  "inputBlockFullscreenScrollHint": {
+    "message": "Fängt im Vollbild das Mausrad ab, damit YouTube nicht mehr nach unten zu den Empfehlungen scrollt. Blendet auch den Button „Weitere Videos“ aus und schaltet seine Taste V ab."
+  },
   "playerCustomHideDelay": {
     "message": "Eigene Verzögerung zum Ausblenden der Player-Steuerung"
   },
@@ -745,12 +751,6 @@
   },
   "numberIncrease": {
     "message": "Erhöhen"
-  },
-  "playerBlockFullscreenScroll": {
-    "message": "Scrollen im Vollbild sperren"
-  },
-  "playerBlockFullscreenScrollHint": {
-    "message": "Fängt im Vollbild das Mausrad ab, damit YouTube nicht mehr nach unten zu den Empfehlungen scrollt. Blendet auch den Button „Weitere Videos“ aus und schaltet seine Taste V ab."
   },
   "sponsorBlockCompact": {
     "message": "Kompakter SponsorBlock-Button"
