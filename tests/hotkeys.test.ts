@@ -47,7 +47,7 @@ describe('sameHotkey / formatHotkey', () => {
 });
 
 describe('hotkey list', () => {
-  it('Controls Plus has D, S and R for speed and the arrow keys for volume, every other action starts without a key', () => {
+  it('Controls Plus has D, S and R for speed, the arrow keys for volume and N, B and V for quality, every other action starts without a key', () => {
     const ours = HOTKEY_DEFS.filter((d) => d.source === 'controlsPlus');
     expect(ours.filter((d) => d.defaultHotkey).map((d) => [d.id, d.defaultHotkey!.key])).toEqual([
       ['speed.increase', 'd'],
@@ -55,6 +55,9 @@ describe('hotkey list', () => {
       ['speed.toggle', 'r'],
       ['volume.increase', 'ArrowUp'],
       ['volume.decrease', 'ArrowDown'],
+      ['quality.increase', 'n'],
+      ['quality.decrease', 'b'],
+      ['quality.default', 'v'],
     ]);
     expect(ours.map((d) => d.id)).toContain('volume.mono');
   });
@@ -128,13 +131,16 @@ describe('assigning keys', () => {
 
 describe('keys in effect', () => {
   it('our actions with a key, and YouTube shortcuts only when on another key', () => {
-    const s = settings({ 'volume.toggle': h('v'), 'speed.decrease': null, 'youtube.j': h('q'), 'youtube.l': null });
+    const s = settings({ 'volume.toggle': h('g'), 'speed.decrease': null, 'youtube.j': h('q'), 'youtube.l': null });
     expect(activeBindings(s)).toEqual([
       { action: 'speed.increase', hotkey: h('d') },
       { action: 'speed.toggle', hotkey: h('r') },
       { action: 'volume.increase', hotkey: h('ArrowUp') },
       { action: 'volume.decrease', hotkey: h('ArrowDown') },
-      { action: 'volume.toggle', hotkey: h('v') },
+      { action: 'volume.toggle', hotkey: h('g') },
+      { action: 'quality.increase', hotkey: h('n') },
+      { action: 'quality.decrease', hotkey: h('b') },
+      { action: 'quality.default', hotkey: h('v') },
       { action: 'youtube.j', hotkey: h('q') },
     ]);
   });
@@ -156,7 +162,14 @@ describe('keys in effect', () => {
     expect(entry(off, 'youtube.up')).toMatchObject({ hotkey: h('ArrowUp'), onYouTubeKey: true });
     expect(entry(off, 'youtube.up').replacedByOurs).toBeUndefined();
     expect(entry(off, 'volume.increase').replacesYouTube).toBeUndefined();
-    expect(activeBindings(off).map((b) => b.action)).toEqual(['speed.increase', 'speed.decrease', 'speed.toggle']);
+    expect(activeBindings(off).map((b) => b.action)).toEqual([
+      'speed.increase',
+      'speed.decrease',
+      'speed.toggle',
+      'quality.increase',
+      'quality.decrease',
+      'quality.default',
+    ]);
     expect(blockedKeys(off)).toEqual([]);
   });
   it('a volume arrow key the user chose stays with volume while it is off; YouTube keeps a shortcut the user changed', () => {
@@ -187,7 +200,13 @@ describe('keys in effect', () => {
     expect(entry(s, 'youtube.j')).toMatchObject({ hotkey: h('j'), changed: false, onYouTubeKey: true });
     expect(entry(s, 'volume.mono')).toMatchObject({ hotkey: null, changed: false, onYouTubeKey: false });
     // The feature is off: its key does nothing, but K still belongs to it, not to YouTube.
-    expect(activeBindings(s).map((b) => b.action)).toEqual(['volume.increase', 'volume.decrease']);
+    expect(activeBindings(s).map((b) => b.action)).toEqual([
+      'volume.increase',
+      'volume.decrease',
+      'quality.increase',
+      'quality.decrease',
+      'quality.default',
+    ]);
     expect(blockedKeys(s)).toEqual([plainKey('k'), plainKey('ArrowUp'), plainKey('ArrowDown')]);
   });
   it("a YouTube key taken by an action goes to that action, not to YouTube", () => {

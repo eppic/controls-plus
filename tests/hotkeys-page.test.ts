@@ -53,6 +53,9 @@ describe('hotkeys page', () => {
       'volume.full',
       'volume.default',
       'volume.mono',
+      'quality.increase',
+      'quality.decrease',
+      'quality.default',
       'settings.open',
     ]);
     expect(ids('hotkeys-youtube')).toContain('youtube.k');

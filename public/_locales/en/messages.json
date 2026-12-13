@@ -12,7 +12,7 @@
     "message": "for YouTube™"
   },
   "extDescription": {
-    "message": "Advanced controls for the YouTube player: speed and volume by mouse wheel, volume booster, hotkeys and more."
+    "message": "Advanced controls for the YouTube player: speed and volume by mouse wheel, volume booster, default quality, hotkeys and more."
   },
   "settingsTitle": {
     "message": "Settings"
@@ -608,10 +608,109 @@
   "experimental": {
     "message": "Experimental"
   },
+  "untested": {
+    "message": "Untested"
+  },
+  "untestedHint": {
+    "message": "Not fully tested yet: expect bugs."
+  },
   "playerEmbedsHint": {
     "message": "Controls Plus also works in YouTube players that other websites embed, including youtube-nocookie.com."
   },
   "playerEmbedsNocookieMissing": {
     "message": "Access to youtube-nocookie.com is not allowed, so players embedded from there get no controls. Switch embedded players off and on again to be asked once more."
+  },
+  "featureQuality": {
+    "message": "Quality control"
+  },
+  "actionQualityIncrease": {
+    "message": "Higher quality"
+  },
+  "actionQualityDecrease": {
+    "message": "Lower quality"
+  },
+  "actionQualityDefault": {
+    "message": "Reset to default quality"
+  },
+  "qualityAuto": {
+    "message": "Auto"
+  },
+  "qualityDefault": {
+    "message": "Default"
+  },
+  "qualityPlaying": {
+    "message": "Quality playing now"
+  },
+  "qualityNormal": {
+    "message": "Default quality"
+  },
+  "qualityNormalHint": {
+    "message": "For videos, and for playlists, Shorts and embedded players without an own setting."
+  },
+  "qualityPlaylist": {
+    "message": "Playlists"
+  },
+  "qualityPlaylistHint": {
+    "message": "With an own setting, a quality you choose inside a playlist carries over to its next videos."
+  },
+  "qualityShorts": {
+    "message": "Shorts"
+  },
+  "qualityEmbeds": {
+    "message": "Embedded players"
+  },
+  "qualityEmbedsHint": {
+    "message": "Only while embedded players are switched on (see Player)."
+  },
+  "qualitySame": {
+    "message": "Same as default"
+  },
+  "qualityTargetAuto": {
+    "message": "Auto (YouTube decides)"
+  },
+  "qualityTargetScreen": {
+    "message": "From screen resolution"
+  },
+  "qualityTargetPlayer": {
+    "message": "From player size"
+  },
+  "qualityScreenInfo": {
+    "message": "Uses the quality that matches the resolution of the screen the window is on, in real pixels: 1440p on a 2560 × 1440 screen, for example, whatever the display scaling or page zoom. Moving the window to another screen switches it. Videos play as sharp as in fullscreen, also in a small player, which needs more bandwidth."
+  },
+  "qualityPlayerInfo": {
+    "message": "Uses the quality that shows the video sharply at the player's size on the screen, in real pixels: display scaling and page zoom are taken into account. It goes up in theater mode and fullscreen; within a video it never goes back down, so leaving fullscreen doesn't buffer again."
+  },
+  "qualityHold": {
+    "message": "Keep the quality"
+  },
+  "qualityHoldHint": {
+    "message": "Sets it again whenever YouTube changes it, e.g. after an ad. Off: set once when a video starts."
+  },
+  "qualityPreferPremium": {
+    "message": "Prefer Premium bitrate"
+  },
+  "qualityPreferPremiumHint": {
+    "message": "With YouTube Premium, plays the version with the higher bitrate (e.g. \"1080p Premium\") where there is one. Without Premium, the regular version."
+  },
+  "qualityCodec": {
+    "message": "Video codec"
+  },
+  "qualityCodecHint": {
+    "message": "Takes effect when YouTube is loaded again: reload open YouTube tabs."
+  },
+  "qualityCodecAuto": {
+    "message": "Automatic (YouTube decides)"
+  },
+  "qualityCodecNoAv1": {
+    "message": "VP9 instead of AV1"
+  },
+  "qualityCodecH264": {
+    "message": "H.264 only (MP4)"
+  },
+  "qualityCodecNoAv1Info": {
+    "message": "Only recent graphics cards (from about 2020) decode AV1; elsewhere the processor does it, which costs power and can stutter. Almost every graphics card decodes VP9, up to 4K."
+  },
+  "qualityCodecH264Info": {
+    "message": "Practically every computer decodes H.264 with its graphics card. YouTube offers it up to 1080p at most, many videos only up to 480p or 720p; higher qualities and HDR are not available then."
   }
 }

@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { svg } from '@/shared/dom';
 import { formatNumber, formatPercent, localizeDocument, setLanguage, t } from '@/shared/i18n';
 import { answerSettingsLookups } from '@/shared/open-settings';
-import { SPEED_STEPS, VOLUME_STEPS } from '@/shared/settings/schema';
+import { QUALITY_OVERRIDES, QUALITY_TARGETS, SPEED_STEPS, VOLUME_STEPS } from '@/shared/settings/schema';
 import { createSettingsState } from '@/shared/settings/state';
 import { exportSettings, loadSettings, parseSettingsExport, resetSettings, watchSettings } from '@/shared/settings/store';
 import { bindSettings } from '@/shared/ui/bind-settings';
@@ -42,6 +42,25 @@ for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-n
   for (const n of NUMBER_OPTIONS[select.dataset.numberOptions!]?.values ?? []) select.add(new Option('', String(n)));
 }
 
+// Quality dropdowns: playlists, Shorts and embedded players also offer "Same as default".
+const QUALITY_NAMES: Record<string, string> = {
+  same: 'qualitySame',
+  auto: 'qualityTargetAuto',
+  screen: 'qualityTargetScreen',
+  player: 'qualityTargetPlayer',
+};
+/** Resolutions known by a short name. */
+const QUALITY_NICKNAMES: Record<string, string> = { '4320': '8K', '2160': '4K' };
+const qualityLabel = (value: string) => {
+  if (QUALITY_NAMES[value]) return t(QUALITY_NAMES[value]);
+  return QUALITY_NICKNAMES[value] ? `${value}p (${QUALITY_NICKNAMES[value]})` : `${value}p`;
+};
+for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-quality-options]')) {
+  for (const value of select.dataset.qualityOptions === 'override' ? QUALITY_OVERRIDES : QUALITY_TARGETS) {
+    select.add(new Option('', value));
+  }
+}
+
 /** Texts that are not rendered from the settings; again on a change of language. */
 const localizePage = () => {
   localizeDocument();
@@ -50,6 +69,9 @@ const localizePage = () => {
   for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-number-options]')) {
     const { format } = NUMBER_OPTIONS[select.dataset.numberOptions!]!;
     for (const option of select.options) option.textContent = format(Number(option.value));
+  }
+  for (const select of document.querySelectorAll<HTMLSelectElement>('select[data-quality-options]')) {
+    for (const option of select.options) option.textContent = qualityLabel(option.value);
   }
 };
 localizePage();

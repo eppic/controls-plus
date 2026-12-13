@@ -256,6 +256,75 @@
           </label>
         </section>
 
+        <section class="card" data-feature="quality">
+          <div class="row">
+            <div>
+              <label for="quality-normal" data-i18n="qualityNormal"></label>
+              <p class="hint" data-i18n="qualityNormalHint"></p>
+            </div>
+            <select id="quality-normal" data-setting="quality.normal" data-quality-options="target"></select>
+          </div>
+          <p class="info" data-shows="quality.normal=screen" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityScreenInfo"></span></p>
+          <p class="info" data-shows="quality.normal=player" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityPlayerInfo"></span></p>
+          <div class="row">
+            <div>
+              <label for="quality-playlist" data-i18n="qualityPlaylist"></label>
+              <p class="hint" data-i18n="qualityPlaylistHint"></p>
+            </div>
+            <select id="quality-playlist" data-setting="quality.playlist" data-quality-options="override"></select>
+          </div>
+          <p class="info" data-shows="quality.playlist=screen" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityScreenInfo"></span></p>
+          <p class="info" data-shows="quality.playlist=player" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityPlayerInfo"></span></p>
+          <div class="row">
+            <div>
+              <label for="quality-shorts" data-i18n="qualityShorts"></label>
+            </div>
+            <select id="quality-shorts" data-setting="quality.shorts" data-quality-options="override"></select>
+          </div>
+          <p class="info" data-shows="quality.shorts=screen" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityScreenInfo"></span></p>
+          <p class="info" data-shows="quality.shorts=player" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityPlayerInfo"></span></p>
+          <fieldset data-requires="player.embeds">
+            <div class="row">
+              <div>
+                <label for="quality-embeds" data-i18n="qualityEmbeds"></label>
+                <p class="hint" data-i18n="qualityEmbedsHint"></p>
+              </div>
+              <select id="quality-embeds" data-setting="quality.embeds" data-quality-options="override"></select>
+            </div>
+            <p class="info" data-shows="quality.embeds=screen" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityScreenInfo"></span></p>
+            <p class="info" data-shows="quality.embeds=player" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityPlayerInfo"></span></p>
+          </fieldset>
+          <label class="row">
+            <div>
+              <span data-i18n="qualityHold"></span>
+              <p class="hint" data-i18n="qualityHoldHint"></p>
+            </div>
+            <input type="checkbox" class="switch" data-setting="quality.hold" />
+          </label>
+          <label class="row">
+            <div>
+              <span data-i18n="qualityPreferPremium"></span>
+              <span class="untested" data-i18n="untested" data-i18n-title="untestedHint"></span>
+              <p class="hint" data-i18n="qualityPreferPremiumHint"></p>
+            </div>
+            <input type="checkbox" class="switch" data-setting="quality.preferPremium" />
+          </label>
+          <div class="row">
+            <div>
+              <label for="quality-codec" data-i18n="qualityCodec"></label>
+              <span class="experimental" data-i18n="experimental"></span>
+              <p class="hint" data-i18n="qualityCodecHint"></p>
+            </div>
+            <select id="quality-codec" data-setting="quality.codec">
+              <option value="auto" data-i18n="qualityCodecAuto"></option>
+              <option value="noAv1" data-i18n="qualityCodecNoAv1"></option>
+              <option value="h264" data-i18n="qualityCodecH264"></option>
+            </select>
+          </div>
+          <p class="info" data-shows="quality.codec=noAv1" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityCodecNoAv1Info"></span></p>
+          <p class="info" data-shows="quality.codec=h264" hidden><span class="info-icon" data-icon="info"></span><span data-i18n="qualityCodecH264Info"></span></p>
+        </section>
+
         <section class="card">
           <header class="card-header"><span class="card-icon" data-icon="visibility"></span><h2 data-i18n="sectionDisplay"></h2></header>
           <div class="row">
