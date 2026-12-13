@@ -25,12 +25,18 @@ For hiding Sponsors, also install [SponsorBlock](https://sponsor.ajay.app/).
 ## Develop
 ```sh
 pnpm start           # Firefox with the extension loaded temporarily, plus I still don't care about cookies
+pnpm start <worktree>         # same for another worktree (folder name, or main), side by side; completion: scripts/start.fish
 pnpm test            # unit tests
 pnpm test:browser    # end-to-end on youtube.com in headless Firefox (run pnpm install first)
 HEADLESS=0 pnpm test:browser   # same, with a visible window
 NO_UBLOCK=1 pnpm start        # test browsers come with uBlock Origin; this skips it
 pnpm release         # sign via AMO (unlisted), tag vX.Y.Z (pushed if git has credentials), update the install page in ../eppic.github.io
 ```
+Completion of `pnpm start <worktree>` in fish: run once in the main checkout, then open a new shell:
+```fish
+ln -s (realpath scripts/start.fish) ~/.config/fish/conf.d/controls-plus-start.fish
+```
+
 See `CLAUDE.md` for project rules.
 
 ## License
