@@ -1,6 +1,7 @@
 import { el as element } from '../dom';
 import { getPath, NUMBER_RANGES, setPath, type NumberRange, type Settings } from '../settings/schema';
 import type { SettingsState } from '../settings/state';
+import { addStepButtons } from './number-stepper';
 
 /**
  * Two-way binds form controls marked with `data-setting="<path>"` to the settings.
@@ -8,7 +9,7 @@ import type { SettingsState } from '../settings/state';
  * - checkbox without `value`: boolean
  * - checkbox with `value`: membership in an array
  * - number input: number, clamped to its range in `NUMBER_RANGES` (which also sets min/max/step
- *   and the unit shown after the field)
+ *   and the unit shown after the field); gets minus and plus buttons (see number-stepper.ts)
  * - select / radio / text / textarea: string, or number if the stored value is a number
  *
  * Elements with `data-requires="<condition>"` are disabled while the condition is false,
@@ -28,6 +29,7 @@ export function settingCondition(s: Settings, condition: string): boolean {
 export function bindSettings(root: ParentNode, state: SettingsState): void {
   const controls = [...root.querySelectorAll<Control>('[data-setting]')];
   const ranges: Record<string, NumberRange | undefined> = NUMBER_RANGES;
+  const steppers: (() => void)[] = [];
   for (const el of controls) {
     const range = ranges[el.dataset.setting!];
     if (!(el instanceof HTMLInputElement) || el.type !== 'number' || !range) continue;
@@ -37,6 +39,7 @@ export function bindSettings(root: ParentNode, state: SettingsState): void {
     const field = element('span', 'number-field');
     el.replaceWith(field);
     field.append(el, element('span', { className: 'unit', text: range.unit }));
+    steppers.push(addStepButtons(el).sync);
   }
 
   const read = (el: Control, current: unknown): unknown => {
@@ -74,6 +77,7 @@ export function bindSettings(root: ParentNode, state: SettingsState): void {
         write(el, getPath(s, el.dataset.setting!));
       }
     }
+    steppers.forEach((sync) => sync());
     for (const el of root.querySelectorAll<HTMLElement>('[data-shows]')) el.hidden = !settingCondition(s, el.dataset.shows!);
     for (const el of root.querySelectorAll<HTMLElement>('[data-requires]')) {
       const on = settingCondition(s, el.dataset.requires!);

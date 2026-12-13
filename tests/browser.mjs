@@ -1885,7 +1885,7 @@ try {
     const field = (sel) =>
       opts.evaluate((x) => {
         const input = document.querySelector(x);
-        return { unit: input.nextElementSibling?.textContent, min: input.min, max: input.max, step: input.step };
+        return { unit: input.closest('.number-field').querySelector('.unit')?.textContent, min: input.min, max: input.max, step: input.step };
       }, sel);
     assert.deepEqual(await field('#volume-default'), { unit: '%', min: '0', max: '100', step: '1' });
     assert.deepEqual(await field('#speed-default'), { unit: '×', min: '0.1', max: '16', step: '0.05' });
@@ -1917,6 +1917,75 @@ try {
     assert.equal(s.speed.customDefault, true);
     assert.equal(s.speed.clickMode, 'fixedStay');
     assert.equal(s.volume.clickMode, 'fixed');
+    await resetSettings();
+  });
+
+  await step('number fields: − left and + right of the value, unit after them; a click steps and saves, holding repeats, greyed out at the limit', async () => {
+    await resetSettings();
+    await freshOptions();
+    const layout = await opts.evaluate(() => {
+      const input = document.querySelector('#toast-duration');
+      const field = input.closest('.number-field');
+      const [minus, plus] = field.querySelectorAll('.number-step');
+      const box = (e) => e.getBoundingClientRect();
+      return {
+        order: minus && plus ? box(minus).right <= box(input).left && box(input).right <= box(plus).left : false,
+        unitAfter: box(plus).right <= box(field.querySelector('.unit')).left,
+        nativeSpinner: getComputedStyle(input).appearance,
+        size: [box(plus).width, box(plus).height],
+        icons: !!minus.querySelector('svg') && !!plus.querySelector('svg'),
+        labels: [minus.getAttribute('aria-label'), plus.getAttribute('aria-label')],
+        tab: [minus.tabIndex, plus.tabIndex],
+        controls: plus.getAttribute('aria-controls'),
+        every: [...document.querySelectorAll('input[type="number"]')].every((i) => i.parentElement.matches('.number-stepper')),
+      };
+    });
+    assert.equal(layout.order, true, '[−] value [+]');
+    assert.equal(layout.unitAfter, true);
+    assert.equal(layout.nativeSpinner, 'textfield', 'Firefox spinner hidden');
+    assert.ok(layout.size[0] >= 28 && layout.size[1] >= 28, `buttons big enough: ${layout.size}`);
+    assert.equal(layout.icons, true);
+    assert.deepEqual(layout.labels, ['Decrease', 'Increase']);
+    assert.deepEqual(layout.tab, [-1, -1], 'arrow keys in the field instead');
+    assert.equal(layout.controls, 'toast-duration');
+    assert.equal(layout.every, true, 'every number field');
+    const center = (sel) =>
+      opts.evaluate((x) => {
+        const r = document.querySelector(x).getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      }, sel);
+    const value = () => opts.evaluate(() => Number(document.querySelector('#toast-duration').value));
+    await opts.evaluate(() => document.querySelector('#toast-duration').scrollIntoView({ block: 'center' }));
+    await sleep(300);
+    const start = await value();
+    const plus = await center('#toast-duration ~ .number-step');
+    await opts.mouse.click(plus.x, plus.y);
+    assert.equal(await value(), start + 100, 'one step');
+    await sleep(500);
+    assert.equal((await stored()).ui?.toastDuration, start + 100, 'saved');
+    // Holding the minus button repeats down to the minimum, which greys it out.
+    const minus = await opts.evaluate(() => {
+      const r = document.querySelector('#toast-duration').previousElementSibling.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+    await opts.mouse.move(minus.x, minus.y);
+    await opts.mouse.down();
+    await sleep(1200);
+    const during = await value();
+    assert.ok(during < start, `repeats while held: ${during}`);
+    await sleep(1500);
+    await opts.mouse.up();
+    assert.equal(await value(), 300, 'stops at the minimum');
+    assert.equal(await opts.evaluate(() => document.querySelector('#toast-duration').previousElementSibling.disabled), true);
+    await sleep(500);
+    assert.equal((await stored()).ui?.toastDuration, 300, 'saved on release');
+    // Keyboard in the field still works.
+    await opts.click('#toast-duration');
+    await opts.keyboard.press('ArrowUp');
+    assert.equal(await value(), 400);
+    assert.equal(await opts.evaluate(() => document.querySelector('#toast-duration').previousElementSibling.disabled), false);
+    const cardHandle = await opts.evaluateHandle(() => document.querySelector('#toast-duration').closest('.card'));
+    await cardHandle.screenshot({ path: path.join(SHOTS, 'settings-number-fields.png') });
     await resetSettings();
   });
 
