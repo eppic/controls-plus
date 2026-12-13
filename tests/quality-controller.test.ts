@@ -83,8 +83,8 @@ class FakePlayer {
 
   /** The visible toast's text, or null. */
   toast(): string | null {
-    const t = [...this.el.querySelectorAll<HTMLElement>('.yontrols-toast')].find((x) => !x.hidden);
-    return t?.querySelector('.yontrols-toast-text')?.textContent ?? null;
+    const t = [...this.el.querySelectorAll<HTMLElement>('.controlsplus-toast')].find((x) => !x.hidden);
+    return t?.querySelector('.controlsplus-toast-text')?.textContent ?? null;
   }
 
   /** The user picks a quality in YouTube's gear menu; YouTube sets it. */

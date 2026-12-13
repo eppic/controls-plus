@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 /** The visible toast. */
-const shown = () => [...player.querySelectorAll<HTMLElement>(':scope > .yontrols-toast')].filter((t) => !t.hidden);
+const shown = () => [...player.querySelectorAll<HTMLElement>(':scope > .controlsplus-toast')].filter((t) => !t.hidden);
 const ui = DEFAULT_SETTINGS.ui;
 
 describe('showToast', () => {
@@ -42,7 +42,7 @@ describe('showToast', () => {
     showToast(player, '60%', ui, { shortcut: 'R' });
     const [t] = shown();
     expect(shown()).toHaveLength(1);
-    expect(t!.classList.contains('yontrols-toast--center')).toBe(true);
+    expect(t!.classList.contains('controlsplus-toast--center')).toBe(true);
     expect(t!.classList.contains('ytp-bezel-text-wrapper')).toBe(true);
     expect(t!.querySelector('.ytp-bezel-text')!.textContent).toBe('60%');
     expect(t!.textContent).not.toContain('R');
@@ -58,7 +58,7 @@ describe('showToast', () => {
   it('centered while the anchor is hidden with the controls', () => {
     player.classList.add('ytp-autohide');
     showToast(player, '1.5×', ui, { anchor });
-    expect(shown()[0]!.classList.contains('yontrols-toast--center')).toBe(true);
+    expect(shown()[0]!.classList.contains('controlsplus-toast--center')).toBe(true);
   });
 
   it('switching between the two shows only one', () => {

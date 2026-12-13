@@ -1,9 +1,9 @@
 /* Player buttons: layout follows YouTube's own .ytp-button, we only size the icon. */
-.yontrols-controls {
+.controlsplus-controls {
   display: contents;
 }
 
-.yontrols-button svg {
+.controlsplus-button svg {
   display: block;
   margin: auto;
   color: #fff;
@@ -11,7 +11,7 @@
 }
 
 /* Legacy layout: icons fill the button (36px viewBox), so scale ours down with padding. */
-.html5-video-player:not(.ytp-delhi-modern) .yontrols-button svg {
+.html5-video-player:not(.ytp-delhi-modern) .controlsplus-button svg {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -19,14 +19,14 @@
 }
 
 /* YouTube's newer embedded player: as big as its fullscreen button next to them, 24px icon. */
-.player-controls-bottom-right .yontrols-button {
+.player-controls-bottom-right .controlsplus-button {
   width: 48px;
   height: 48px;
   padding: 0;
 }
 
 /* The translucent circle YouTube puts behind its fullscreen button there (.player-bottom-controls-fullscreen-icon-visible-area). */
-.player-controls-bottom-right .yontrols-button svg {
+.player-controls-bottom-right .controlsplus-button svg {
   box-sizing: border-box;
   width: 36px;
   height: 36px;
@@ -35,29 +35,29 @@
   background: rgba(0, 0, 0, 0.3);
 }
 
-.yontrols-needle {
+.controlsplus-needle {
   transform-origin: 12px 14px;
-  transform: rotate(var(--yontrols-needle-angle, 0deg));
+  transform: rotate(var(--controlsplus-needle-angle, 0deg));
   transition: transform 0.15s ease-out;
 }
 
-.yontrols-shake svg {
-  animation: yontrols-shake 0.25s linear infinite;
+.controlsplus-shake svg {
+  animation: controlsplus-shake 0.25s linear infinite;
 }
 
-@keyframes yontrols-shake {
+@keyframes controlsplus-shake {
   0%, 100% { transform: translate(0, 0) rotate(0); }
   25% { transform: translate(0.5px, -0.5px) rotate(-1.5deg); }
   75% { transform: translate(-0.5px, 0.5px) rotate(1.5deg); }
 }
 
 /* Reduced motion is decided in JS (setting or browser preference). */
-.yontrols-reduced-motion .yontrols-needle {
+.controlsplus-reduced-motion .controlsplus-needle {
   transition: none;
 }
 
 /* Volume badges right of YouTube's speaker icon: "!" while boosted, "MONO" while mono. */
-.yontrols-volume-badges {
+.controlsplus-volume-badges {
   display: inline-flex;
   align-items: center;
   height: 100%;
@@ -67,12 +67,12 @@
 }
 
 /* Room on the right, so YouTube's volume pill grows around the badges. */
-.yontrols-volume-badges:has(.yontrols-badge--on) {
+.controlsplus-volume-badges:has(.controlsplus-badge--on) {
   padding-right: 12px;
 }
 
 /* Slides in from the speaker icon. */
-.yontrols-badge {
+.controlsplus-badge {
   display: inline-flex;
   align-items: center;
   max-width: 0;
@@ -82,24 +82,24 @@
   transition: max-width 0.2s ease-out, opacity 0.2s ease-out, transform 0.2s ease-out, margin 0.2s ease-out;
 }
 
-.yontrols-badge.yontrols-badge--on {
+.controlsplus-badge.controlsplus-badge--on {
   max-width: 80px;
   opacity: 1;
   transform: none;
 }
 
-.yontrols-badge--mono.yontrols-badge--on {
+.controlsplus-badge--mono.controlsplus-badge--on {
   margin-left: -4px;
 }
 
-.yontrols-badge--boost .yontrols-badge-inner {
+.controlsplus-badge--boost .controlsplus-badge-inner {
   margin: 0 10px 0 0;
   font-size: 20px;
   font-weight: 700;
   line-height: 1;
 }
 
-.yontrols-badge--mono .yontrols-badge-inner {
+.controlsplus-badge--mono .controlsplus-badge-inner {
   margin: 0 6px 0 0;
   padding: 3px 5px;
   border: 2px solid currentColor;
@@ -114,44 +114,44 @@
   cursor: pointer;
 }
 
-.yontrols-reduced-motion,
-.yontrols-reduced-motion .yontrols-badge {
+.controlsplus-reduced-motion,
+.controlsplus-reduced-motion .controlsplus-badge {
   transition: none;
 }
 
 /* Toast: built from YouTube's classes, so YouTube styles it. We only position it. */
-.yontrols-toast {
+.controlsplus-toast {
   position: absolute;
   pointer-events: none;
 }
 
 /* Above a control: YouTube's tooltip. It slides between positions; ours jumps. */
-.yontrols-toast--tooltip {
+.controlsplus-toast--tooltip {
   max-width: 300px;
   transition: none !important;
 }
 
 /* Centered near the top: YouTube's message for the arrow keys, a bit lower (below the title).
    Without YouTube's 1 s fade-out: the toast duration setting decides. */
-.html5-video-player > .yontrols-toast--center {
+.html5-video-player > .controlsplus-toast--center {
   top: 15%;
   animation: none !important;
 }
 
 /* YouTube's own tooltip (e.g. of a hovered button) would sit in the same spot: ours wins while shown. */
-.html5-video-player:has(> .yontrols-toast--tooltip:not([hidden])) .ytp-tooltip:not(.yontrols-toast) {
+.html5-video-player:has(> .controlsplus-toast--tooltip:not([hidden])) .ytp-tooltip:not(.controlsplus-toast) {
   visibility: hidden !important;
 }
 
-.yontrols-toast[hidden],
-.yontrols-toast .ytp-tooltip-keyboard-shortcut[hidden] {
+.controlsplus-toast[hidden],
+.controlsplus-toast .ytp-tooltip-keyboard-shortcut[hidden] {
   display: none !important;
 }
 
 /* Block scrolling in fullscreen: no grid of recommendations, no "More videos" button (see features/fullscreen-scroll). */
-.yontrols-no-fullscreen-grid .ytp-fullscreen-grid,
-.yontrols-no-fullscreen-grid .ytp-fullscreen-grid-buttons-container,
-.yontrols-no-fullscreen-grid .ytp-fullscreen-grid-expand-button {
+.controlsplus-no-fullscreen-grid .ytp-fullscreen-grid,
+.controlsplus-no-fullscreen-grid .ytp-fullscreen-grid-buttons-container,
+.controlsplus-no-fullscreen-grid .ytp-fullscreen-grid-expand-button {
   display: none !important;
 }
 
@@ -159,13 +159,13 @@
  * Compact SponsorBlock button (see features/sponsorblock): ours while SponsorBlock is idle, its own
  * while a segment is recorded or submitted. Its info button (which slides out on hover) never shows.
  */
-.html5-video-player[data-yontrols-sponsorblock] #infoButton,
-.html5-video-player[data-yontrols-sponsorblock="idle"] #startSegmentButton,
-.html5-video-player:not([data-yontrols-sponsorblock="idle"]) .yontrols-sponsorblock-button {
+.html5-video-player[data-controlsplus-sponsorblock] #infoButton,
+.html5-video-player[data-controlsplus-sponsorblock="idle"] #startSegmentButton,
+.html5-video-player:not([data-controlsplus-sponsorblock="idle"]) .controlsplus-sponsorblock-button {
   display: none !important;
 }
 
 /* Tooltips with several lines (e.g. the SponsorBlock button's). */
-.yontrols-toast--tooltip .yontrols-toast-text {
+.controlsplus-toast--tooltip .controlsplus-toast-text {
   white-space: pre-line;
 }

@@ -1,9 +1,9 @@
 import { browser } from 'wxt/browser';
 
 /** Message to the background script, which opens the settings page. */
-export const OPEN_SETTINGS_MESSAGE = 'yontrols:open-settings';
+export const OPEN_SETTINGS_MESSAGE = 'controlsplus:open-settings';
 /** Message from the background script to open settings pages: the first one answers with its tab. */
-export const FIND_SETTINGS_MESSAGE = 'yontrols:find-settings';
+export const FIND_SETTINGS_MESSAGE = 'controlsplus:find-settings';
 /** Hotkey action, no key by default. */
 export const OPEN_SETTINGS_ACTION = 'settings.open';
 

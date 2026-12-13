@@ -4,9 +4,9 @@ import { playerFromNode } from '@/shared/player/player';
 /** YouTube's mute button and volume slider. */
 export const VOLUME_AREA = '.ytp-volume-area';
 export const MUTE_BUTTON = '.ytp-mute-button';
-export const BADGES_CLASS = 'yontrols-volume-badges';
-const MONO_BADGE = `.${BADGES_CLASS} .yontrols-badge--mono`;
-const ON = 'yontrols-badge--on';
+export const BADGES_CLASS = 'controlsplus-volume-badges';
+const MONO_BADGE = `.${BADGES_CLASS} .controlsplus-badge--mono`;
+const ON = 'controlsplus-badge--on';
 
 export interface BadgeState {
   boosted: boolean;
@@ -23,8 +23,8 @@ export interface BadgeHandlers {
 /** A badge that slides in from the speaker icon while it is on. */
 function badge(kind: string, inner: HTMLElement): HTMLElement {
   const outer = document.createElement('span');
-  outer.className = `yontrols-badge yontrols-badge--${kind}`;
-  inner.classList.add('yontrols-badge-inner');
+  outer.className = `controlsplus-badge controlsplus-badge--${kind}`;
+  inner.classList.add('controlsplus-badge-inner');
   outer.append(inner);
   return outer;
 }
@@ -104,9 +104,9 @@ export function placeBadges(player: HTMLElement, badges: HTMLElement): boolean {
 }
 
 export function updateBadges(root: HTMLElement, state: BadgeState): void {
-  root.classList.toggle('yontrols-reduced-motion', state.reducedMotion);
+  root.classList.toggle('controlsplus-reduced-motion', state.reducedMotion);
   const set = (kind: string, on: boolean) => {
-    const el = root.querySelector<HTMLElement>(`.yontrols-badge--${kind}`)!;
+    const el = root.querySelector<HTMLElement>(`.controlsplus-badge--${kind}`)!;
     el.classList.toggle(ON, on);
     // Hidden badges are out of the tab order and the accessibility tree.
     el.inert = !on;

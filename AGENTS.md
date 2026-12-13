@@ -1,7 +1,7 @@
 # Project rules
 
 Controls Plus for YouTube: a Firefox extension that adds advanced controls to the YouTube player.
-Internal name / prefix: `yontrols` (CSS classes, element IDs, events, storage namespace).
+Internal name / prefix: `controlsplus` (CSS classes, element IDs, events, storage namespace).
 
 ## Stack
 - WXT + TypeScript, Manifest V3, Firefox (min. version 128). No UI framework.

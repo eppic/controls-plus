@@ -17,7 +17,7 @@ describe('volume badges', () => {
     const player = document.querySelector<HTMLElement>('.html5-video-player')!;
     return { badges, player, onMonoClick };
   };
-  const on = (root: HTMLElement, kind: string) => root.querySelector(`.yontrols-badge--${kind}`)!.classList.contains('yontrols-badge--on');
+  const on = (root: HTMLElement, kind: string) => root.querySelector(`.controlsplus-badge--${kind}`)!.classList.contains('controlsplus-badge--on');
 
   it('go right after the speaker icon', () => {
     const { badges, player } = setup();
@@ -31,11 +31,11 @@ describe('volume badges', () => {
     updateBadges(badges, { boosted: true, mono: false, reducedMotion: false });
     expect(on(badges, 'boost')).toBe(true);
     expect(on(badges, 'mono')).toBe(false);
-    expect(badges.querySelector<HTMLElement>('.yontrols-badge--mono')!.inert).toBe(true);
+    expect(badges.querySelector<HTMLElement>('.controlsplus-badge--mono')!.inert).toBe(true);
     updateBadges(badges, { boosted: false, mono: true, reducedMotion: true });
     expect(on(badges, 'boost')).toBe(false);
     expect(on(badges, 'mono')).toBe(true);
-    expect(badges.classList.contains('yontrols-reduced-motion')).toBe(true);
+    expect(badges.classList.contains('controlsplus-reduced-motion')).toBe(true);
     expect(badges.querySelector('button')!.textContent).toBe('msg:volumeMonoBadgeText');
   });
 

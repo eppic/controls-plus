@@ -9,7 +9,7 @@ export interface PlayerButtonSpec {
   create: (player: HTMLElement) => HTMLElement;
 }
 
-const CONTAINER_CLASS = 'yontrols-controls';
+const CONTAINER_CLASS = 'controlsplus-controls';
 /** YouTube's own right-side controls in the legacy layout, which has no groups. */
 const NATIVE_CONTROL =
   '.ytp-autonav-toggle-button, .ytp-subtitles-button, .ytp-settings-button, .ytp-miniplayer-button, ' +
@@ -78,13 +78,13 @@ function ensureButtons(): void {
 
     const wanted = [...specs.values()].sort((a, b) => a.order - b.order);
     for (const el of [...container.children] as HTMLElement[]) {
-      if (!specs.has(el.dataset.yontrolsButton ?? '')) el.remove();
+      if (!specs.has(el.dataset.controlsplusButton ?? '')) el.remove();
     }
     wanted.forEach((spec, i) => {
-      let el = container.querySelector<HTMLElement>(`:scope > [data-yontrols-button="${spec.id}"]`);
+      let el = container.querySelector<HTMLElement>(`:scope > [data-controlsplus-button="${spec.id}"]`);
       if (!el) {
         el = spec.create(player);
-        el.dataset.yontrolsButton = spec.id;
+        el.dataset.controlsplusButton = spec.id;
       }
       if (container.children[i] !== el) container.insertBefore(el, container.children[i] ?? null);
     });
@@ -108,7 +108,7 @@ export function addPlayerButton(spec: PlayerButtonSpec): () => void {
   checkPlayersSoon();
   return () => {
     specs.delete(spec.id);
-    for (const el of document.querySelectorAll(`[data-yontrols-button="${spec.id}"]`)) el.remove();
+    for (const el of document.querySelectorAll(`[data-controlsplus-button="${spec.id}"]`)) el.remove();
     if (specs.size > 0) return;
     stopWatching?.();
     stopWatching = null;
@@ -119,7 +119,7 @@ export function addPlayerButton(spec: PlayerButtonSpec): () => void {
 /** Builds a button with YouTube's own player button class. */
 export function createPlayerButton(label: string): HTMLButtonElement {
   const button = document.createElement('button');
-  button.className = 'ytp-button yontrols-button';
+  button.className = 'ytp-button controlsplus-button';
   button.type = 'button';
   button.setAttribute('aria-label', label);
   return button;

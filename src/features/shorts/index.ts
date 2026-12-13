@@ -4,7 +4,7 @@ import type { Settings } from '@/shared/settings/schema';
 import { materialIcon } from '@/shared/ui/icons';
 import { openAsVideo, shortIdOf, takeLoopMark } from './logic';
 
-export const MENU_ITEM_CLASS = 'yontrols-shorts-menuitem';
+export const MENU_ITEM_CLASS = 'controlsplus-shorts-menuitem';
 
 /**
  * Shorts on the normal video page: always by hand from the right-click menu of a short, and

@@ -2,7 +2,7 @@ import { isTypingTarget } from '@/shared/dom';
 import { PLAYER_SELECTOR, playerForInput } from '@/shared/player/player';
 
 /** On `<html>` while the block is on: hides the grid and its button (content/style.css). */
-export const NO_GRID_CLASS = 'yontrols-no-fullscreen-grid';
+export const NO_GRID_CLASS = 'controlsplus-no-fullscreen-grid';
 /** YouTube's menus and anything else that scrolls on its own keep the wheel. */
 const MENUS = '.ytp-settings-menu, .ytp-popup';
 

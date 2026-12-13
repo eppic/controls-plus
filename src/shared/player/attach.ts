@@ -2,7 +2,7 @@ import { PLAYER_SELECTOR } from './player';
 import { onPlayersChanged } from './watch';
 
 export interface PlayerElementSpec {
-  /** Unique id; the element gets `data-yontrols-attached="<id>"`. */
+  /** Unique id; the element gets `data-controlsplus-attached="<id>"`. */
   id: string;
   create: (player: HTMLElement) => HTMLElement;
   /** Inserts the element into the player. Returns false if its place does not exist (yet). */
@@ -14,12 +14,12 @@ export interface PlayerElementSpec {
  * re-adding it when it gets lost. Returns a function that removes it everywhere.
  */
 export function attachToPlayers(spec: PlayerElementSpec): () => void {
-  const selector = `[data-yontrols-attached="${spec.id}"]`;
+  const selector = `[data-controlsplus-attached="${spec.id}"]`;
   const stop = onPlayersChanged(() => {
     for (const player of document.querySelectorAll<HTMLElement>(PLAYER_SELECTOR)) {
       if (player.querySelector(selector)) continue;
       const el = spec.create(player);
-      el.dataset.yontrolsAttached = spec.id;
+      el.dataset.controlsplusAttached = spec.id;
       spec.place(player, el);
     }
   });

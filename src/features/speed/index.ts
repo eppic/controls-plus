@@ -34,7 +34,7 @@ import {
   type SpeedQuickState,
 } from './logic';
 
-const BUTTON_CLASS = 'yontrols-speed-button';
+const BUTTON_CLASS = 'controlsplus-speed-button';
 
 interface SetOptions {
   toast?: boolean;
@@ -66,7 +66,7 @@ class SpeedController {
   private reapplyTimes: number[] = [];
   private lastYouTubeInput = -Infinity;
   private removeButton: (() => void) | null = null;
-  private readonly memory = new ValueMemory('yontrols.speed', 'yontrols.speed.global', numberIn(MIN_SPEED, MAX_SPEED));
+  private readonly memory = new ValueMemory('controlsplus.speed', 'controlsplus.speed.global', numberIn(MIN_SPEED, MAX_SPEED));
   /** False until the remembered global speed is loaded. */
   private ready = false;
 
@@ -259,9 +259,9 @@ class SpeedController {
 
   private updateButton(button: HTMLElement): void {
     const reduced = reduceMotion(this.ctx.settings.ui);
-    button.style.setProperty('--yontrols-needle-angle', `${needleAngle(this.desired)}deg`);
-    button.classList.toggle('yontrols-reduced-motion', reduced);
-    button.classList.toggle('yontrols-shake', !reduced && this.desired >= GAUGE_MAX_SPEED);
+    button.style.setProperty('--controlsplus-needle-angle', `${needleAngle(this.desired)}deg`);
+    button.classList.toggle('controlsplus-reduced-motion', reduced);
+    button.classList.toggle('controlsplus-shake', !reduced && this.desired >= GAUGE_MAX_SPEED);
     button.setAttribute('aria-label', `${t('speedButtonLabel')}: ${formatSpeed(this.desired)}`);
   }
 }

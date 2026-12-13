@@ -1,5 +1,5 @@
 /** Remembers, for the next page, the video that should loop (survives the page load, not the tab). */
-const LOOP_KEY = 'yontrols.shortsLoop';
+const LOOP_KEY = 'controlsplus.shortsLoop';
 
 /** The id of the short at this path (`/shorts/<id>`), if it is one. */
 export function shortIdOf(pathname: string): string | null {

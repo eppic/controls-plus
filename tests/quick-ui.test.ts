@@ -61,10 +61,10 @@ describe('speed card', () => {
     expect(limits()).toEqual([true, false]);
     card.update({ speed: MAX_SPEED }, api.settings());
     expect(limits()).toEqual([false, true]);
-    expect(gauge.classList.contains('yontrols-shake')).toBe(true);
+    expect(gauge.classList.contains('controlsplus-shake')).toBe(true);
     card.update({ speed: 1 }, api.settings());
-    expect(gauge.style.getPropertyValue('--yontrols-needle-angle')).toBe('0deg');
-    expect(gauge.classList.contains('yontrols-shake')).toBe(false);
+    expect(gauge.style.getPropertyValue('--controlsplus-needle-angle')).toBe('0deg');
+    expect(gauge.classList.contains('controlsplus-shake')).toBe(false);
     card.update(null, api.settings());
     expect(limits()).toEqual([true, true]);
     expect(q(card.root, '.stepper-value').textContent).toBe('–');
