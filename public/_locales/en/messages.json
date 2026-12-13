@@ -356,6 +356,9 @@
   "removeConfirm": {
     "message": "Delete?"
   },
+  "madeBy": {
+    "message": "by"
+  },
   "inspiredBy": {
     "message": "Inspired by"
   },
