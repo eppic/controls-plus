@@ -1,3 +1,4 @@
+import { playerApi } from '@/shared/player/api';
 import { videoOf } from '@/shared/player/player';
 
 /** The parts of YouTube's player API (methods on the player element) used here. */
@@ -19,13 +20,7 @@ const STORAGE_KEY = 'yt-player-volume';
 /** YouTube's retention for the localStorage copy (30 days). */
 const STORAGE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-/**
- * The page's player API. Content scripts see the page's objects through Xray wrappers
- * (Firefox); `wrappedJSObject` reaches the methods YouTube defines on the element.
- */
-function api(player: HTMLElement): PlayerApi {
-  return ((player as { wrappedJSObject?: PlayerApi }).wrappedJSObject ?? player) as PlayerApi;
-}
+const api = (player: HTMLElement) => playerApi<PlayerApi>(player);
 
 export function readVolume(player: HTMLElement): PlayerVolume | null {
   const p = api(player);
