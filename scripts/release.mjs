@@ -7,8 +7,8 @@
  *     controls-plus-<version>.xpi   signed version (kept, for updates)
  *     controls-plus.xpi             always the newest – the install button points here
  *     updates.json                  update manifest (gecko.update_url in wxt.config.ts)
- *     index.html, icon.svg,         install page (template: site/index.html)
- *     control-guy.svg, avatar.jpg
+ *     index.html, icon.svg,         install page (template: site/index.html; the other files in site/,
+ *     control-guy.svg, avatar.jpg   e.g. og-image.png, are copied as they are)
  *
  * and tags the released commit as v<version>. The tag is pushed to origin if git gets there without
  * asking for credentials (SSH agent, credential helper); otherwise it stays local with a hint.
@@ -148,12 +148,16 @@ function writePage() {
     .replaceAll('{{NAME_MAIN}}', messages.extNameMain.message)
     .replaceAll('{{NAME_PLUS}}', messages.extNamePlus.message)
     .replaceAll('{{NAME_SUFFIX}}', messages.extNameSuffix.message)
+    .replaceAll('{{URL}}', publicUrl.href)
     .replaceAll('{{VERSION}}', version)
     .replaceAll('{{MIN_FIREFOX}}', gecko.strict_min_version.replace(/\.0$/, ''))
     .replaceAll('{{XPI}}', `${SLUG}.xpi`);
   fs.writeFileSync(path.join(outDir, 'index.html'), html);
   fs.copyFileSync(path.join(ROOT, 'public', 'icon.svg'), path.join(outDir, 'icon.svg'));
   for (const file of ['control-guy.svg', 'avatar.jpg']) fs.copyFileSync(path.join(ROOT, 'assets', file), path.join(outDir, file));
+  for (const file of fs.readdirSync(path.join(ROOT, 'site'))) {
+    if (file !== 'index.html') fs.copyFileSync(path.join(ROOT, 'site', file), path.join(outDir, file));
+  }
 }
 
 /* ---------- Flow ---------- */
