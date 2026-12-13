@@ -754,5 +754,11 @@
   },
   "sponsorBlockTooltip": {
     "message": "SponsorBlock\nLinksklick, um einen Abschnitt aufzunehmen\nMittel- oder Rechtsklick, um das Popup zu öffnen"
+  },
+  "playerStableVolumeOff": {
+    "message": "Stabile Lautstärke ausschalten"
+  },
+  "playerStableVolumeOffHint": {
+    "message": "Schaltet YouTubes „Stabile Lautstärke“ aus, sobald ein Video damit startet. YouTube merkt sich das selbst in diesem Browser, aber nicht in privaten Fenstern oder nach dem Löschen der Websitedaten."
   }
 }
